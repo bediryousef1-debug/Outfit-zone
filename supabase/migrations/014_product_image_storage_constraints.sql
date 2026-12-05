@@ -4,8 +4,8 @@ BEGIN;
 
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 VALUES (
-  'product-images',
-  'product-images',
+  'site-images',
+  'site-images',
   TRUE,
   1048576,
   ARRAY['image/webp']::TEXT[]
