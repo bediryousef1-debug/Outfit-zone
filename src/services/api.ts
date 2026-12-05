@@ -1137,64 +1137,23 @@ export const api = {
     orderNumber: string,
     receiptToken?: string
   ): Promise<OrderReceipt> {
-    const cleanNum =
-      orderNumber.trim();
+    const cleanNum = orderNumber.trim();
+    const cleanToken = receiptToken?.trim() || null;
+    const queryParam = cleanToken
+      ? `?t=${encodeURIComponent(cleanToken)}`
+      : '';
 
-    const cleanToken =
-      receiptToken?.trim() ||
-      null;
-
-    if (
-      isSupabaseConfigured &&
-      supabase
-    ) {
-      const {
-        data,
-        error,
-      } =
-        await supabase.rpc(
-          'get_guest_order_receipt',
-          {
-            p_order_number:
-              cleanNum,
-            p_receipt_token:
-              cleanToken,
-          }
-        );
-
-      if (error) {
-        throw new Error(
-          error.message ||
-            'الطلب غير موجود'
-        );
-      }
-
-      if (data) return data;
-
-      throw new Error(
-        'الطلب غير موجود'
-      );
-    }
-
-    const queryParam =
-      cleanToken
-        ? `?t=${encodeURIComponent(
-            cleanToken
-          )}`
-        : '';
-
-    const res =
-      await fetch(
-        `${API_BASE}/orders/lookup/${cleanNum}${queryParam}`
-      );
+    const res = await fetch(
+      `${API_BASE}/orders/lookup/${encodeURIComponent(cleanNum)}${queryParam}`,
+      { headers: { 'Cache-Control': 'no-store' } }
+    );
+    const data = await res.json().catch(() => ({}));
 
     if (!res.ok) {
-      throw new Error(
-        'الطلب غير موجود'
-      );
+      throw new Error(data.error || 'الطلب غير موجود أو تعذر الوصول إليه.');
     }
 
-    return res.json();
+    return data as OrderReceipt;
   },
 
   // 7. Verify Admin User
