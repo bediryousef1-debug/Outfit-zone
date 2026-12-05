@@ -74,8 +74,12 @@ export async function optimizeImageForUpload(file: File): Promise<File> {
       image.onerror = () => reject(new Error('تعذر قراءة الصورة. جرّب صورة أخرى.'));
     });
 
-    if (!image.naturalWidth || !image.naturalHeight) {
-      throw new Error('أبعاد الصورة غير صالحة.');
+    if (
+      !image.naturalWidth ||
+      !image.naturalHeight ||
+      image.naturalWidth * image.naturalHeight > 40_000_000
+    ) {
+      throw new Error('أبعاد الصورة غير صالحة أو تتجاوز الحد الآمن للمعالجة.');
     }
 
     const scale = Math.min(
