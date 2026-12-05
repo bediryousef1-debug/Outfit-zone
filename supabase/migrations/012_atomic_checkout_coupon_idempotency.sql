@@ -111,7 +111,7 @@ BEGIN
 
   v_clean_phone := regexp_replace(p_phone, '\D', '', 'g');
   v_coupon_code := nullif(upper(btrim(coalesce(p_coupon_code, ''))), '');
-  v_fingerprint := encode(digest(
+  v_fingerprint := encode(extensions.digest(
     concat_ws('|',
       btrim(p_customer_name),
       v_clean_phone,
@@ -276,7 +276,7 @@ BEGIN
 
   v_total := (v_subtotal - v_discount) + v_shipping_fee;
   v_order_number := public.generate_order_number();
-  v_public_token := encode(public.gen_random_bytes(24), 'hex');
+  v_public_token := encode(extensions.gen_random_bytes(24), 'hex');
   v_receipt_token := encode(public.gen_random_bytes(24), 'hex');
 
   INSERT INTO public.orders (
