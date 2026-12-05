@@ -172,7 +172,7 @@ Important deployment dependency: the global API limiter fails closed if the rate
 - SEO branch validation: **passed**.
 - SEO build validation: **passed**.
 
-The tested run included the security-updated lockfile and completed TypeScript and production build successfully. The final workflow configuration was subsequently made read-only and changed to frozen-lockfile installation; a fresh CI run for the latest report/workflow commit is still required.
+The final PR head `cc8334a1e616b53f057de54aa9bed6aacd3a64a2` completed all three GitHub Actions workflows successfully. The read-only quality workflow used frozen-lockfile installation and passed Bun audit, TypeScript, production build, client bundle scan, and static security regression checks. SEO branch validation and SEO build validation also passed.
 
 ### Not run / not verified
 - PostgreSQL migration execution or rollback tests.
