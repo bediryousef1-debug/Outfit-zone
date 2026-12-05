@@ -54,6 +54,7 @@ GRANT EXECUTE ON FUNCTION public.admin_set_order_status(UUID, TEXT)
 REVOKE ALL ON FUNCTION public.generate_order_number() FROM PUBLIC, anon, authenticated, service_role;
 
 REVOKE ALL ON FUNCTION public.rls_auto_enable() FROM PUBLIC, anon, authenticated, service_role;
-REVOKE ALL ON FUNCTION public.set_shipping_rate_updated_at() FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.set_shipping_rate_updated_at() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.set_shipping_rate_updated_at() TO service_role;
 
 COMMIT;
