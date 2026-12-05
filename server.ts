@@ -2831,439 +2831,182 @@ app.get(
 app.post(
   '/api/orders',
   async (req: Request, res: Response) => {
-    const {
-      customer,
-      items,
-      coupon_code,
-      order_source,
-    } = req.body;
-
-    if (
-      !customer ||
-      !customer.customer_name ||
-      !customer.phone ||
-      !customer.governorate ||
-      !customer.city ||
-      !customer.address
-    ) {
-      return res.status(400).json({
-        error:
-          'يرجى استكمال جميع بيانات العميل المطلوبة.',
-      });
-    }
-
-    const cleanPhone =
-      customer.phone.replace(
-        /[\s-]/g,
-        ''
-      );
-
-    const egyptPhoneRegex =
-      /^(010|011|012|015)[0-9]{8}$/;
-
-    const isEgyptNumber =
-      egyptPhoneRegex.test(
-        cleanPhone
-      ) ||
-      (
-        cleanPhone.startsWith('+20') &&
-        egyptPhoneRegex.test(
-          '0' +
-            cleanPhone.slice(3)
-        )
-      ) ||
-      (
-        cleanPhone.startsWith('20') &&
-        cleanPhone.length === 12 &&
-        egyptPhoneRegex.test(
-          '0' +
-            cleanPhone.slice(2)
-        )
-      );
-
-    if (!isEgyptNumber) {
-      return res.status(400).json({
-        error:
-          'يرجى إدخال رقم هاتف مصري صحيح (مثال: 01012345678).',
-      });
-    }
-
-    if (
-      !Array.isArray(items) ||
-      items.length === 0
-    ) {
-      return res.status(400).json({
-        error:
-          'سلة المشتريات فارغة.',
-      });
-    }
-
-    // Resolve authoritative product and category details for Telegram and order processing
-    const enrichedItems = items.map((item: any) => {
-      let productName = item.product_name || '';
-      let categoryName = item.category_name || '';
-      let color = item.color || '';
-      let size = item.size || '';
-      let unitPrice = Number(item.unit_price) || 0;
-
-      // Authoritative lookup from memory/files
-      const variant = db.product_variants.find(
-        (v: any) => v.id === item.variant_id
-      );
-      const product = db.products.find(
-        (p: any) => p.id === (item.product_id || variant?.product_id)
-      );
-      const category = product
-        ? db.categories.find((c: any) => c.id === product.category_id)
+    try {
+      const body = req.body;
+      const customer = body?.customer;
+      const items = body?.items;
+      const couponCode = typeof body?.coupon_code === 'string'
+        ? body.coupon_code.trim().toUpperCase()
         : null;
+      const idempotencyKey = req.get('Idempotency-Key')?.trim() || '';
 
-      if (product) {
-        if (!productName) productName = product.name;
-        if (!unitPrice) unitPrice = product.price;
-      }
-      if (category && !categoryName) {
-        categoryName = category.name;
-      }
-      if (variant) {
-        if (!color) color = variant.color;
-        if (!size) size = variant.size;
+      if (!customer || typeof customer !== 'object' || Array.isArray(customer)) {
+        return res.status(400).json({ success: false, error: 'بيانات العميل غير صالحة.' });
       }
 
-      const quantity = Number(item.quantity) || 1;
-      const lineTotal = Number(item.line_total) || (unitPrice * quantity);
+      const customerName = typeof customer.customer_name === 'string' ? customer.customer_name.trim() : '';
+      const cleanPhone = normalizePhone(typeof customer.phone === 'string' ? customer.phone : '');
+      const governorate = typeof customer.governorate === 'string' ? customer.governorate.trim() : '';
+      const city = typeof customer.city === 'string' ? customer.city.trim() : '';
+      const address = typeof customer.address === 'string' ? customer.address.trim() : '';
+      const notes = typeof customer.notes === 'string' ? customer.notes.trim() : null;
 
-      return {
-        ...item,
-        product_name: productName || 'تيشيرت ستريت وير',
-        category_name: categoryName || 'الملابس الرجالي',
-        color: color || '-',
-        size: size || '-',
-        quantity,
-        unit_price: unitPrice,
-        line_total: lineTotal,
+      if (
+        customerName.length < 3 || customerName.length > 100 ||
+        !/^(010|011|012|015)[0-9]{8}$/.test(cleanPhone) ||
+        governorate.length < 2 || governorate.length > 80 ||
+        city.length < 2 || city.length > 100 ||
+        address.length < 5 || address.length > 500 ||
+        (notes !== null && notes.length > 500)
+      ) {
+        return res.status(400).json({ success: false, error: 'يرجى مراجعة بيانات العميل ورقم الهاتف.' });
+      }
+
+      if (
+        !Array.isArray(items) ||
+        items.length < 1 ||
+        items.length > 30 ||
+        items.some((item: any) =>
+          !item || typeof item !== 'object' ||
+          typeof item.variant_id !== 'string' ||
+          !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(item.variant_id) ||
+          !Number.isInteger(item.quantity) ||
+          item.quantity < 1 || item.quantity > 99
+        )
+      ) {
+        return res.status(400).json({ success: false, error: 'السلة غير صالحة. راجع المنتجات والكميات.' });
+      }
+
+      if (new Set(items.map((item: any) => item.variant_id.toLowerCase())).size !== items.length) {
+        return res.status(400).json({ success: false, error: 'يوجد تكرار غير صالح لأحد المنتجات في السلة.' });
+      }
+
+      if (couponCode && (couponCode.length > 64 || !/^[A-Z0-9_-]+$/.test(couponCode))) {
+        return res.status(400).json({ success: false, error: 'كود الخصم غير صالح.' });
+      }
+
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(idempotencyKey)) {
+        return res.status(400).json({ success: false, error: 'تعذر التحقق من الطلب. حدّث الصفحة وحاول مرة أخرى.' });
+      }
+
+      // Checkout must use the server-only service role and the single atomic PostgreSQL RPC.
+      if (!supabaseClient || !supabaseServiceKey) {
+        return res.status(503).json({ success: false, error: 'خدمة إتمام الطلب غير متاحة حاليًا.' });
+      }
+
+      const { data, error } = await supabaseClient.rpc('create_guest_order_atomic', {
+        p_customer_name: customerName,
+        p_phone: cleanPhone,
+        p_governorate: governorate,
+        p_city: city,
+        p_address: address,
+        p_notes: notes,
+        p_items: items.map((item: any) => ({
+          variant_id: item.variant_id,
+          quantity: item.quantity,
+        })),
+        p_coupon_code: couponCode,
+        p_idempotency_key: idempotencyKey,
+        p_order_source: typeof body.order_source === 'string' && body.order_source.length <= 64
+          ? body.order_source
+          : 'Direct',
+      });
+
+      if (error || !data?.success) {
+        const code = error?.message || '';
+        if (code.includes('OZ_INSUFFICIENT_STOCK')) {
+          return res.status(409).json({ success: false, error: 'عفوًا، الكمية المطلوبة لم تعد متاحة. راجع السلة وحاول مرة أخرى.' });
+        }
+        if (code.includes('OZ_PRODUCT_NOT_AVAILABLE') || code.includes('OZ_INVALID_CART_ITEM') || code.includes('OZ_DUPLICATE_VARIANT') || code.includes('OZ_INVALID_CART')) {
+          return res.status(409).json({ success: false, error: 'بعض المنتجات أو المقاسات لم تعد متاحة أو أن السلة غير صالحة.' });
+        }
+        if (code.includes('OZ_COUPON_CUSTOMER_LIMIT')) {
+          return res.status(400).json({ success: false, error: 'لقد استنفدت الحد الأقصى المسموح به لاستخدام هذا الكوبون لهذا الرقم.' });
+        }
+        if (code.includes('OZ_COUPON_INVALID')) {
+          return res.status(400).json({ success: false, error: 'كود الخصم غير صالح أو منتهي الصلاحية أو لم تعد شروطه متاحة.' });
+        }
+        if (code.includes('OZ_SHIPPING_GOVERNORATE_UNAVAILABLE')) {
+          return res.status(400).json({ success: false, error: 'تعذر حساب تكلفة الشحن لهذه المحافظة حاليًا.' });
+        }
+        if (code.includes('OZ_IDEMPOTENCY_CONFLICT')) {
+          return res.status(409).json({ success: false, error: 'تغيرت بيانات الطلب أثناء إعادة المحاولة. أعد إرسال الطلب.' });
+        }
+        if (code.includes('OZ_INVALID_')) {
+          return res.status(400).json({ success: false, error: 'بيانات الطلب غير صالحة. راجع بيانات العميل والسلة.' });
+        }
+
+        console.error('[Orders] Atomic checkout RPC failed:', code || 'unknown database error');
+        return res.status(503).json({ success: false, error: 'تعذر حفظ الطلب بشكل آمن حاليًا. لم يتم تأكيد الطلب؛ حاول مرة أخرى بعد قليل.' });
+      }
+
+      const orderRecord: OrderRecord = {
+        id: data.order_id,
+        order_number: data.order_number,
+        customer_name: customerName,
+        phone: cleanPhone,
+        governorate,
+        city,
+        address,
+        notes,
+        subtotal: Number(data.subtotal),
+        shipping_fee: Number(data.shipping_fee),
+        total: Number(data.total),
+        discount_amount: Number(data.discount_amount) || 0,
+        coupon_code: data.coupon_code || null,
+        order_source: typeof body.order_source === 'string' ? body.order_source : 'Direct',
+        status: 'pending',
+        created_at: data.created_at || new Date().toISOString(),
+        updated_at: data.created_at || new Date().toISOString(),
       };
-    });
 
-    const computedItemsSubtotal = enrichedItems.reduce(
-      (acc: number, it: any) => acc + (Number(it.line_total) || 0),
-      0
-    );
+      // Local cache only; Supabase is the durable source of truth.
+      db.orders = [orderRecord, ...db.orders.filter((order) => order.id !== orderRecord.id)].slice(0, 500);
 
-    // ==========================================================================
-    // Authoritative Coupon Validation
-    // ==========================================================================
-    const cleanCouponCode =
-      typeof coupon_code === 'string' && coupon_code.trim()
-        ? coupon_code.trim().toUpperCase()
-        : null;
-
-    let authoritativeCoupon: any = null;
-    let couponDiscountAmount = 0;
-
-    if (cleanCouponCode) {
-      if (supabaseClient) {
+      // A replay returns the original order and must not send duplicate Telegram notifications.
+      if (!data.idempotent_replay) {
         try {
-          const { data } = await supabaseClient
-            .from('coupons')
-            .select('*')
-            .ilike('code', cleanCouponCode)
-            .maybeSingle();
-          if (data) authoritativeCoupon = data;
-        } catch {}
-      }
-
-      if (!authoritativeCoupon) {
-        authoritativeCoupon = db.coupons.find(
-          (c: any) => c.code && c.code.toUpperCase() === cleanCouponCode
-        );
-      }
-
-      if (authoritativeCoupon && authoritativeCoupon.is_active !== false) {
-        const isExpired =
-          authoritativeCoupon.expires_at &&
-          new Date(authoritativeCoupon.expires_at).getTime() < Date.now();
-        const maxUsesTotal =
-          authoritativeCoupon.usage_limit || authoritativeCoupon.max_uses;
-        const isLimitReached =
-          maxUsesTotal && authoritativeCoupon.used_count >= maxUsesTotal;
-        const isBelowMin =
-          authoritativeCoupon.min_order_amount &&
-          computedItemsSubtotal < authoritativeCoupon.min_order_amount;
-
-        // Strict Server-Side Customer Limit Check using normalizePhone
-        let isCustomerLimitReached = false;
-        if (authoritativeCoupon.max_uses_per_customer && cleanPhone) {
-          const normOrderPhone = normalizePhone(cleanPhone);
-          if (normOrderPhone) {
-            const allOrders = await getAuthoritativeOrders(db, supabaseClient, saveToFile);
-            const priorCustomerUses = allOrders.filter((o) => {
-              const isMatchPhone = normalizePhone(o.phone) === normOrderPhone;
-              const isSameCoupon = o.coupon_code && o.coupon_code.toUpperCase() === cleanCouponCode;
-              const isApplied = Number(o.discount_amount) > 0;
-              const notCancelled = o.status !== 'cancelled';
-              return isMatchPhone && isSameCoupon && isApplied && notCancelled;
-            }).length;
-
-            if (priorCustomerUses >= Number(authoritativeCoupon.max_uses_per_customer)) {
-              isCustomerLimitReached = true;
-            }
-          }
-        }
-
-        if (isCustomerLimitReached) {
-          return res.status(400).json({
-            error: `عذرًا، لقد استنفدت الحد الأقصى المسموح به لاستخدام كود الخصم (${cleanCouponCode}) لهذا الرقم (${authoritativeCoupon.max_uses_per_customer} ${authoritativeCoupon.max_uses_per_customer === 1 ? 'مرة واحدة' : 'مرات'} لكل عميل).`,
-          });
-        }
-
-        if (!isExpired && !isLimitReached && !isBelowMin) {
-          if (authoritativeCoupon.discount_type === 'percentage') {
-            couponDiscountAmount = Math.round(
-              (computedItemsSubtotal * Number(authoritativeCoupon.discount_value)) / 100
-            );
-          } else {
-            couponDiscountAmount = Math.min(
-              Number(authoritativeCoupon.discount_value),
-              computedItemsSubtotal
-            );
-          }
-        }
-      }
-    }
-
-    // ==========================================================================
-    // Supabase RPC
-    // ==========================================================================
-
-    if (supabaseClient) {
-      try {
-        const {
-          data,
-          error,
-        } = await supabaseClient.rpc(
-          'create_guest_order',
-          {
-            p_customer_name:
-              customer.customer_name,
-            p_phone:
-              cleanPhone,
-            p_governorate:
-              customer.governorate,
-            p_city:
-              customer.city,
-            p_address:
-              customer.address,
-            p_notes:
-              customer.notes ||
-              null,
-            p_items:
-              items,
-          }
-        );
-
-        if (
-          !error &&
-          data &&
-          data.success
-        ) {
-          const rpcSubtotal = Number(data.subtotal) || computedItemsSubtotal;
-          const rpcShippingFee = Number(data.shipping_fee) || 0;
-          const finalDiscount = couponDiscountAmount;
-          const finalTotal = Math.max(0, rpcSubtotal - finalDiscount) + rpcShippingFee;
-
-          const orderRecord: OrderRecord = {
-            id:
-              data.order_id ||
-              `ord_${Date.now()}`,
-            order_number:
-              data.order_number,
-            customer_name:
-              customer.customer_name.trim(),
-            phone:
-              cleanPhone,
-            governorate:
-              customer.governorate,
-            city:
-              customer.city.trim(),
-            address:
-              customer.address.trim(),
-            notes:
-              customer.notes?.trim() ||
-              null,
-            subtotal:
-              rpcSubtotal,
-            shipping_fee:
-              rpcShippingFee,
-            total:
-              finalTotal,
-            discount_amount:
-              finalDiscount,
-            coupon_code:
-              finalDiscount > 0 ? cleanCouponCode : null,
-            order_source:
-              order_source || 'Direct',
-            status:
-              'pending',
-            created_at:
-              new Date().toISOString(),
-            updated_at:
-              new Date().toISOString(),
-          };
-
-          db.orders.unshift(
-            orderRecord
-          );
-
-          saveToFile(
-            'orders.json',
-            db.orders
-          );
-
-          // Update coupon discount and order source in Supabase order record
-          if (finalDiscount > 0 || order_source) {
-            try {
-              await supabaseClient
-                .from('orders')
-                .update({
-                  discount_amount: finalDiscount,
-                  coupon_code: finalDiscount > 0 ? cleanCouponCode : null,
-                  total: finalTotal,
-                  order_source: order_source || 'Direct',
-                })
-                .eq('order_number', data.order_number);
-
-              if (authoritativeCoupon?.id && finalDiscount > 0) {
-                await supabaseClient
-                  .from('coupons')
-                  .update({ used_count: (authoritativeCoupon.used_count || 0) + 1 })
-                  .eq('id', authoritativeCoupon.id);
-              }
-            } catch (updateErr) {
-              console.warn('[Orders] Supabase order coupon metadata notice:', updateErr);
-            }
-          }
-
-          // Customer Management: safely link and update customer history without blocking order
           await recordCustomerFromOrder(
             {
-              id: (data as any)?.id || orderRecord.id,
+              id: data.order_id,
               order_number: data.order_number,
-              customer_name: customer.customer_name.trim(),
+              customer_name: customerName,
               phone: cleanPhone,
-              created_at: (data as any)?.created_at || orderRecord.created_at,
+              created_at: orderRecord.created_at,
             },
             db,
             saveToFile,
             supabaseClient
           );
+        } catch (customerErr) {
+          console.warn('[Orders] Customer history sync failed after order creation.');
+        }
 
-          // IMPORTANT: Await Telegram so notifications complete before returning response
-          await sendTelegramOrderNotification(
-            {
-              order_number:
-                data.order_number,
-              customer_name:
-                customer.customer_name.trim(),
-              phone:
-                cleanPhone,
-              governorate:
-                customer.governorate,
-              city:
-                customer.city.trim(),
-              address:
-                customer.address.trim(),
-              notes:
-                customer.notes?.trim() ||
-                null,
-              subtotal:
-                rpcSubtotal,
-              discount_amount:
-                finalDiscount,
-              coupon_code:
-                finalDiscount > 0 ? cleanCouponCode : null,
-              shipping_fee:
-                rpcShippingFee,
-              total:
-                finalTotal,
-              items: enrichedItems,
-            }
-          );
-
-          return res.json({
-            ...data,
-            subtotal: rpcSubtotal,
-            discount_amount: finalDiscount,
-            coupon_code: finalDiscount > 0 ? cleanCouponCode : null,
-            total: finalTotal,
+        try {
+          await sendTelegramOrderNotification({
+            order_number: data.order_number,
+            customer_name: customerName,
+            phone: cleanPhone,
+            governorate,
+            city,
+            address,
+            notes,
+            subtotal: Number(data.subtotal),
+            discount_amount: Number(data.discount_amount) || 0,
+            coupon_code: data.coupon_code || null,
+            shipping_fee: Number(data.shipping_fee),
+            total: Number(data.total),
+            items: Array.isArray(data.items) ? data.items : [],
           });
+        } catch {
+          console.warn('[Orders] Telegram notification failed after order creation.');
         }
-
-        if (error) {
-          const errMsg =
-            error.message || '';
-
-          if (
-            errMsg.includes(
-              'OZ_SHIPPING_GOVERNORATE_UNAVAILABLE'
-            ) ||
-            errMsg.includes(
-              'OZ_SHIPPING_SETTINGS_MISSING'
-            )
-          ) {
-            return res.status(400).json({
-              error:
-                'تعذر حساب تكلفة الشحن لهذه المحافظة حاليًا. يرجى المحاولة مرة أخرى.',
-            });
-          }
-
-          if (
-            errMsg.includes(
-              'OZ_INSUFFICIENT_STOCK'
-            )
-          ) {
-            return res.status(409).json({
-              error:
-                'عفواً، الكمية المطلوبة من بعض المنتجات لم تعد متاحة. راجع السلة وحاول إتمام الطلب مرة أخرى.',
-            });
-          }
-
-          if (
-            errMsg.includes('OZ_VARIANT_NOT_FOUND') ||
-            errMsg.includes('OZ_PRODUCT_NOT_AVAILABLE')
-          ) {
-            return res.status(409).json({
-              error:
-                'بعض المنتجات أو المقاسات أو الألوان في سلتك لم تعد متاحة. لم يتم تسجيل الطلب؛ حدّث السلة وحاول مرة أخرى.',
-            });
-          }
-
-          if (
-            errMsg.includes('OZ_INVALID_QUANTITY') ||
-            errMsg.includes('OZ_EMPTY_CART')
-          ) {
-            return res.status(400).json({
-              error:
-                'السلة غير صالحة أو فارغة. راجع المنتجات والكميات ثم حاول مرة أخرى.',
-            });
-          }
-
-          console.warn(
-            '[Orders] Supabase RPC failed; order was not saved:',
-            error.message
-          );
-        }
-      } catch (rpcErr: any) {
-        console.warn(
-          '[Orders] Supabase RPC execution failed; order was not saved:',
-          rpcErr?.message || rpcErr
-        );
       }
+
+      return res.json(data);
+    } catch {
+      return res.status(503).json({ success: false, error: 'تعذر إتمام الطلب حاليًا. حاول مرة أخرى بعد قليل.' });
     }
-    // Never acknowledge an order when Supabase did not durably save it.
-    // Vercel's local filesystem is ephemeral and must not be used as order storage.
-    return res.status(503).json({
-      error: 'تعذر حفظ الطلب بشكل آمن حاليًا. لم يتم تأكيد الطلب؛ يرجى المحاولة مرة أخرى بعد قليل.',
-    });
   }
 );
 
