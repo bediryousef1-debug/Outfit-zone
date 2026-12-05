@@ -3,6 +3,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import fs from 'fs';
 import crypto from 'crypto';
+import sharp from 'sharp';
 import { isIP } from 'node:net';
 import dotenv from 'dotenv';
 import { createClient } from '@supabase/supabase-js';
@@ -4482,6 +4483,72 @@ app.delete(
 // ==============================================================================
 // Product Analytics & Funnel Tracking
 // ==============================================================================
+
+app.post(
+  '/api/admin/upload',
+  requireAdmin,
+  (req: Request, res: Response, next: express.NextFunction) => {
+    express.raw({ type: 'image/webp', limit: '1mb' })(req, res, (error: any) => {
+      if (error) {
+        const status = error.status === 413 ? 413 : 400;
+        return res.status(status).json({ error: 'ملف الصورة غير صالح أو يتجاوز الحد المسموح.' });
+      }
+      next();
+    });
+  },
+  async (req: Request, res: Response) => {
+    if (!(await enforceSharedRateLimit(req, res, 'admin-image-upload', 30, 3600))) return;
+
+    try {
+      if (!supabaseClient || !supabaseServiceKey || !Buffer.isBuffer(req.body)) {
+        return res.status(503).json({ error: 'خدمة رفع الصور غير متاحة.' });
+      }
+
+      const imageBuffer = req.body as Buffer;
+      if (
+        imageBuffer.length < 16 ||
+        imageBuffer.length > 1024 * 1024 ||
+        imageBuffer.toString('ascii', 0, 4) !== 'RIFF' ||
+        imageBuffer.toString('ascii', 8, 12) !== 'WEBP'
+      ) {
+        return res.status(400).json({ error: 'محتوى الصورة غير صالح.' });
+      }
+
+      const metadata = await sharp(imageBuffer, { limitInputPixels: 40000000 }).metadata();
+      if (
+        metadata.format !== 'webp' ||
+        !metadata.width || !metadata.height ||
+        metadata.width > 1800 || metadata.height > 1800 ||
+        metadata.width * metadata.height > 40000000
+      ) {
+        return res.status(400).json({ error: 'أبعاد الصورة أو نوعها غير مسموح به.' });
+      }
+
+      const filePath = `products/${crypto.randomUUID()}.webp`;
+      const { error: uploadError } = await supabaseClient.storage
+        .from('product-images')
+        .upload(filePath, imageBuffer, {
+          cacheControl: '31536000',
+          contentType: 'image/webp',
+          upsert: false,
+        });
+
+      if (uploadError) {
+        console.warn('[Image Upload] Storage upload failed:', uploadError.name || 'storage error');
+        return res.status(503).json({ error: 'تعذر رفع الصورة حاليًا.' });
+      }
+
+      const { data } = supabaseClient.storage.from('product-images').getPublicUrl(filePath);
+      if (!data?.publicUrl) {
+        return res.status(503).json({ error: 'تعذر إنشاء رابط الصورة.' });
+      }
+
+      return res.status(201).json({ success: true, url: data.publicUrl });
+    } catch {
+      return res.status(400).json({ error: 'تعذر معالجة ملف الصورة.' });
+    }
+  }
+);
 
 app.post('/api/product-comments', async (req: Request, res: Response) => {
   if (!(await enforceSharedRateLimit(req, res, 'public-product-comments', 5, 600))) return;
