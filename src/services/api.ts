@@ -3695,11 +3695,19 @@ export const api = {
   // ============================================================================
   // Coupon Validation & Admin Management
   // ============================================================================
-  async validateCoupon(code: string, subtotal: number, phone?: string): Promise<CouponValidationResult> {
+  async validateCoupon(
+    code: string,
+    items: Array<{ variant_id: string; quantity: number }>,
+    phone?: string
+  ): Promise<CouponValidationResult> {
     const res = await fetch(`${API_BASE}/coupons/validate`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code: code.trim().toUpperCase(), subtotal, phone: phone?.trim() || undefined }),
+      body: JSON.stringify({
+        code: code.trim().toUpperCase(),
+        items,
+        phone: phone?.trim() || undefined,
+      }),
     });
 
     return res.json().catch(() => ({ valid: false, error: 'تعذر التحقق من الكوبون' }));
