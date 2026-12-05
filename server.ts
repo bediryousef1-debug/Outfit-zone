@@ -967,30 +967,33 @@ async function requireAdmin(
     }
 
     const {
-      data: adminRecord,
-      error: adminError,
-    } =
-      await supabaseClient
+      data: linkedAdmin,
+      error: linkedAdminError,
+    } = await supabaseClient
+      .from('admin_users')
+      .select('id, email, user_id')
+      .eq('user_id', user.id)
+      .maybeSingle();
+
+    if (linkedAdminError) {
+      console.error('[Admin Authorization] Admin lookup failed.');
+      return res.status(503).json({ error: 'تعذر التحقق من صلاحيات الأدمن.' });
+    }
+
+    let adminRecord = linkedAdmin;
+    if (!adminRecord && user.email) {
+      const { data: legacyAdmin, error: legacyAdminError } = await supabaseClient
         .from('admin_users')
-        .select(
-          'id, email'
-        )
-        .ilike(
-          'email',
-          user.email
-        )
+        .select('id, email, user_id')
+        .eq('email', user.email.toLowerCase())
+        .is('user_id', null)
         .maybeSingle();
 
-    if (adminError) {
-      console.error(
-        '[Admin Authorization] Supabase error:',
-        adminError
-      );
-
-      return res.status(500).json({
-        error:
-          'تعذر التحقق من صلاحيات الأدمن.',
-      });
+      if (legacyAdminError) {
+        console.error('[Admin Authorization] Admin lookup failed.');
+        return res.status(503).json({ error: 'تعذر التحقق من صلاحيات الأدمن.' });
+      }
+      adminRecord = legacyAdmin;
     }
 
     if (!adminRecord) {
@@ -2393,26 +2396,47 @@ app.post(
 
       // 3. Verify admin authorization using shared service-role client
       const {
-        data: adminRecord,
-        error: adminError,
+        data: linkedAdmin,
+        error: linkedAdminError,
       } = await supabaseClient
         .from('admin_users')
-        .select('id, email, created_at')
-        .ilike('email', cleanEmail)
+        .select('id, email, user_id, created_at')
+        .eq('user_id', authData.user.id)
         .maybeSingle();
 
-      if (adminError || !adminRecord) {
-        if (adminError) {
-          console.error('[Admin Login] Admin verification error:', adminError);
-        }
+      if (linkedAdminError) {
+        console.error('[Admin Login] Admin verification lookup failed.');
+        return res.status(503).json({
+          authorized: false,
+          error: 'تعذر التحقق من صلاحيات الدخول حاليًا.',
+        });
+      }
 
+      let adminRecord = linkedAdmin;
+      if (!adminRecord) {
+        const { data: legacyAdmin, error: legacyAdminError } = await supabaseClient
+          .from('admin_users')
+          .select('id, email, user_id, created_at')
+          .eq('email', cleanEmail)
+          .is('user_id', null)
+          .maybeSingle();
+
+        if (legacyAdminError) {
+          console.error('[Admin Login] Admin verification lookup failed.');
+          return res.status(503).json({
+            authorized: false,
+            error: 'تعذر التحقق من صلاحيات الدخول حاليًا.',
+          });
+        }
+        adminRecord = legacyAdmin;
+      }
+
+      if (!adminRecord) {
         return res.status(401).json({
           authorized: false,
           error: 'بيانات الدخول غير صحيحة أو غير مصرح لك بالوصول.',
         });
       }
-
-      // Successful login: clear any rate limit counters
 
       return res.json({
         authorized: true,
