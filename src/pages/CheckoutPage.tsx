@@ -69,8 +69,10 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
   useEffect(() => {
     api.logAnalyticsEvent({ event_type: 'checkout_started' });
     api.startCheckout({
-      items_count: items.reduce((s, i) => s + i.quantity, 0),
-      subtotal,
+      items: items.map((item) => ({
+        variant_id: item.variantId,
+        quantity: item.quantity,
+      })),
     });
   }, []);
 
