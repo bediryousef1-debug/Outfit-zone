@@ -5178,8 +5178,8 @@ app.post(
     const expectedSecret = getTelegramWebhookSecret();
     const incomingSecret = req.headers['x-telegram-bot-api-secret-token'];
 
-    if (!botToken || !expectedSecret) {
-      console.error('[Telegram Webhook] Required webhook configuration is missing.');
+    if (!botToken || !/^[A-Za-z0-9_-]{32,256}$/.test(expectedSecret)) {
+      console.error('[Telegram Webhook] Required webhook configuration is missing or invalid.');
       return res.status(503).json({ error: 'Webhook temporarily unavailable.' });
     }
 
@@ -5270,17 +5270,18 @@ app.post(
       });
     }
 
-    const { url } = req.body;
-    if (!url) {
+    const { url } = req.body || {};
+    const expectedWebhookUrl = `${SITE_URL}/api/telegram-webhook`;
+    if (typeof url !== 'string' || url !== expectedWebhookUrl) {
       return res.status(400).json({
-        error: 'url is required in request body.',
+        error: 'Webhook URL must match the configured Outfit Zone endpoint.',
       });
     }
 
     try {
       const secretToken = getTelegramWebhookSecret();
-      if (!secretToken) {
-        return res.status(503).json({ error: 'Webhook secret is not configured.' });
+      if (!/^[A-Za-z0-9_-]{32,256}$/.test(secretToken)) {
+        return res.status(503).json({ error: 'Webhook secret is missing or too weak.' });
       }
       const response = await fetch(`https://api.telegram.org/bot${botToken}/setWebhook`, {
         method: 'POST',
