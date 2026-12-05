@@ -18,6 +18,8 @@ if (typeof window !== 'undefined') {
   try {
     localStorage.removeItem('outfit_zone_admin_token');
     localStorage.removeItem('outfit_zone_admin_email');
+    localStorage.removeItem('oz_admin_token');
+    localStorage.removeItem('oz_admin_email');
     for (let i = localStorage.length - 1; i >= 0; i--) {
       const key = localStorage.key(i);
       if (key && key.startsWith('admin_token_')) {
