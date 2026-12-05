@@ -8,7 +8,7 @@
     "dev": "tsx server.ts",
     "start": "tsx server.ts",
     "prebuild": "npm run lint && node scripts/optimize-images.mjs",
-    "build": "vite build",
+    "build": "vite build && node scripts/check-client-secrets.mjs",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js public/optimized",
     "lint": "tsc --noEmit"
