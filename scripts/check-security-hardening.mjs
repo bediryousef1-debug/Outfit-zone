@@ -21,6 +21,17 @@ const required = [
     ['checkout idempotency header', "'Idempotency-Key': idempotencyKey"],
     ['stable session idempotency', 'outfit-zone.checkout-idempotency.v1'],
   ]],
+  ['src/context/AdminAuthContext.tsx', [
+    ['admin login uses server endpoint', "fetch('/api/admin/login'"],
+    ['no direct password auth bypass', null],
+  ]],
+  ['src/services/api.ts', [
+    ['receipt lookup uses server API', "${API_BASE}/orders/lookup/"],
+    ['receipt lookup avoids direct Supabase RPC', null],
+  ]],
+  ['server.ts', [
+    ['admin login returns refresh token', 'refresh_token: authData.session.refresh_token'],
+  ]],
   ['supabase/migrations/012_atomic_checkout_coupon_idempotency.sql', [
     ['idempotency unique index', 'idx_orders_idempotency_key'],
     ['same-key transaction lock', 'pg_advisory_xact_lock'],
@@ -71,6 +82,12 @@ for (const [file, checks] of required) {
         content.includes("req.get('x-forwarded-for')"))
     ) {
       failures.push(`${file}: unexpected forwarded-for header trust`);
+    }
+    if (label === 'no direct password auth bypass' && content.includes('signInWithPassword')) {
+      failures.push(`${file}: admin password auth bypasses the shared rate limiter`);
+    }
+    if (label === 'receipt lookup avoids direct Supabase RPC' && content.includes("supabase.rpc(\n          'get_guest_order_receipt'")) {
+      failures.push(`${file}: receipt lookup bypasses the rate-limited server API`);
     }
     if (label === 'checkout does not send browser prices') {
       const start = content.indexOf('items: items.map((item)');
