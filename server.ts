@@ -946,6 +946,7 @@ async function requireAdmin(
   res: Response,
   next: express.NextFunction
 ) {
+  res.setHeader('Cache-Control', 'no-store, private');
   const authHeader =
     req.headers.authorization;
 
@@ -2804,6 +2805,7 @@ app.get(
 app.post(
   '/api/orders',
   async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store, private');
     if (!(await enforceSharedRateLimit(req, res, 'guest-orders-ip', 6, 600))) return;
     const submittedPhone = typeof req.body?.customer?.phone === 'string' ? normalizePhone(req.body.customer.phone) : '';
     if (submittedPhone && !(await enforceSharedRateLimit(req, res, 'guest-orders-phone', 5, 600, submittedPhone, true))) return;
@@ -2993,6 +2995,7 @@ app.post(
 app.get(
   '/api/orders/lookup/:orderNumber',
   async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store, private');
     if (!(await enforceSharedRateLimit(req, res, 'order-receipt-lookup', 20, 600))) return;
     const { orderNumber } = req.params;
     const token = typeof req.query.t === 'string' ? req.query.t.trim() : null;
@@ -5212,6 +5215,7 @@ app.delete('/api/admin/coupons/:id', requireAdmin, async (req: Request, res: Res
 // Customer Order Tracking
 // ==============================================================================
 app.post('/api/orders/track', async (req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store, private');
   if (!(await enforceSharedRateLimit(req, res, 'order-tracking', 10, 600))) return;
   try {
     const { order_number, phone } = req.body || {};
