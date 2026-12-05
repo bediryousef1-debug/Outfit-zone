@@ -127,7 +127,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
 
     setCouponLoading(true);
     try {
-      const res = await api.validateCoupon(clean, subtotal, formData.phone);
+      const res = await api.validateCoupon(clean, items.map((item) => ({ variant_id: item.variantId, quantity: item.quantity })), formData.phone);
       if (res.valid && res.coupon) {
         setAppliedCoupon(res.coupon);
         setCouponDiscount(Number(res.discount_amount) || 0);
@@ -154,7 +154,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
   // Re-validate applied coupon if subtotal changes (e.g. cart items modified)
   useEffect(() => {
     if (appliedCoupon?.code && subtotal > 0) {
-      api.validateCoupon(appliedCoupon.code, subtotal, formData.phone).then((res) => {
+      api.validateCoupon(appliedCoupon.code, items.map((item) => ({ variant_id: item.variantId, quantity: item.quantity })), formData.phone).then((res) => {
         if (res.valid && res.coupon) {
           setAppliedCoupon(res.coupon);
           setCouponDiscount(Number(res.discount_amount) || 0);
