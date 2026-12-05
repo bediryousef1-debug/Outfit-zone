@@ -4788,7 +4788,7 @@ app.post('/api/coupons/validate', async (req: Request, res: Response) => {
     let coupon = db.coupons.find((c: any) => c.code && c.code.toUpperCase() === cleanCode);
     if (supabaseClient) {
       try {
-        const { data } = await supabaseClient.from('coupons').select('*').ilike('code', cleanCode).maybeSingle();
+        const { data } = await supabaseClient.from('coupons').select('*').eq('code', cleanCode).maybeSingle();
         if (data) coupon = data;
       } catch {}
     }
