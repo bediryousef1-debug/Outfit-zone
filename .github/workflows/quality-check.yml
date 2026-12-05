@@ -16,11 +16,12 @@ jobs:
         uses: oven-sh/setup-bun@v2
       - name: Install dependencies
         run: bun install
-      - name: Dependency security fix plan
-        run: bun audit fix --dry-run --json
-        continue-on-error: true
-      - name: Dependency security audit
+      - name: Apply compatible dependency security updates
+        run: bun audit fix
+      - name: Verify dependency security audit
         run: bun audit
+      - name: Show generated lockfile updates
+        run: git diff -- bun.lock
       - name: TypeScript check
         run: bun run lint
       - name: Production build
