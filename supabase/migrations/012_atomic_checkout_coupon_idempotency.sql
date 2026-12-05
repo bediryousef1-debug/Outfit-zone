@@ -372,9 +372,7 @@ BEGIN
 END;
 $function$;
 
--- Disable the legacy public RPC; the server now calls the atomic, service-role-only RPC.
-REVOKE ALL ON FUNCTION public.create_guest_order(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, JSONB)
-  FROM PUBLIC, anon, authenticated, service_role;
+-- Legacy RPC revocation is intentionally deferred to migration 020, after the new server code is deployed.
 
 REVOKE ALL ON FUNCTION public.create_guest_order_atomic(
   TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, JSONB, TEXT, UUID, TEXT
