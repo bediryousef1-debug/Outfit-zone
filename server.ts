@@ -49,7 +49,7 @@ function buildSeoHtmlShell(title: string, description: string, canonical: string
 }
 
 
-app.use(express.json({ limit: '10mb' }));
+app.use(express.json({ limit: '1mb' }));
 
 // Supabase configuration
 const supabaseUrl =
@@ -5263,26 +5263,11 @@ app.post('/api/orders/track', async (req: Request, res: Response) => {
 app.get(
   '/api/health',
   (_req: Request, res: Response) => {
+    // Public health checks intentionally reveal no infrastructure or business metrics.
+    res.setHeader('Cache-Control', 'no-store');
     res.json({
       status: 'ok',
-      brand: 'Outfit Zone',
-      supabaseConnected:
-        hasSupabase,
-      supabaseUrlConfigured:
-        Boolean(
-          supabaseUrl
-        ),
-      telegramConfigured:
-        Boolean(
-          process.env.TELEGRAM_BOT_TOKEN?.trim() &&
-          process.env.TELEGRAM_CHAT_ID?.trim()
-        ),
-      ordersCount:
-        db.orders.length,
-      customersCount:
-        db.customers.length,
-      timestamp:
-        new Date().toISOString(),
+      timestamp: new Date().toISOString(),
     });
   }
 );
@@ -5325,23 +5310,26 @@ app.get('/api/cron/daily-report', async (req: Request, res: Response) => {
 // ==============================================================================
 
 function getTelegramWebhookSecret(): string {
-  if (process.env.TELEGRAM_WEBHOOK_SECRET?.trim()) {
-    return process.env.TELEGRAM_WEBHOOK_SECRET.trim();
-  }
-  const botToken = process.env.TELEGRAM_BOT_TOKEN?.trim() || 'outfit_zone_secret';
-  return crypto.createHash('sha256').update(`${botToken}-telegram-webhook-token`).digest('hex');
+  // A webhook secret must be explicitly provisioned; never derive a predictable fallback.
+  return process.env.TELEGRAM_WEBHOOK_SECRET?.trim() || '';
 }
 
 app.post(
   ['/api/telegram-webhook', '/api/telegram/webhook'],
   async (req: Request, res: Response) => {
     const botToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
-    if (botToken) {
-      const expectedSecret = getTelegramWebhookSecret();
-      const incomingSecret = req.headers['x-telegram-bot-api-secret-token'];
-      if (!incomingSecret || incomingSecret !== expectedSecret) {
-        return res.status(401).json({ error: 'Unauthorized webhook request.' });
-      }
+    const expectedSecret = getTelegramWebhookSecret();
+    const incomingSecret = req.headers['x-telegram-bot-api-secret-token'];
+
+    if (!botToken || !expectedSecret) {
+      console.error('[Telegram Webhook] Required webhook configuration is missing.');
+      return res.status(503).json({ error: 'Webhook temporarily unavailable.' });
+    }
+
+    const incoming = typeof incomingSecret === 'string' ? Buffer.from(incomingSecret) : Buffer.alloc(0);
+    const expected = Buffer.from(expectedSecret);
+    if (incoming.length !== expected.length || !crypto.timingSafeEqual(incoming, expected)) {
+      return res.status(401).json({ error: 'Unauthorized webhook request.' });
     }
 
     try {
