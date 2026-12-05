@@ -1058,34 +1058,63 @@ export const api = {
   async submitGuestOrder(
     orderData: OrderCreateRequest
   ): Promise<OrderCreateResponse> {
-    const res =
-      await fetch(
-        `${API_BASE}/orders`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type':
-              'application/json',
-          },
-          body: JSON.stringify(
-            orderData
-          ),
-        }
-      );
+    // Keep one random key for an identical checkout payload in this tab.
+    // If the network drops after the database commit, retrying returns the same order.
+    const storageKey = 'outfit-zone.checkout-idempotency.v1';
+    const payloadFingerprint = JSON.stringify(orderData);
+    let idempotencyKey = '';
 
-    const data =
-      await res
-        .json()
-        .catch(() => ({}));
+    try {
+      const saved = sessionStorage.getItem(storageKey);
+      const parsed = saved ? JSON.parse(saved) : null;
+      if (
+        parsed &&
+        parsed.fingerprint === payloadFingerprint &&
+        typeof parsed.key === 'string'
+      ) {
+        idempotencyKey = parsed.key;
+      }
 
-    if (
-      !res.ok ||
-      !data.success
-    ) {
+      if (!idempotencyKey) {
+        idempotencyKey = crypto.randomUUID();
+        sessionStorage.setItem(
+          storageKey,
+          JSON.stringify({
+            fingerprint: payloadFingerprint,
+            key: idempotencyKey,
+          })
+        );
+      }
+    } catch {
+      idempotencyKey = crypto.randomUUID();
+    }
+
+    const res = await fetch(`${API_BASE}/orders`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Idempotency-Key': idempotencyKey,
+      },
+      body: JSON.stringify(orderData),
+    });
+
+    const data = await res.json().catch(() => ({}));
+
+    if (!res.ok || !data.success) {
       throw new Error(
         data.error ||
           'تعذر إتمام الطلب، يرجى المحاولة مرة أخرى.'
       );
+    }
+
+    try {
+      const saved = sessionStorage.getItem(storageKey);
+      const parsed = saved ? JSON.parse(saved) : null;
+      if (parsed?.key === idempotencyKey) {
+        sessionStorage.removeItem(storageKey);
+      }
+    } catch {
+      // The order has already been confirmed by the server.
     }
 
     return data;
