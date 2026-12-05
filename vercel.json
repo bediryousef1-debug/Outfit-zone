@@ -88,6 +88,10 @@
         {
           "key": "Permissions-Policy",
           "value": "camera=(), microphone=(), geolocation=()"
+        },
+        {
+          "key": "Content-Security-Policy-Report-Only",
+          "value": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://hgbmblbxmbbcyzeeaxgs.supabase.co; connect-src 'self' https://hgbmblbxmbbcyzeeaxgs.supabase.co wss://hgbmblbxmbbcyzeeaxgs.supabase.co"
         }
       ]
     }
