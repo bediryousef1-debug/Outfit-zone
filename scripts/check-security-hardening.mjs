@@ -51,7 +51,7 @@ const required = [
     ['public abandoned checkout insert revoked', 'REVOKE INSERT ON TABLE public.abandoned_checkouts FROM anon, authenticated'],
   ]],
   ['supabase/migrations/018_server_only_product_image_uploads.sql', [
-    ['direct image upload policy removed', 'DROP POLICY IF EXISTS "Admins can upload product-images"'],
+    ['direct image upload policy removed', 'DROP POLICY IF EXISTS "Admins can upload site images"'],
   ]],
 ];
 
