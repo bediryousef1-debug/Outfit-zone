@@ -6,3 +6,6 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Runtime data may contain customer PII and must never be committed.
+/data/*.json
