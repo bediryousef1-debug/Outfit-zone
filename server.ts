@@ -2998,7 +2998,7 @@ app.get(
     const token = typeof req.query.t === 'string' ? req.query.t.trim() : null;
     if (
       typeof orderNumber !== 'string' ||
-      !/^[A-Za-z0-9-]{3,32}$/.test(orderNumber) ||
+      !/^[A-Za-z0-9-]{3,64}$/.test(orderNumber) ||
       (token !== null && !/^[0-9a-f]{48}$/i.test(token))
     ) {
       return res.status(400).json({ error: 'بيانات الوصول إلى الطلب غير صالحة.' });
@@ -5220,7 +5220,7 @@ app.post('/api/orders/track', async (req: Request, res: Response) => {
     }
 
     const cleanNum = order_number.trim().toUpperCase();
-    if (!/^[A-Z0-9-]{3,32}$/.test(cleanNum) || phone.length > 32) {
+    if (!/^[A-Z0-9-]{3,64}$/.test(cleanNum) || phone.length > 32) {
       return res.status(400).json({ error: 'بيانات التتبع غير صالحة.' });
     }
     const normalizeEgyptianMobile = (value: unknown): string | null => {
