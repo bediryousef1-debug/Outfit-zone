@@ -2806,7 +2806,7 @@ app.post(
   async (req: Request, res: Response) => {
     if (!(await enforceSharedRateLimit(req, res, 'guest-orders-ip', 6, 600))) return;
     const submittedPhone = typeof req.body?.customer?.phone === 'string' ? normalizePhone(req.body.customer.phone) : '';
-    if (submittedPhone && !(await enforceSharedRateLimit(req, res, 'guest-orders-phone', 3, 600, submittedPhone))) return;
+    if (submittedPhone && !(await enforceSharedRateLimit(req, res, 'guest-orders-phone', 5, 600, submittedPhone, true))) return;
     try {
       const body = req.body;
       const customer = body?.customer;
@@ -5201,12 +5201,15 @@ app.delete('/api/admin/coupons/:id', requireAdmin, async (req: Request, res: Res
 app.post('/api/orders/track', async (req: Request, res: Response) => {
   if (!(await enforceSharedRateLimit(req, res, 'order-tracking', 10, 600))) return;
   try {
-    const { order_number, phone } = req.body;
-    if (!order_number || !phone) {
+    const { order_number, phone } = req.body || {};
+    if (typeof order_number !== 'string' || typeof phone !== 'string') {
       return res.status(400).json({ error: 'يرجى إدخال رقم الطلب ورقم الهاتف' });
     }
 
-    const cleanNum = String(order_number).trim().toUpperCase();
+    const cleanNum = order_number.trim().toUpperCase();
+    if (!/^[A-Z0-9-]{3,32}$/.test(cleanNum) || phone.length > 32) {
+      return res.status(400).json({ error: 'بيانات التتبع غير صالحة.' });
+    }
     const normalizeEgyptianMobile = (value: unknown): string | null => {
       let digits = String(value ?? '').replace(/\D/g, '');
 
@@ -5225,6 +5228,7 @@ app.post('/api/orders/track', async (req: Request, res: Response) => {
         error: 'يرجى إدخال رقم هاتف مصري صحيح مسجل في الطلب.',
       });
     }
+    if (!(await enforceSharedRateLimit(req, res, 'order-tracking-phone', 20, 600, cleanPhone, true))) return;
 
     let matchedOrder: any = null;
 
