@@ -1368,7 +1368,7 @@ app.get(
       .order('sort_order', { ascending: true });
 
     if (error) {
-      return res.status(500).json({ error: error.message });
+      return res.status(500).json({ error: 'تعذر تنفيذ العملية حاليًا.' });
     }
 
     res.json(data || []);
@@ -1389,7 +1389,7 @@ app.get(
       .order('sort_order', { ascending: true });
 
     if (error) {
-      return res.status(500).json({ error: error.message });
+      return res.status(500).json({ error: 'تعذر تنفيذ العملية حاليًا.' });
     }
 
     res.json(data || []);
@@ -1413,7 +1413,7 @@ app.post(
       .single();
 
     if (error) {
-      return res.status(500).json({ error: error.message });
+      return res.status(500).json({ error: 'تعذر تنفيذ العملية حاليًا.' });
     }
 
     res.json(data);
@@ -1438,7 +1438,7 @@ app.put(
       .single();
 
     if (error) {
-      return res.status(500).json({ error: error.message });
+      return res.status(500).json({ error: 'تعذر تنفيذ العملية حاليًا.' });
     }
 
     res.json(data);
@@ -1461,7 +1461,7 @@ app.delete(
       .eq('id', req.params.id);
 
     if (error) {
-      return res.status(500).json({ error: error.message });
+      return res.status(500).json({ error: 'تعذر تنفيذ العملية حاليًا.' });
     }
 
     res.json({ success: true });
@@ -1498,7 +1498,7 @@ app.post(
 
       if (error) {
         return res.status(500).json({
-          error: error.message,
+          error: 'تعذر تنفيذ العملية حاليًا.',
         });
       }
     }
@@ -4716,7 +4716,7 @@ app.get('/api/admin/analytics', requireAdmin, async (_req: Request, res: Respons
       top_carted,
     });
   } catch (err: any) {
-    res.status(500).json({ error: err.message || 'فشل جلب التحليلات' });
+    res.status(500).json({ error: 'تعذر جلب التحليلات حاليًا.' });
   }
 });
 
@@ -4920,7 +4920,7 @@ app.post('/api/coupons/validate', async (req: Request, res: Response) => {
       final_total: Math.max(0, cleanSubtotal - discount_amount),
     });
   } catch (err: any) {
-    res.json({ valid: false, error: err.message || 'خطأ أثناء التحقق من الكوبون' });
+    res.status(503).json({ valid: false, error: 'تعذر التحقق من الكوبون حاليًا.' });
   }
 });
 
@@ -5107,7 +5107,7 @@ app.delete('/api/admin/coupons/:id', requireAdmin, async (req: Request, res: Res
     saveToFile('coupons.json', db.coupons);
     res.json({ success: true, message: 'تم حذف الكوبون بنجاح' });
   } catch (err: any) {
-    res.status(500).json({ error: err.message || 'فشل حذف الكوبون' });
+    res.status(500).json({ error: 'تعذر حذف الكوبون حاليًا.' });
   }
 });
 
@@ -5208,7 +5208,7 @@ app.post('/api/orders/track', async (req: Request, res: Response) => {
       },
     });
   } catch (err: any) {
-    return res.status(500).json({ error: err.message || 'حدث خطأ أثناء تتبع الطلب' });
+    return res.status(500).json({ error: 'تعذر تتبع الطلب حاليًا.' });
   }
 });
 
@@ -5354,7 +5354,7 @@ app.get(
         customersCount: customers.length,
       });
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      res.status(500).json({ error: 'تعذر تنفيذ العملية حاليًا.' });
     }
   }
 );
@@ -5396,7 +5396,7 @@ app.post(
 
       res.json(response);
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      res.status(500).json({ error: 'تعذر تنفيذ العملية حاليًا.' });
     }
   }
 );
@@ -5429,7 +5429,7 @@ app.get(
         customers: customersWithStats,
       });
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      res.status(500).json({ error: 'تعذر تنفيذ العملية حاليًا.' });
     }
   }
 );
@@ -5485,7 +5485,7 @@ app.delete(
         message: 'تم حذف العميل بنجاح.',
       });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'فشل حذف العميل' });
+      res.status(500).json({ error: 'تعذر حذف العميل حاليًا.' });
     }
   }
 );
