@@ -172,24 +172,24 @@ export async function uploadProductImage(file: File): Promise<string> {
     throw new Error('خدمة تخزين الصور غير متاحة حاليًا.');
   }
 
-  const filePath = `products/${crypto.randomUUID()}.webp`;
-  const { error: uploadError } = await supabase.storage
-    .from('product-images')
-    .upload(filePath, optimizedFile, {
-      cacheControl: '31536000',
-      contentType: 'image/webp',
-      upsert: false,
-    });
-
-  if (uploadError) {
-    console.warn('Supabase image upload failed:', uploadError.message);
-    throw new Error('فشل رفع الصورة. تأكد من صلاحيات الأدمن وحاول مرة أخرى.');
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session?.access_token) {
+    throw new Error('يجب تسجيل الدخول كمسؤول قبل رفع الصور.');
   }
 
-  const { data } = supabase.storage.from('product-images').getPublicUrl(filePath);
-  if (!data?.publicUrl) {
-    throw new Error('لم يتم استلام رابط صالح للصورة بعد الرفع.');
+  const response = await fetch('/api/admin/upload', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${session.access_token}`,
+      'Content-Type': 'image/webp',
+    },
+    body: optimizedFile,
+  });
+  const result = await response.json().catch(() => ({}));
+
+  if (!response.ok || !result?.url) {
+    throw new Error(result?.error || 'فشل رفع الصورة. حاول مرة أخرى.');
   }
 
-  return data.publicUrl;
+  return result.url;
 }
