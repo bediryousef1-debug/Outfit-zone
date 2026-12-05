@@ -90,6 +90,9 @@ BEGIN
     RAISE EXCEPTION 'OZ_INVALID_IDEMPOTENCY_KEY';
   END IF;
 
+  -- Serialize requests sharing one idempotency key before checking/inserting the order.
+  PERFORM pg_advisory_xact_lock(hashtextextended(p_idempotency_key::TEXT, 0));
+
   IF p_customer_name IS NULL OR length(btrim(p_customer_name)) NOT BETWEEN 3 AND 100
      OR p_phone IS NULL OR p_phone !~ '^01[0125][0-9]{8}$'
      OR p_governorate IS NULL OR length(btrim(p_governorate)) NOT BETWEEN 2 AND 80
@@ -153,6 +156,7 @@ BEGIN
       'coupon_code', v_existing.coupon_code,
       'shipping_fee', v_existing.shipping_fee,
       'total', v_existing.total,
+      'created_at', v_existing.created_at,
       'items', v_order_items
     );
   END IF;
@@ -358,6 +362,7 @@ BEGIN
     'coupon_code', CASE WHEN v_discount > 0 THEN v_coupon_code ELSE NULL END,
     'shipping_fee', v_shipping_fee,
     'total', v_total,
+    'created_at', timezone('utc'::text, now()),
     'items', v_order_items
   );
 END;
