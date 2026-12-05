@@ -3,6 +3,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import fs from 'fs';
 import crypto from 'crypto';
+import { isIP } from 'node:net';
 import dotenv from 'dotenv';
 import { createClient } from '@supabase/supabase-js';
 import {
@@ -2276,79 +2277,78 @@ app.delete(
 );
 
 // ==============================================================================
-// Admin Login Rate Limiting & Authentication
-// ==============================================================================
+ // Shared PostgreSQL-backed API rate limiting (works across Vercel instances)
+ // ==============================================================================
+function getTrustedClientIp(req: Request): string {
+  // Vercel supplies x-real-ip at the platform boundary. Never trust arbitrary X-Forwarded-For.
+  const platformIp = req.headers['x-real-ip'];
+  if (process.env.VERCEL === '1' && typeof platformIp === 'string' && isIP(platformIp.trim())) {
+    return platformIp.trim();
+  }
 
-interface LoginAttemptRecord {
-  count: number;
-  firstAttempt: number;
-  blockedUntil?: number;
+  const socketIp = req.socket.remoteAddress || '';
+  return isIP(socketIp) ? socketIp : 'unknown';
 }
 
-const adminLoginAttempts = new Map<string, LoginAttemptRecord>();
-const ADMIN_LOGIN_MAX_ATTEMPTS = 5;
-const ADMIN_LOGIN_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
-const ADMIN_LOGIN_BLOCK_MS = 15 * 60 * 1000; // 15 minutes
-
-function getClientIp(req: Request): string {
-  const forwarded = req.headers['x-forwarded-for'];
-  if (typeof forwarded === 'string') {
-    return forwarded.split(',')[0].trim();
-  }
-  return req.socket.remoteAddress || 'unknown-ip';
-}
-
-function checkAdminLoginRateLimit(key: string): { allowed: boolean; retryAfterSeconds?: number } {
-  const now = Date.now();
-  const record = adminLoginAttempts.get(key);
-
-  if (!record) {
-    return { allowed: true };
+async function enforceSharedRateLimit(
+  req: Request,
+  res: Response,
+  bucket: string,
+  limit: number,
+  windowSeconds: number,
+  identity = ''
+): Promise<boolean> {
+  if (!supabaseClient || !supabaseServiceKey) {
+    res.status(503).json({ error: 'خدمة الحماية غير متاحة حاليًا.' });
+    return false;
   }
 
-  if (record.blockedUntil && record.blockedUntil > now) {
-    const retryAfterSeconds = Math.ceil((record.blockedUntil - now) / 1000);
-    return { allowed: false, retryAfterSeconds };
-  }
+  const ip = getTrustedClientIp(req);
+  const subject = crypto
+    .createHmac('sha256', supabaseServiceKey)
+    .update(`${bucket}|ip:${ip}|identity:${identity.toLowerCase()}`)
+    .digest('hex');
 
-  if (now - record.firstAttempt > ADMIN_LOGIN_WINDOW_MS) {
-    adminLoginAttempts.delete(key);
-    return { allowed: true };
-  }
+  try {
+    const { data, error } = await supabaseClient.rpc('consume_api_rate_limit', {
+      p_bucket: bucket,
+      p_subject_hash: subject,
+      p_limit: limit,
+      p_window_seconds: windowSeconds,
+    });
 
-  if (record.count >= ADMIN_LOGIN_MAX_ATTEMPTS) {
-    record.blockedUntil = now + ADMIN_LOGIN_BLOCK_MS;
-    const retryAfterSeconds = Math.ceil(ADMIN_LOGIN_BLOCK_MS / 1000);
-    return { allowed: false, retryAfterSeconds };
-  }
-
-  return { allowed: true };
-}
-
-function recordAdminLoginFailure(key: string): void {
-  const now = Date.now();
-  const record = adminLoginAttempts.get(key);
-
-  if (!record || now - record.firstAttempt > ADMIN_LOGIN_WINDOW_MS) {
-    adminLoginAttempts.set(key, { count: 1, firstAttempt: now });
-  } else {
-    record.count++;
-    if (record.count >= ADMIN_LOGIN_MAX_ATTEMPTS) {
-      record.blockedUntil = now + ADMIN_LOGIN_BLOCK_MS;
+    if (error || !data || typeof data.allowed !== 'boolean') {
+      console.error('[Rate Limit] Shared limiter unavailable.');
+      res.status(503).json({ error: 'الخدمة مشغولة مؤقتًا. حاول مرة أخرى.' });
+      return false;
     }
+
+    if (!data.allowed) {
+      const retryAfter = Math.max(1, Number(data.retry_after_seconds) || windowSeconds);
+      res.setHeader('Retry-After', String(retryAfter));
+      res.status(429).json({ error: 'تم تجاوز عدد الطلبات المسموح به. حاول مرة أخرى لاحقًا.' });
+      return false;
+    }
+
+    return true;
+  } catch {
+    res.status(503).json({ error: 'الخدمة مشغولة مؤقتًا. حاول مرة أخرى.' });
+    return false;
   }
 }
 
-function clearAdminLoginRateLimit(key: string): void {
-  adminLoginAttempts.delete(key);
-}
+// A shared baseline limit covers public APIs; sensitive routes add stricter buckets below.
+app.use('/api', async (req: Request, res: Response, next: express.NextFunction) => {
+  if (req.path === '/health') return next();
+  if (await enforceSharedRateLimit(req, res, 'public-api', 120, 60)) return next();
+});
 
 app.post(
   '/api/admin/login',
   async (req: Request, res: Response) => {
-    const { email, password } = req.body;
+    const { email, password } = req.body || {};
 
-    if (!email || !password) {
+    if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password || password.length > 256) {
       return res.status(400).json({
         authorized: false,
         error: 'يرجى إدخال البريد الإلكتروني وكلمة المرور.',
@@ -2356,17 +2356,12 @@ app.post(
     }
 
     const cleanEmail = email.toLowerCase().trim();
-    const clientIp = getClientIp(req);
-    const rateLimitKey = `${clientIp}_${cleanEmail}`;
-
-    // 1. Rate Limiting Check
-    const rateLimitStatus = checkAdminLoginRateLimit(rateLimitKey);
-    if (!rateLimitStatus.allowed) {
-      return res.status(429).json({
-        authorized: false,
-        error: 'تم تجاوز عدد محاولات الدخول المسموح بها. يرجى المحاولة بعد 15 دقيقة.',
-      });
+    if (cleanEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return res.status(401).json({ authorized: false, error: 'بيانات الدخول غير صحيحة أو غير مصرح لك بالوصول.' });
     }
+
+    if (!(await enforceSharedRateLimit(req, res, 'admin-login-ip', 20, 900))) return;
+    if (!(await enforceSharedRateLimit(req, res, 'admin-login-account', 5, 900, cleanEmail))) return;
 
     if (!supabaseAuthClient || !supabaseClient) {
       return res.status(503).json({
@@ -2386,7 +2381,6 @@ app.post(
       });
 
       if (authErr || !authData?.user || !authData.session?.access_token) {
-        recordAdminLoginFailure(rateLimitKey);
         return res.status(401).json({
           authorized: false,
           error: 'بيانات الدخول غير صحيحة أو غير مصرح لك بالوصول.',
@@ -2416,7 +2410,6 @@ app.post(
       }
 
       // Successful login: clear any rate limit counters
-      clearAdminLoginRateLimit(rateLimitKey);
 
       return res.json({
         authorized: true,
