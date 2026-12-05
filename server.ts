@@ -2398,7 +2398,6 @@ app.post(
         .maybeSingle();
 
       if (adminError || !adminRecord) {
-        recordAdminLoginFailure(rateLimitKey);
         if (adminError) {
           console.error('[Admin Login] Admin verification error:', adminError);
         }
@@ -2417,7 +2416,6 @@ app.post(
         token: authData.session.access_token,
       });
     } catch (err: any) {
-      recordAdminLoginFailure(rateLimitKey);
       console.error('[Admin Login] Unexpected error:', err);
 
       return res.status(500).json({
