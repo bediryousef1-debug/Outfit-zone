@@ -16,12 +16,40 @@ export const supabaseAnonKey: string = hasRemoteSupabase ? envKey : '';
 
 export const isSupabaseConfigured: boolean = hasRemoteSupabase;
 
+// Keep browser auth tokens scoped to the current tab instead of long-lived localStorage.
+const authStorage = (() => {
+  if (typeof window === 'undefined') {
+    const memory = new Map<string, string>();
+    return {
+      getItem: (key: string) => memory.get(key) ?? null,
+      setItem: (key: string, value: string) => { memory.set(key, value); },
+      removeItem: (key: string) => { memory.delete(key); },
+    };
+  }
+
+  try {
+    // Remove the legacy persistent Supabase session once; users will sign in again.
+    const projectRef = new URL(envUrl).hostname.split('.')[0];
+    localStorage.removeItem(`sb-${projectRef}-auth-token`);
+    localStorage.removeItem(`sb-${projectRef}-auth-token-code-verifier`);
+    return window.sessionStorage;
+  } catch {
+    const memory = new Map<string, string>();
+    return {
+      getItem: (key: string) => memory.get(key) ?? null,
+      setItem: (key: string, value: string) => { memory.set(key, value); },
+      removeItem: (key: string) => { memory.delete(key); },
+    };
+  }
+})();
+
 export const supabase: SupabaseClient | null = hasRemoteSupabase
   ? createClient(supabaseUrl, supabaseAnonKey, {
       auth: {
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: false,
+        storage: authStorage,
       },
     })
   : null;
