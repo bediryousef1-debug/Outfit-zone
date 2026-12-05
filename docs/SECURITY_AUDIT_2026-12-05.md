@@ -1,114 +1,219 @@
-# Outfit Zone Security Audit — 2026-12-05
+# Outfit Zone — Security Audit and Remediation Report
+Date: 2026-12-05
 
-## Scope and evidence
+## 1. Scope, baseline, and safety
 
-Repository: `bediryousef1-debug/Outfit-zone`  
-Baseline: `main` at `d0aad7e0c3ef01b0ad1cc0255f6e26824d8e33f6`  
-Working branch: `security-hardening-2026-12-05`  
-Safety branch: `pre-security-hardening-2026-12-05`
+- Repository: `bediryousef1-debug/Outfit-zone`
+- Production URL: `https://outfitzone-eg.vercel.app`
+- Base branch inspected: `main`
+- Working branch: `security-hardening-2026-12-05`
+- Safety branch: `pre-security-hardening-2026-12-05`
+- Review PR: [#54 — Security hardening](https://github.com/bediryousef1-debug/Outfit-zone/pull/54)
 
-This audit used the GitHub repository contents and commit history. It did not have access to a local checkout, the Vercel project environment, production Supabase credentials, or a staging database. Findings below distinguish code-confirmed behavior from runtime items that remain unverified.
+The work was performed in the existing repository and existing architecture. No production deployment was triggered. No production database migration was executed. No destructive SQL or production inventory/customer test was run.
 
-## Confirmed findings
+## 2. Prioritized findings
 
-### OZ-SEC-001 — Customer PII and receipt secrets committed to a public repository
+### OZ-SEC-001 — Customer personal data and receipt tokens committed to a public repository
 - Severity: **Critical**
 - Affected file: `data/orders.json`
-- Root cause: a runtime JSON order snapshot was tracked in a public Git repository.
-- Evidence: the file contained a real order record with customer name, phone, address, public token, and receipt token.
-- Remediation in this branch: deleted `data/orders.json`; added `/data/*.json` to `.gitignore`.
-- Remaining risk: deletion from the current branch does not remove prior Git history or existing public forks/caches. Rotate/invalidate the exposed receipt/public tokens where possible and consider history rewriting only after explicit authorization and coordination.
+- Root cause: a runtime order snapshot was tracked in a public Git repository.
+- Evidence / impact: the file contained a real order record with customer name, phone, address, and public/receipt tokens.
+- Fix in this branch: deleted the tracked file and added `/data/*.json` to `.gitignore`.
+- Status: **Not fully remediated yet.** The file remains on `main` until the PR is merged, and deletion from a branch does not erase prior Git history, public forks, or caches.
+- Required action: invalidate/rotate the exposed order tokens where possible. Git history rewriting requires explicit approval and coordination. Do not treat the exposed tokens as secret.
 
-### OZ-SEC-002 — Checkout coupon discount trusts browser-derived item totals
+### OZ-SEC-002 — Checkout discount derived from browser-controlled totals
 - Severity: **High**
-- Affected file/function: `server.ts`, `POST /api/orders`
-- Root cause: `enrichedItems` carries client-provided `unit_price` and `line_total`; `computedItemsSubtotal` is derived from those values and used to calculate `couponDiscountAmount`. The PostgreSQL `create_guest_order()` RPC separately calculates the actual subtotal from database product prices, but the server applies the earlier discount to the RPC result afterward.
-- Exploitation scenario: a caller can inflate submitted line totals to obtain an excessive percentage discount; the discount can exceed the authoritative product subtotal.
-- Status: **Not fixed in this branch.** It requires a coordinated transactional checkout RPC and a matching server contract. Do not deploy checkout as fully secured until this is addressed.
+- Affected: `server.ts`, `POST /api/orders`; `src/pages/CheckoutPage.tsx`
+- Root cause: the previous server flow derived coupon discount from client-supplied line totals before the database RPC recalculated product prices.
+- Exploitation: a caller could inflate submitted line totals to obtain an excessive percentage discount.
+- Fix in this branch: the browser now sends only variant IDs and quantities. The server calls `create_guest_order_atomic()`; PostgreSQL retrieves product prices and calculates subtotal, discount, shipping, and final total. The previous post-RPC discount calculation was removed.
+- Status: implemented in code; requires migration 012 and coordinated deployment before it is active in production.
 
-### OZ-SEC-003 — Coupon redemption is not atomic with order creation
+### OZ-SEC-003 — Coupon redemption and order creation were non-atomic
 - Severity: **High**
-- Affected file/function: `server.ts`, `POST /api/orders`; `supabase/migrations/009_order_enhancements_coupons_analytics.sql`
-- Root cause: order creation, order discount metadata update, and coupon `used_count` increment are separate operations. The usage count is read before order creation and later written as an absolute value, so concurrent redemptions can race. Failures in the later updates are logged but do not roll back the order.
-- Status: **Not fixed in this branch.** Requires a single PostgreSQL transaction with a locked coupon row and order insertion in the same RPC.
+- Affected: `server.ts`; coupon and order migrations
+- Root cause: order creation, discount metadata updates, and coupon usage increments previously occurred in separate operations. Concurrent requests could exceed usage limits, and partial failures could leave inconsistent data.
+- Fix in this branch: migration 012 introduces a single PostgreSQL transaction. It locks the coupon row, locks inventory rows in deterministic order, validates coupon expiration/activation/minimum purchase/maximum uses/per-customer limits, caps the discount at the eligible subtotal and optional maximum discount, creates order/items/history, decrements stock, and increments coupon usage only inside the same transaction. Any exception rolls back all work.
+- Status: code and migration prepared; database execution and concurrency tests remain pending.
 
-### OZ-SEC-004 — Login throttling is process-local and trusts the first forwarded IP
+### OZ-SEC-004 — Duplicate orders possible after network retries
 - Severity: **High**
-- Affected file/function: `server.ts`, `adminLoginAttempts`, `getClientIp()`, `POST /api/admin/login`
-- Root cause: attempts are stored in a JavaScript `Map`, which is not shared between Vercel Serverless instances. The implementation reads the first `X-Forwarded-For` value, which should not be treated as trustworthy without a verified proxy chain.
-- Status: **Not fixed in this branch.** Needs shared atomic storage and a verified Vercel client-IP extraction strategy.
+- Affected: `src/services/api.ts`, `server.ts`, migration 012
+- Root cause: repeated submissions had no stable idempotency identity.
+- Fix in this branch: the browser stores a random UUID for an unchanged checkout payload and sends it in the `Idempotency-Key` header. PostgreSQL serializes requests sharing that key, stores a SHA-256 request fingerprint, returns the original order on a valid retry, and rejects reuse with a different payload.
+- Status: implemented; migration and staging retry tests pending.
 
-### OZ-SEC-005 — Public health endpoint disclosed operational details
+### OZ-SEC-005 — Rate limiting was process-local and proxy-header trust was unsafe
+- Severity: **High**
+- Affected: `server.ts`, previous login attempt map and client-IP helper
+- Root cause: a JavaScript `Map` is not shared across Vercel Serverless instances; the previous code trusted the first client-supplied `X-Forwarded-For` value.
+- Fix in this branch: removed the in-memory login limiter. Migration 013 adds a shared PostgreSQL rate-limit table and atomic RPC. The API uses an HMAC of the trusted Vercel `x-real-ip` value (or socket address outside Vercel), never reads `X-Forwarded-For`, returns HTTP 429 and `Retry-After`, and applies separate IP/account/phone buckets to login, orders, tracking, lookup, checkout-start, coupons, analytics, comments, Telegram, and the general public API.
+- Status: implemented; migration 013 must be applied before deployment. Confirm the Vercel runtime supplies the expected `x-real-ip` header in the deployed environment.
+
+### OZ-SEC-006 — Admin identity checks relied on email-pattern matching
+- Severity: **High**
+- Affected: `server.ts`, admin authorization paths; `public.is_admin()`
+- Root cause: manual admin checks used `ILIKE` with a user-controlled authenticated email. SQL wildcard characters in an email could match a different admin row. Admin checks were also not consistently bound to immutable Auth user IDs.
+- Fix in this branch: centralized checks use Supabase Auth user ID first and exact email equality only for legacy rows whose `user_id` is NULL. Migration 016 backfills existing admin rows from `auth.users` and changes `is_admin()` so linked rows authorize only the matching `auth.uid()`. Anonymous execution of the admin-check function is revoked.
+- Status: implemented; migration 016 pending. Legacy admin rows that cannot be matched to an Auth user remain email-only until manually reviewed.
+
+### OZ-SEC-007 — Public table access bypassed server-side controls
+- Severity: **High**
+- Affected: coupons, analytics events, abandoned checkouts, product comments/reviews; migrations 015 and 017
+- Root cause: public Supabase table policies allowed direct coupon reads and direct analytics, abandoned-checkout, and comment/review inserts, bypassing Vercel API rate limits and exposing active coupon definitions.
+- Fix in this branch: storefront coupon validation, analytics events, abandoned-checkout records, and public comments now go through server APIs with validation and shared rate limits. Migrations 015 and 017 revoke the corresponding anonymous/authenticated direct table permissions and remove the bypass policies. Admin access remains through server-side authorization and admin RLS policies.
+- Status: implemented; migrations pending. Verify any external clients not present in this repository before applying permission changes.
+
+### OZ-SEC-008 — Product image uploads trusted browser MIME metadata
 - Severity: **Medium**
-- Affected file/function: `server.ts`, `GET /api/health`
-- Root cause: response exposed Supabase configuration state, Telegram configuration state, and order/customer counts.
-- Remediation in this branch: response now contains only `status` and `timestamp`, with `Cache-Control: no-store`.
+- Affected: `src/lib/supabase.ts`, `server.ts`, Storage policies
+- Root cause: the previous browser upload path relied on the declared MIME type and had an obsolete fallback endpoint.
+- Fix in this branch: images are signature-checked in the browser, SVG/GIF and unsupported formats are rejected, input size and decoded dimensions are bounded, and the image is re-encoded as WebP. Uploads now pass through an authenticated server endpoint that verifies RIFF/WEBP bytes and Sharp metadata before using the server-only Storage client. Storage is restricted to WebP and 1 MB; migration 018 removes direct client upload permission while retaining public reads and existing admin cleanup policy.
+- Status: implemented; migrations 014 and 018 pending. Storage behavior has not been tested against staging.
 
-### OZ-SEC-006 — Telegram webhook accepted derived fallback secrets and could fail open
+### OZ-SEC-009 — Telegram webhook fallback secret and unrestricted destination
 - Severity: **High**
-- Affected file/function: `server.ts`, `getTelegramWebhookSecret()`, Telegram webhook POST route
-- Root cause: secret was derived from the bot token or a predictable fallback; validation was conditional on the bot token being present.
-- Remediation in this branch: removed derived fallback; webhook returns 503 if the bot token or explicit `TELEGRAM_WEBHOOK_SECRET` is absent; validates the supplied secret using a constant-time comparison.
+- Affected: `server.ts`, Telegram webhook and set-webhook routes
+- Root cause: the webhook secret could be derived from a predictable fallback, validation could be skipped when configuration was absent, and the admin setup route accepted an arbitrary destination URL.
+- Fix in this branch: production webhook requests fail closed unless an explicit 32–256 character secret is configured; comparison is constant-time; webhook setup accepts only `SITE_URL/api/telegram-webhook`; sender authorization remains enforced by the Telegram admin user-ID allowlist. Token-bearing network errors are no longer written to logs.
+- Status: code implemented. Configure the new strong secret and verify Telegram webhook registration before production deployment.
 
-### OZ-SEC-007 — Excessive JSON request body limit
+### OZ-SEC-010 — Public health endpoint exposed operational details
+- Severity: **Medium**
+- Affected: `server.ts`, `GET /api/health`
+- Root cause: the response disclosed Supabase/Telegram configuration and order/customer counts.
+- Fix: public response now contains only service status and timestamp, with `Cache-Control: no-store`.
+
+### OZ-SEC-011 — Oversized JSON requests
 - Severity: **Low**
-- Affected file: `server.ts`
-- Root cause: Express JSON parser allowed 10 MB for all JSON requests.
-- Remediation in this branch: reduced the global JSON limit to 1 MB. If a legitimate endpoint needs larger bodies, introduce a narrowly scoped parser rather than increasing the global limit.
+- Affected: `server.ts`
+- Root cause: global JSON body limit was 10 MB.
+- Fix: global JSON limit is 1 MB. Image upload has its own 1 MB raw-body parser and content validation.
 
-### OZ-SEC-008 — Baseline HTTP security headers were missing from Vercel configuration
+### OZ-SEC-012 — Security headers and framing protection incomplete
 - Severity: **Medium**
-- Affected file: `vercel.json`
-- Remediation in this branch: added HSTS, nosniff, Referrer-Policy, frame denial, and a restrictive Permissions-Policy.
-- Remaining risk: CSP is intentionally not enforced yet. A complete source inventory and Report-Only telemetry are needed to avoid breaking Supabase, Google Fonts, analytics, image delivery, or animations.
+- Affected: `vercel.json`
+- Fix: added HSTS, nosniff, Referrer-Policy, X-Frame-Options, Permissions-Policy, and a preliminary Content-Security-Policy-Report-Only policy. CSP remains report-only because production violation telemetry has not been collected; it is not claimed as an enforced final CSP.
 
-## SQL hardening added (not applied)
+### OZ-SEC-013 — Browser auth tokens persisted in localStorage
+- Severity: **Medium**
+- Affected: `src/lib/supabase.ts`, `src/context/AdminAuthContext.tsx`
+- Root cause: Supabase browser auth used its default persistent localStorage adapter, and obsolete custom admin token keys could remain.
+- Fix: Supabase sessions now use sessionStorage (or an in-memory fallback if unavailable), and legacy persistent token keys are cleared. Admin users may need to sign in again once.
+- Remaining risk: sessionStorage is still accessible to same-origin JavaScript. HttpOnly-cookie sessions would require a broader auth architecture change; XSS prevention and CSP enforcement remain important.
 
-### `supabase/migrations/011_security_definer_search_path.sql`
-- Sets explicit search paths on every SECURITY DEFINER function identified in the migration history: `public.is_admin()`, `public.create_guest_order(...)`, `public.get_guest_order_receipt(...)`, `public.admin_save_product(...)`, `public.admin_set_order_status(...)`, and `public.generate_order_number()`.
-- Removes implicit `PUBLIC` EXECUTE grants and re-grants the required roles, including `service_role` for server-side RPC use.
-- Additive permission/function configuration only; no application data is deleted or rewritten.
-- **Not applied to production.** Review and apply only after testing against a staging copy of the actual production schema.
+### OZ-SEC-014 — Internal exception messages returned to clients
+- Severity: **Low**
+- Affected: multiple API catch blocks in `server.ts`
+- Fix: raw database/runtime exception messages were replaced with generic client errors; logs avoid printing Telegram token-bearing request URLs.
 
-## Files changed in this branch
+### OZ-SEC-015 — Dependency advisories
+- Severity: **High / Moderate / Low**
+- Affected dependencies in the committed Bun lockfile
+- Initial audit found 12 vulnerabilities: 6 high, 5 moderate, 1 low. Packages included body-parser 1.20.8, qs 6.16.0, sharp 0.34.5, source-map-js 1.2.1, and Vite 8.3.1.
+- Fix: updated compatible packages without adding dependencies or crossing major versions: body-parser 1.20.9, qs 6.16.1, source-map-js 1.2.2, sharp 0.35.6, and Vite 8.4.1. The updated lockfile is committed.
+- Verification: Bun audit reported **no vulnerabilities found across 250 packages** on the tested PR head.
 
+### OZ-SEC-016 — Coupon administration persistence/schema mismatch
+- Severity: **Medium**
+- Affected: `server.ts`, admin coupon create/update/delete endpoints
+- Root cause: the previous create path supplied a non-UUID custom ID and wrote fields that did not match the database schema; database failures could fall back to ephemeral memory.
+- Fix: the server now lets PostgreSQL generate coupon IDs, validates coupon values and limits, uses schema field names, and returns safe errors rather than reporting success for an in-memory-only change.
+
+## 3. Changes made
+
+- `.env.example`
+- `.github/workflows/quality-check.yml`
 - `.gitignore`
-- `server.ts`
-- `vercel.json`
+- `bun.lock`
 - Deleted `data/orders.json`
-- Added `supabase/migrations/011_security_definer_search_path.sql`
-- Added this audit report.
+- `docs/SECURITY_AUDIT_2026-12-05.md`
+- `package.json`
+- `scripts/check-client-secrets.mjs`
+- `scripts/check-security-hardening.mjs`
+- `server.ts`
+- `src/context/AdminAuthContext.tsx`
+- `src/lib/supabase.ts`
+- `src/pages/CheckoutPage.tsx`
+- `src/services/api.ts`
+- `src/services/customerManagement.ts`
+- `src/types/index.ts`
+- `vercel.json`
 
-## Not yet verified / remaining work
+No new npm dependencies were introduced. Existing Sharp and Vite packages were upgraded to patched compatible versions. The website layout, colors, typography, animations, and storefront design were not intentionally changed.
 
-1. Atomic checkout and coupon redemption, including authoritative discount calculation and discount caps.
-2. Idempotency keys and duplicate order retry protection.
-3. Shared distributed rate limiting for all public/sensitive routes.
-4. Full API schema validation, cart item/quantity bounds, and route-specific body limits.
-5. Full admin route and IDOR review under live auth/RLS conditions.
-6. Full RLS/table/view/function/Storage policy audit against the deployed database, including `site-images`.
-7. Image upload validation at the trust boundary. The browser currently re-encodes selected files to WebP, but browser-side checks are not a substitute for server/storage-side controls.
-8. CSP Report-Only rollout and production header verification.
-9. Dependency vulnerability audit and static security analysis.
-10. TypeScript, production build, automated tests, SQL validation, and API regression tests.
+## 4. Database migrations prepared — NOT applied
 
-## Test status
+Apply in numeric order to a staging database first. These migrations have **not** been applied to production or staging.
 
-- **TypeScript check:** Passed in GitHub Actions on the current PR head commit `0941ba37f163e983d97372cd9bdd66c7ebc74b85`.
-- **Production build:** Passed in GitHub Actions on the current PR head commit.
-- **SEO branch validation / SEO build validation:** In progress at the time of this report update.
-- **Static repository assertions:** 9/9 passed for the implemented body limit, health response, Telegram fail-closed behavior, timing-safe comparison, Vercel headers, runtime-data ignore rule, SQL grant/search-path declarations, and removal of the tracked orders snapshot.
-- **Automated security/API tests:** Not run; no test suite execution was performed for attack scenarios.
-- **Dependency vulnerability audit:** Not run.
-- **SQL migration execution/validation:** Not run against PostgreSQL or staging.
-- **Production response-header verification:** Not completed; the production endpoint was not accessible through the available read-only web inspection path.
+| Migration | Purpose |
+|---|---|
+| 011_security_definer_search_path.sql | Restrict SECURITY DEFINER search paths and explicit RPC grants |
+| 012_atomic_checkout_coupon_idempotency.sql | Atomic checkout/coupon transaction, idempotency fields/index, coupon caps, disable legacy public checkout RPC |
+| 013_shared_api_rate_limits.sql | Shared PostgreSQL rate-limit storage and atomic RPC |
+| 014_product_image_storage_constraints.sql | 1 MB WebP Storage bucket limits |
+| 015_public_comment_submission_hardening.sql | Remove direct public comment/review inserts and bound text lengths |
+| 016_admin_identity_binding.sql | Backfill admin Auth user IDs and bind is_admin() to auth.uid() |
+| 017_close_direct_public_table_access.sql | Remove direct public coupon reads and analytics/abandoned-checkout writes |
+| 018_server_only_product_image_uploads.sql | Remove direct client upload policy; uploads use authenticated server validator |
 
-Only the TypeScript check and production build are claimed as passed.
+Important deployment dependency: the global API limiter fails closed if the rate-limit RPC or server service-role configuration is missing. Apply and verify migration 013 before deploying this code. Apply all migrations in order on staging and test every affected storefront/admin flow before production.
 
-## Deployment guidance
+## 5. Test and verification results
 
-- Do not merge/deploy this branch as a complete security remediation.
-- Do not apply migration 011 to production until it has been validated on staging and function execution has been tested using anon, authenticated, and service_role.
-- Configure a long random `TELEGRAM_WEBHOOK_SECRET` in Vercel Production before deploying the webhook change, then re-register the Telegram webhook with the same secret.
-- Treat the historical order tokens as exposed. Remove sensitive data from Git history only with explicit authorization and coordinated force-push; rotate/invalidate the exposed tokens independently.
-- Complete OZ-SEC-002, OZ-SEC-003, and OZ-SEC-004 before representing checkout and API abuse protections as production-ready.
+### Passed in GitHub Actions on the tested PR head
+- Bun dependency audit: **passed**, no vulnerabilities found (250 packages).
+- TypeScript: **passed**.
+- Production build: **passed**.
+- Client bundle secret-name/value scan: **passed**, 30 JS/HTML files scanned.
+- Static security hardening regression assertions: **passed**.
+- SEO branch validation: **passed**.
+- SEO build validation: **passed**.
+
+The tested run included the security-updated lockfile and completed TypeScript and production build successfully. The final workflow configuration was subsequently made read-only and changed to frozen-lockfile installation; a fresh CI run for the latest report/workflow commit is still required.
+
+### Not run / not verified
+- PostgreSQL migration execution or rollback tests.
+- Staging checkout concurrency and coupon-limit tests.
+- API penetration/regression tests for all 18 requested attack scenarios.
+- Live Vercel response-header verification.
+- Production CSP violation telemetry.
+- Actual Storage upload tests against Supabase staging.
+- Production RLS catalog verification.
+- Production Telegram webhook registration and callback tests.
+- Independent SAST/DAST scan.
+
+No claim is made that these unrun tests passed.
+
+## 6. Remaining risks and required operator actions
+
+1. **Public Git exposure remains urgent.** The order snapshot deletion is only in this PR; `main` still contains the file until merge, and Git history/forks remain. Invalidate the exposed tokens. History rewriting requires explicit approval.
+2. Do not deploy server code until migrations 011–018 are reviewed and applied to staging, then production in a controlled maintenance window.
+3. Set `TELEGRAM_WEBHOOK_SECRET` to a cryptographically random 32–256 character value using only letters, digits, underscore, or hyphen. Set `SITE_URL=https://outfitzone-eg.vercel.app` in Vercel Production and re-register the webhook.
+4. Confirm `SUPABASE_SERVICE_ROLE_KEY` is configured only in server-side Vercel environment variables. It must never use a `VITE_` prefix.
+5. Admin users may need to sign in again because persistent browser tokens are cleared and sessions are now tab-scoped.
+6. CSP is report-only and has no centralized violation collector yet. Collect real browser violations before enforcing a restrictive CSP.
+7. sessionStorage reduces persistence but is not HttpOnly; an XSS flaw could still access the active token.
+8. The Vercel-provided `x-real-ip` behavior must be verified on the deployed project. If a proxy sits in front of Vercel, verify the actual trusted IP chain.
+9. Confirm no external integrations outside this repository call the legacy `create_guest_order` RPC, directly read coupons, write analytics/abandoned checkouts, submit comments directly, or upload directly to the product-images bucket before applying permission-revocation migrations.
+
+## 7. Deployment sequence
+
+1. Review PR #54; keep it unmerged until staging verification is complete.
+2. Create a Supabase staging project/database copy and apply migrations 011–018 in order.
+3. Configure staging `SUPABASE_SERVICE_ROLE_KEY`, `SITE_URL`, and a strong `TELEGRAM_WEBHOOK_SECRET`.
+4. Deploy the PR to a Vercel Preview environment, not Production.
+5. Verify guest checkout with manipulated client prices/subtotals, expired/inactive coupons, max discount, concurrent redemptions, stock races, same-key retries, and invalid idempotency reuse.
+6. Verify admin login/authorization for admin, ordinary authenticated user, removed admin, and expired/revoked token.
+7. Verify rate limits across separate Serverless instances; confirm 429 and Retry-After.
+8. Verify order tracking/receipt token access, public table permissions, comment submissions, Telegram invalid secrets/callbacks, image uploads (wrong signature/SVG/oversize), and security headers.
+9. Only after staging passes, apply the same migrations to production with explicit approval, then deploy the matching application commit.
+10. Re-register Telegram webhook and monitor API errors, checkout results, rate-limit failures, and CSP reports.
+
+## 8. Final assessment
+
+The branch materially improves checkout integrity, coupon concurrency, serverless rate limiting, admin identity verification, public data access, upload validation, token persistence, dependency security, and baseline HTTP protections.
+
+It is **not yet production-certified**. The most serious residual issue is the exposed order snapshot still present on public `main`/Git history. The new database protections are not active until migrations are applied. Staging and production security tests remain outstanding. No invented security score is assigned.
