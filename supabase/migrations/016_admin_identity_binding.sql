@@ -2,6 +2,13 @@
 -- Prefer immutable Supabase Auth user IDs; use email only for unlinked legacy admin rows.
 BEGIN;
 
+-- Bind legacy email-only admin entries to their matching Supabase Auth identity.
+UPDATE public.admin_users AS au
+SET user_id = u.id
+FROM auth.users AS u
+WHERE au.user_id IS NULL
+  AND lower(au.email) = lower(u.email);
+
 CREATE OR REPLACE FUNCTION public.is_admin()
 RETURNS BOOLEAN
 LANGUAGE SQL
