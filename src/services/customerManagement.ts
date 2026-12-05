@@ -324,7 +324,7 @@ export async function callTelegramApi(method: string, payload: Record<string, an
     }
     return data;
   } catch (err) {
-    console.error(`[Telegram Bot] Network error calling ${method}:`, err);
+    console.error(`[Telegram Bot] Network error calling ${method}.`);
     return null;
   }
 }
