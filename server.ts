@@ -4514,6 +4514,11 @@ app.post(
         return res.status(503).json({ error: 'خدمة رفع الصور غير متاحة.' });
       }
 
+      const uploadCategory = req.get('x-upload-category');
+      if (uploadCategory !== 'product' && uploadCategory !== 'editorial') {
+        return res.status(400).json({ error: 'مسار رفع الصور غير صالح.' });
+      }
+
       const imageBuffer = req.body as Buffer;
       if (
         imageBuffer.length < 16 ||
@@ -4534,9 +4539,10 @@ app.post(
         return res.status(400).json({ error: 'أبعاد الصورة أو نوعها غير مسموح به.' });
       }
 
-      const filePath = `products/${crypto.randomUUID()}.webp`;
+      const folder = uploadCategory === 'product' ? 'products' : 'editorial';
+      const filePath = `${folder}/${crypto.randomUUID()}.webp`;
       const { error: uploadError } = await supabaseClient.storage
-        .from('product-images')
+        .from('site-images')
         .upload(filePath, imageBuffer, {
           cacheControl: '31536000',
           contentType: 'image/webp',
@@ -4548,7 +4554,7 @@ app.post(
         return res.status(503).json({ error: 'تعذر رفع الصورة حاليًا.' });
       }
 
-      const { data } = supabaseClient.storage.from('product-images').getPublicUrl(filePath);
+      const { data } = supabaseClient.storage.from('site-images').getPublicUrl(filePath);
       if (!data?.publicUrl) {
         return res.status(503).json({ error: 'تعذر إنشاء رابط الصورة.' });
       }
