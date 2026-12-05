@@ -27,7 +27,7 @@ ALTER FUNCTION public.generate_order_number()
   SET search_path = pg_catalog, public, pg_temp;
 
 REVOKE ALL ON FUNCTION public.is_admin() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.is_admin() TO anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.is_admin() TO authenticated, service_role;
 
 REVOKE ALL ON FUNCTION public.create_guest_order(
   TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, JSONB
