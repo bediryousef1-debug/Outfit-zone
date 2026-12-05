@@ -66,6 +66,7 @@ const required = [
   ]],
   ['supabase/migrations/018_server_only_product_image_uploads.sql', [
     ['direct image upload policy removed', 'DROP POLICY IF EXISTS "Admins can upload site images"'],
+    ['direct image update policy removed', 'DROP POLICY IF EXISTS "Admins can update site images"'],
   ]],
   ['supabase/migrations/020_post_deployment_access_lockdown.sql', [
     ['legacy checkout RPC revoked after deployment', 'REVOKE ALL ON FUNCTION public.create_guest_order'],
