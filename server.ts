@@ -908,6 +908,38 @@ function generateOrderNumber(): string {
 // Admin Authorization Middleware
 // ==============================================================================
 
+async function findAdminRecordForAuthUser(
+  userId: string,
+  email?: string | null
+): Promise<{ record: any | null; failed: boolean }> {
+  if (!supabaseClient || !supabaseServiceKey) {
+    return { record: null, failed: true };
+  }
+
+  const { data: linkedAdmin, error: linkedError } = await supabaseClient
+    .from('admin_users')
+    .select('id, email, user_id')
+    .eq('user_id', userId)
+    .maybeSingle();
+
+  if (linkedError) return { record: null, failed: true };
+  if (linkedAdmin) return { record: linkedAdmin, failed: false };
+
+  if (!email) return { record: null, failed: false };
+
+  // Legacy email-only admin rows are accepted only while user_id is NULL.
+  // Exact equality avoids wildcard matching through SQL ILIKE patterns.
+  const { data: legacyAdmin, error: legacyError } = await supabaseClient
+    .from('admin_users')
+    .select('id, email, user_id')
+    .eq('email', email.toLowerCase())
+    .is('user_id', null)
+    .maybeSingle();
+
+  if (legacyError) return { record: null, failed: true };
+  return { record: legacyAdmin || null, failed: false };
+}
+
 async function requireAdmin(
   req: Request,
   res: Response,
@@ -966,34 +998,12 @@ async function requireAdmin(
       });
     }
 
-    const {
-      data: linkedAdmin,
-      error: linkedAdminError,
-    } = await supabaseClient
-      .from('admin_users')
-      .select('id, email, user_id')
-      .eq('user_id', user.id)
-      .maybeSingle();
+    const { record: adminRecord, failed: adminLookupFailed } =
+      await findAdminRecordForAuthUser(user.id, user.email);
 
-    if (linkedAdminError) {
+    if (adminLookupFailed) {
       console.error('[Admin Authorization] Admin lookup failed.');
       return res.status(503).json({ error: 'تعذر التحقق من صلاحيات الأدمن.' });
-    }
-
-    let adminRecord = linkedAdmin;
-    if (!adminRecord && user.email) {
-      const { data: legacyAdmin, error: legacyAdminError } = await supabaseClient
-        .from('admin_users')
-        .select('id, email, user_id')
-        .eq('email', user.email.toLowerCase())
-        .is('user_id', null)
-        .maybeSingle();
-
-      if (legacyAdminError) {
-        console.error('[Admin Authorization] Admin lookup failed.');
-        return res.status(503).json({ error: 'تعذر التحقق من صلاحيات الأدمن.' });
-      }
-      adminRecord = legacyAdmin;
     }
 
     if (!adminRecord) {
@@ -2395,40 +2405,15 @@ app.post(
       }
 
       // 3. Verify admin authorization using shared service-role client
-      const {
-        data: linkedAdmin,
-        error: linkedAdminError,
-      } = await supabaseClient
-        .from('admin_users')
-        .select('id, email, user_id, created_at')
-        .eq('user_id', authData.user.id)
-        .maybeSingle();
+      const { record: adminRecord, failed: adminLookupFailed } =
+        await findAdminRecordForAuthUser(authData.user.id, authData.user.email);
 
-      if (linkedAdminError) {
+      if (adminLookupFailed) {
         console.error('[Admin Login] Admin verification lookup failed.');
         return res.status(503).json({
           authorized: false,
           error: 'تعذر التحقق من صلاحيات الدخول حاليًا.',
         });
-      }
-
-      let adminRecord = linkedAdmin;
-      if (!adminRecord) {
-        const { data: legacyAdmin, error: legacyAdminError } = await supabaseClient
-          .from('admin_users')
-          .select('id, email, user_id, created_at')
-          .eq('email', cleanEmail)
-          .is('user_id', null)
-          .maybeSingle();
-
-        if (legacyAdminError) {
-          console.error('[Admin Login] Admin verification lookup failed.');
-          return res.status(503).json({
-            authorized: false,
-            error: 'تعذر التحقق من صلاحيات الدخول حاليًا.',
-          });
-        }
-        adminRecord = legacyAdmin;
       }
 
       if (!adminRecord) {
