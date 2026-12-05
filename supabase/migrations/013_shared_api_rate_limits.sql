@@ -31,7 +31,6 @@ DECLARE
   v_started_at TIMESTAMPTZ;
   v_count INTEGER;
   v_retry_after INTEGER;
-  v_reset BOOLEAN;
 BEGIN
   IF p_bucket IS NULL OR length(p_bucket) NOT BETWEEN 1 AND 64
      OR p_subject_hash IS NULL OR p_subject_hash !~ '^[0-9a-f]{64}$'
@@ -57,12 +56,16 @@ BEGIN
   RETURNING window_started_at, request_count
   INTO v_started_at, v_count;
 
-  v_reset := v_started_at > now() - make_interval(secs => p_window_seconds);
   v_retry_after := greatest(1, ceil(extract(epoch FROM (v_started_at + make_interval(secs => p_window_seconds) - now())))::INTEGER);
 
   -- Opportunistic bounded cleanup; the index keeps this inexpensive.
   DELETE FROM public.api_rate_limits
-  WHERE window_started_at < now() - interval '1 day';
+  WHERE ctid IN (
+    SELECT ctid
+    FROM public.api_rate_limits
+    WHERE window_started_at < now() - interval '1 day'
+    LIMIT 100
+  );
 
   RETURN jsonb_build_object(
     'allowed', v_count <= p_limit,
