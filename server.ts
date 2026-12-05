@@ -940,7 +940,7 @@ async function requireAdmin(
     });
   }
 
-  if (!supabaseClient) {
+  if (!supabaseClient || !supabaseServiceKey) {
     return res.status(503).json({
       error:
         'خدمة المصادقة غير متاحة.',
@@ -2296,7 +2296,8 @@ async function enforceSharedRateLimit(
   bucket: string,
   limit: number,
   windowSeconds: number,
-  identity = ''
+  identity = '',
+  identityOnly = false
 ): Promise<boolean> {
   if (!supabaseClient || !supabaseServiceKey) {
     res.status(503).json({ error: 'خدمة الحماية غير متاحة حاليًا.' });
@@ -2304,9 +2305,12 @@ async function enforceSharedRateLimit(
   }
 
   const ip = getTrustedClientIp(req);
+  const subjectMaterial = identityOnly
+    ? `${bucket}|identity:${identity.toLowerCase()}`
+    : `${bucket}|ip:${ip}|identity:${identity.toLowerCase()}`;
   const subject = crypto
     .createHmac('sha256', supabaseServiceKey)
-    .update(`${bucket}|ip:${ip}|identity:${identity.toLowerCase()}`)
+    .update(subjectMaterial)
     .digest('hex');
 
   try {
@@ -2361,9 +2365,9 @@ app.post(
     }
 
     if (!(await enforceSharedRateLimit(req, res, 'admin-login-ip', 20, 900))) return;
-    if (!(await enforceSharedRateLimit(req, res, 'admin-login-account', 5, 900, cleanEmail))) return;
+    if (!(await enforceSharedRateLimit(req, res, 'admin-login-account', 8, 900, cleanEmail, true))) return;
 
-    if (!supabaseAuthClient || !supabaseClient) {
+    if (!supabaseAuthClient || !supabaseClient || !supabaseServiceKey) {
       return res.status(503).json({
         authorized: false,
         error: 'خدمة المصادقة غير متاحة حالياً.',
@@ -2402,7 +2406,7 @@ app.post(
           console.error('[Admin Login] Admin verification error:', adminError);
         }
 
-        return res.status(403).json({
+        return res.status(401).json({
           authorized: false,
           error: 'بيانات الدخول غير صحيحة أو غير مصرح لك بالوصول.',
         });
