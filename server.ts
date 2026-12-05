@@ -5238,7 +5238,7 @@ app.get('/api/cron/daily-report', async (req: Request, res: Response) => {
     }
     return res.status(200).json({ ok: true, report: 'daily-sales', orderCount: orders.length });
   } catch (error: any) {
-    console.error('[Telegram Daily Report] Failed:', error?.message || error);
+    console.error('[Telegram Daily Report] Failed.');
     return res.status(500).json({ error: 'Could not generate daily report.' });
   }
 });
@@ -5293,7 +5293,7 @@ app.post(
           }).then((r) => r.json());
           console.log('[Telegram Webhook] Orders command refreshed callback subscription:', webhookResult?.ok === true);
         } catch (webhookRepairError: any) {
-          console.error('[Telegram Webhook] Could not refresh callback subscription:', webhookRepairError?.message || webhookRepairError);
+          console.error('[Telegram Webhook] Could not refresh callback subscription.');
         }
       }
 
@@ -5301,7 +5301,7 @@ app.post(
         await handleTelegramUpdate(update, db, supabaseClient, saveToFile);
       }
     } catch (err) {
-      console.error('[Telegram Webhook] Error processing update:', err);
+      console.error('[Telegram Webhook] Error processing update.');
     } finally {
       if (!res.headersSent) {
         res.status(200).json({ ok: true });
@@ -5692,8 +5692,7 @@ async function sendTelegramOrderNotification(order: {
     return true;
   } catch (error: any) {
     console.error(
-      `[Telegram] Order notification failed for ${order.order_number}:`,
-      error?.message || error
+      `[Telegram] Order notification failed for ${order.order_number}.`
     );
     return false;
   }
