@@ -94,7 +94,16 @@ This audit used the GitHub repository contents and commit history. It did not ha
 
 ## Test status
 
-No TypeScript compilation, production build, automated test suite, dependency audit, SQL execution, staging API tests, or production response-header tests were run in this environment. No test is claimed as passed.
+- **TypeScript check:** Passed in GitHub Actions on the current PR head commit `0941ba37f163e983d97372cd9bdd66c7ebc74b85`.
+- **Production build:** Passed in GitHub Actions on the current PR head commit.
+- **SEO branch validation / SEO build validation:** In progress at the time of this report update.
+- **Static repository assertions:** 9/9 passed for the implemented body limit, health response, Telegram fail-closed behavior, timing-safe comparison, Vercel headers, runtime-data ignore rule, SQL grant/search-path declarations, and removal of the tracked orders snapshot.
+- **Automated security/API tests:** Not run; no test suite execution was performed for attack scenarios.
+- **Dependency vulnerability audit:** Not run.
+- **SQL migration execution/validation:** Not run against PostgreSQL or staging.
+- **Production response-header verification:** Not completed; the production endpoint was not accessible through the available read-only web inspection path.
+
+Only the TypeScript check and production build are claimed as passed.
 
 ## Deployment guidance
 
