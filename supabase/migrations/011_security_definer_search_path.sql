@@ -31,10 +31,14 @@ ALTER FUNCTION public.set_shipping_rate_updated_at()
 REVOKE ALL ON FUNCTION public.is_admin() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.is_admin() TO authenticated;
 
--- Legacy checkout is replaced by the service-role-only atomic RPC in migration 012.
+-- Keep the legacy checkout RPC available during the coordinated application rollout.
+-- Migration 020 revokes it after the new atomic checkout code is deployed.
 REVOKE ALL ON FUNCTION public.create_guest_order(
   TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, JSONB
-) FROM PUBLIC, anon, authenticated, service_role;
+) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.create_guest_order(
+  TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, JSONB
+) TO anon, authenticated, service_role;
 
 -- Receipt retrieval is intentionally public but returns full PII only for a valid receipt token.
 REVOKE ALL ON FUNCTION public.get_guest_order_receipt(TEXT, TEXT) FROM PUBLIC;
