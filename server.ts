@@ -2995,7 +2995,14 @@ app.get(
   async (req: Request, res: Response) => {
     if (!(await enforceSharedRateLimit(req, res, 'order-receipt-lookup', 20, 600))) return;
     const { orderNumber } = req.params;
-    const token = (req.query.t as string)?.trim() || null;
+    const token = typeof req.query.t === 'string' ? req.query.t.trim() : null;
+    if (
+      typeof orderNumber !== 'string' ||
+      !/^[A-Za-z0-9-]{3,32}$/.test(orderNumber) ||
+      (token !== null && !/^[0-9a-f]{48}$/i.test(token))
+    ) {
+      return res.status(400).json({ error: 'بيانات الوصول إلى الطلب غير صالحة.' });
+    }
 
     // Check if caller has admin authorization via Bearer token
     let isCallerAdmin = false;
