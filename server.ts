@@ -4925,16 +4925,22 @@ app.post('/api/coupons/validate', async (req: Request, res: Response) => {
 });
 
 app.get('/api/admin/coupons', requireAdmin, async (_req: Request, res: Response) => {
+  if (!supabaseClient || !supabaseServiceKey) {
+    return res.status(503).json({ error: 'خدمة إدارة الكوبونات غير متاحة.' });
+  }
+
   try {
-    if (supabaseClient) {
-      try {
-        const { data, error } = await supabaseClient.from('coupons').select('*').order('created_at', { ascending: false });
-        if (!error && data) return res.json(data);
-      } catch {}
+    const { data, error } = await supabaseClient
+      .from('coupons')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error || !data) {
+      return res.status(503).json({ error: 'تعذر جلب الكوبونات حاليًا.' });
     }
-    res.json(db.coupons || []);
+    return res.json(data);
   } catch {
-    res.json(db.coupons || []);
+    return res.status(503).json({ error: 'تعذر جلب الكوبونات حاليًا.' });
   }
 });
 
@@ -4957,6 +4963,10 @@ app.post('/api/admin/coupons', requireAdmin, async (req: Request, res: Response)
       ? null
       : Number(payload.max_discount_amount);
     const expiresAt = payload.expires_at ? new Date(payload.expires_at) : null;
+
+    if (payload.is_active !== undefined && typeof payload.is_active !== 'boolean') {
+      return res.status(400).json({ error: 'حالة الكوبون غير صالحة.' });
+    }
 
     if (
       !/^[A-Z0-9_-]{3,64}$/.test(code) ||
@@ -5096,18 +5106,33 @@ app.patch('/api/admin/coupons/:id', requireAdmin, async (req: Request, res: Resp
 });
 
 app.delete('/api/admin/coupons/:id', requireAdmin, async (req: Request, res: Response) => {
+  const { id } = req.params;
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+    return res.status(400).json({ error: 'معرّف الكوبون غير صالح.' });
+  }
+  if (!supabaseClient || !supabaseServiceKey) {
+    return res.status(503).json({ error: 'خدمة إدارة الكوبونات غير متاحة.' });
+  }
+
   try {
-    const { id } = req.params;
-    if (supabaseClient) {
-      try {
-        await supabaseClient.from('coupons').delete().eq('id', id);
-      } catch {}
+    const { data, error } = await supabaseClient
+      .from('coupons')
+      .delete()
+      .eq('id', id)
+      .select('id')
+      .maybeSingle();
+
+    if (error) {
+      return res.status(503).json({ error: 'تعذر حذف الكوبون حاليًا.' });
     }
-    db.coupons = db.coupons.filter((c: any) => c.id !== id);
-    saveToFile('coupons.json', db.coupons);
-    res.json({ success: true, message: 'تم حذف الكوبون بنجاح' });
-  } catch (err: any) {
-    res.status(500).json({ error: 'تعذر حذف الكوبون حاليًا.' });
+    if (!data) {
+      return res.status(404).json({ error: 'الكوبون غير موجود.' });
+    }
+
+    db.coupons = db.coupons.filter((coupon: any) => coupon.id !== id);
+    return res.json({ success: true, message: 'تم حذف الكوبون بنجاح' });
+  } catch {
+    return res.status(503).json({ error: 'تعذر حذف الكوبون حاليًا.' });
   }
 });
 
