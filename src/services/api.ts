@@ -3891,10 +3891,7 @@ export const api = {
   // ============================================================================
   async startCheckout(data: {
     session_id?: string;
-    items_count: number;
-    subtotal: number;
-    customer_name?: string;
-    phone?: string;
+    items: Array<{ variant_id: string; quantity: number }>;
   }): Promise<void> {
     try {
       await fetch(`${API_BASE}/checkout/start`, {
