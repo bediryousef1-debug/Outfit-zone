@@ -351,29 +351,11 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
           notes: formData.notes.trim() || undefined,
         },
 
+        // Only send identifiers and quantities. The server retrieves all product
+        // names, variants, prices, and stock from PostgreSQL.
         items: items.map((i) => ({
           variant_id: i.variantId,
-          product_id: i.productId,
           quantity: i.quantity,
-
-          // Store the product name according to the customer's language.
-          product_name:
-            getLocalizedProductName(i.product, language) ||
-            i.product?.name,
-
-          // Store the category name according to the customer's language.
-          category_name:
-            language === 'en'
-              ? i.product?.category?.name_en ||
-                i.product?.category?.name
-              : i.product?.category?.name,
-
-          // Store the selected color according to the customer's language.
-          color: getLocalizedColorName(i.color, language),
-
-          size: i.size,
-          unit_price: i.unitPrice,
-          line_total: i.unitPrice * i.quantity,
         })),
         coupon_code: appliedCoupon?.code || (couponInput.trim() ? couponInput.trim().toUpperCase() : undefined),
       };
