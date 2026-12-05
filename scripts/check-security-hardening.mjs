@@ -17,6 +17,12 @@ const required = [
     ['checkout sends quantities', 'quantity: item.quantity'],
     ['checkout does not send browser prices', null],
   ]],
+  ['src/pages/CheckoutPage.tsx', [
+    ['coupon preview sends variant IDs', "api.validateCoupon(clean, items.map((item) => ({ variant_id: item.variantId"],
+  ]],
+  ['src/services/api.ts', [
+    ['coupon preview sends item IDs not subtotal', 'items,\n        phone: phone?.trim() || undefined'],
+  ]],
   ['src/services/api.ts', [
     ['checkout idempotency header', "'Idempotency-Key': idempotencyKey"],
     ['stable session idempotency', 'outfit-zone.checkout-idempotency.v1'],
