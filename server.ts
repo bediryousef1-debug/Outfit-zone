@@ -4552,10 +4552,16 @@ app.post('/api/analytics/event', async (req: Request, res: Response) => {
     }
 
     const metadata = body.metadata == null ? null : body.metadata;
+    const allowedMetadataKeys = new Set(['name', 'category', 'source', 'variant', 'value']);
     if (
       metadata !== null &&
-      (typeof metadata !== 'object' || Array.isArray(metadata) ||
-        Buffer.byteLength(JSON.stringify(metadata), 'utf8') > 2048)
+      (
+        typeof metadata !== 'object' ||
+        Array.isArray(metadata) ||
+        Buffer.byteLength(JSON.stringify(metadata), 'utf8') > 2048 ||
+        Object.keys(metadata).length > 10 ||
+        Object.keys(metadata).some((key) => !allowedMetadataKeys.has(key))
+      )
     ) {
       return res.status(400).json({ error: 'بيانات التحليلات غير صالحة.' });
     }
