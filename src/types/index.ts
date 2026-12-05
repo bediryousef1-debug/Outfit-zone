@@ -311,7 +311,7 @@ export interface OrderCreateRequest {
   customer: CheckoutFormData;
   items: {
     variant_id: string;
-    product_id: string;
+    product_id?: string;
     quantity: number;
     product_name?: string;
     category_name?: string;

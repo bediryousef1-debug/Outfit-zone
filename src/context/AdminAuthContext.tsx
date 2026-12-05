@@ -18,6 +18,8 @@ if (typeof window !== 'undefined') {
   try {
     localStorage.removeItem('outfit_zone_admin_token');
     localStorage.removeItem('outfit_zone_admin_email');
+    localStorage.removeItem('oz_admin_token');
+    localStorage.removeItem('oz_admin_email');
     for (let i = localStorage.length - 1; i >= 0; i--) {
       const key = localStorage.key(i);
       if (key && key.startsWith('admin_token_')) {
@@ -40,12 +42,12 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     try {
       const { data, error } = await supabase.rpc('is_admin');
       if (error) {
-        console.warn('is_admin RPC returned error:', error.message);
+        console.warn('is_admin RPC verification failed.');
         return false;
       }
       return Boolean(data);
     } catch (err) {
-      console.warn('verifyIsAdmin exception:', err);
+      console.warn('verifyIsAdmin verification failed.');
       return false;
     }
   };
@@ -123,44 +125,50 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
 
     try {
-      // 1. Supabase Auth signInWithPassword
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: cleanEmail,
-        password,
+      // Authenticate through the shared-rate-limited server endpoint.
+      const response = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
+        body: JSON.stringify({ email: cleanEmail, password }),
       });
+      const result = await response.json().catch(() => ({}));
 
-      if (error) {
-        setAuthError(
-          error.message === 'Invalid login credentials'
-            ? 'بيانات الدخول غير صحيحة (البريد الإلكتروني أو كلمة المرور خاطئة).'
-            : error.message || 'فشل تسجيل الدخول.'
-        );
+      if (!response.ok || !result.authorized || !result.token || !result.refresh_token) {
+        setAuthError(result.error || 'بيانات الدخول غير صحيحة أو غير مصرح لك بالوصول.');
         setIsLoading(false);
         return false;
       }
 
-      // 2. Verify admin via supabase.rpc('is_admin')
-      if (data?.session) {
-        const isAdmin = await verifyIsAdmin();
-        if (isAdmin) {
-          setAdminEmail(data.user?.email || cleanEmail);
-          setAuthError(null);
-          setIsLoading(false);
-          return true;
-        } else {
-          await supabase.auth.signOut();
-          setAdminEmail(null);
-          setAuthError('هذا الحساب غير مصرح له بالدخول إلى لوحة التحكم.');
-          setIsLoading(false);
-          return false;
-        }
+      // Persist the verified Supabase session in the configured sessionStorage adapter.
+      const { data, error } = await supabase.auth.setSession({
+        access_token: result.token,
+        refresh_token: result.refresh_token,
+      });
+
+      if (error || !data.session) {
+        await supabase.auth.signOut();
+        setAuthError('تعذر إنشاء جلسة آمنة. حاول تسجيل الدخول مرة أخرى.');
+        setIsLoading(false);
+        return false;
       }
 
-      setAuthError('فشل تسجيل الدخول.');
+      // Keep a second client-side authorization check for the admin dashboard.
+      const isAdmin = await verifyIsAdmin();
+      if (isAdmin) {
+        setAdminEmail(data.user?.email || result.email || cleanEmail);
+        setAuthError(null);
+        setIsLoading(false);
+        return true;
+      }
+
+      await supabase.auth.signOut();
+      setAdminEmail(null);
+      setAuthError('هذا الحساب غير مصرح له بالدخول إلى لوحة التحكم.');
       setIsLoading(false);
       return false;
     } catch (err: any) {
-      console.error('Login error:', err);
+      console.error('Login request failed.');
       setAuthError('حدث خطأ أثناء محاولة تسجيل الدخول. يرجى إعادة المحاولة.');
       setIsLoading(false);
       return false;

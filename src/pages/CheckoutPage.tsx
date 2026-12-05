@@ -69,8 +69,10 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
   useEffect(() => {
     api.logAnalyticsEvent({ event_type: 'checkout_started' });
     api.startCheckout({
-      items_count: items.reduce((s, i) => s + i.quantity, 0),
-      subtotal,
+      items: items.map((item) => ({
+        variant_id: item.variantId,
+        quantity: item.quantity,
+      })),
     });
   }, []);
 
@@ -125,7 +127,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
 
     setCouponLoading(true);
     try {
-      const res = await api.validateCoupon(clean, subtotal, formData.phone);
+      const res = await api.validateCoupon(clean, items.map((item) => ({ variant_id: item.variantId, quantity: item.quantity })), formData.phone);
       if (res.valid && res.coupon) {
         setAppliedCoupon(res.coupon);
         setCouponDiscount(Number(res.discount_amount) || 0);
@@ -152,7 +154,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
   // Re-validate applied coupon if subtotal changes (e.g. cart items modified)
   useEffect(() => {
     if (appliedCoupon?.code && subtotal > 0) {
-      api.validateCoupon(appliedCoupon.code, subtotal, formData.phone).then((res) => {
+      api.validateCoupon(appliedCoupon.code, items.map((item) => ({ variant_id: item.variantId, quantity: item.quantity })), formData.phone).then((res) => {
         if (res.valid && res.coupon) {
           setAppliedCoupon(res.coupon);
           setCouponDiscount(Number(res.discount_amount) || 0);
@@ -351,29 +353,11 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
           notes: formData.notes.trim() || undefined,
         },
 
+        // Only send identifiers and quantities. The server retrieves all product
+        // names, variants, prices, and stock from PostgreSQL.
         items: items.map((i) => ({
           variant_id: i.variantId,
-          product_id: i.productId,
           quantity: i.quantity,
-
-          // Store the product name according to the customer's language.
-          product_name:
-            getLocalizedProductName(i.product, language) ||
-            i.product?.name,
-
-          // Store the category name according to the customer's language.
-          category_name:
-            language === 'en'
-              ? i.product?.category?.name_en ||
-                i.product?.category?.name
-              : i.product?.category?.name,
-
-          // Store the selected color according to the customer's language.
-          color: getLocalizedColorName(i.color, language),
-
-          size: i.size,
-          unit_price: i.unitPrice,
-          line_total: i.unitPrice * i.quantity,
         })),
         coupon_code: appliedCoupon?.code || (couponInput.trim() ? couponInput.trim().toUpperCase() : undefined),
       };

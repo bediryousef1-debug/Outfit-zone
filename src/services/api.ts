@@ -19,13 +19,14 @@ import {
   AnalyticsSummary,
 } from '../types';
 
-import { supabase, isSupabaseConfigured, optimizeImageForUpload } from '../lib/supabase';
+import { supabase, isSupabaseConfigured, uploadOptimizedImage } from '../lib/supabase';
 import { EGYPTIAN_GOVERNORATES } from '../utils/constants';
 
 const API_BASE = '/api';
 
 // In-memory cache to prevent repeated fetches during navigation and re-renders
 const memoryCache = new Map<string, { data: any; timestamp: number; ttl: number }>();
+let fallbackCheckoutIdempotency: { fingerprint: string; key: string } | null = null;
 
 function getCached<T>(key: string): T | null {
   const entry = memoryCache.get(key);
@@ -1058,34 +1059,74 @@ export const api = {
   async submitGuestOrder(
     orderData: OrderCreateRequest
   ): Promise<OrderCreateResponse> {
-    const res =
-      await fetch(
-        `${API_BASE}/orders`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type':
-              'application/json',
-          },
-          body: JSON.stringify(
-            orderData
-          ),
-        }
-      );
+    // Keep one random key for an identical checkout payload in this tab.
+    // If the network drops after the database commit, retrying returns the same order.
+    const storageKey = 'outfit-zone.checkout-idempotency.v1';
+    const payloadFingerprint = JSON.stringify(orderData);
+    let idempotencyKey = '';
 
-    const data =
-      await res
-        .json()
-        .catch(() => ({}));
+    try {
+      const saved = sessionStorage.getItem(storageKey);
+      const parsed = saved ? JSON.parse(saved) : null;
+      if (
+        parsed &&
+        parsed.fingerprint === payloadFingerprint &&
+        typeof parsed.key === 'string'
+      ) {
+        idempotencyKey = parsed.key;
+      }
 
-    if (
-      !res.ok ||
-      !data.success
-    ) {
+      if (!idempotencyKey) {
+        idempotencyKey = crypto.randomUUID();
+        sessionStorage.setItem(
+          storageKey,
+          JSON.stringify({
+            fingerprint: payloadFingerprint,
+            key: idempotencyKey,
+          })
+        );
+      }
+    } catch {
+      if (fallbackCheckoutIdempotency?.fingerprint === payloadFingerprint) {
+        idempotencyKey = fallbackCheckoutIdempotency.key;
+      } else {
+        idempotencyKey = crypto.randomUUID();
+        fallbackCheckoutIdempotency = {
+          fingerprint: payloadFingerprint,
+          key: idempotencyKey,
+        };
+      }
+    }
+
+    const res = await fetch(`${API_BASE}/orders`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Idempotency-Key': idempotencyKey,
+      },
+      body: JSON.stringify(orderData),
+    });
+
+    const data = await res.json().catch(() => ({}));
+
+    if (!res.ok || !data.success) {
       throw new Error(
         data.error ||
           'تعذر إتمام الطلب، يرجى المحاولة مرة أخرى.'
       );
+    }
+
+    try {
+      const saved = sessionStorage.getItem(storageKey);
+      const parsed = saved ? JSON.parse(saved) : null;
+      if (parsed?.key === idempotencyKey) {
+        sessionStorage.removeItem(storageKey);
+      }
+    } catch {
+      // The order has already been confirmed by the server.
+    }
+    if (fallbackCheckoutIdempotency?.key === idempotencyKey) {
+      fallbackCheckoutIdempotency = null;
     }
 
     return data;
@@ -1096,64 +1137,23 @@ export const api = {
     orderNumber: string,
     receiptToken?: string
   ): Promise<OrderReceipt> {
-    const cleanNum =
-      orderNumber.trim();
+    const cleanNum = orderNumber.trim();
+    const cleanToken = receiptToken?.trim() || null;
+    const queryParam = cleanToken
+      ? `?t=${encodeURIComponent(cleanToken)}`
+      : '';
 
-    const cleanToken =
-      receiptToken?.trim() ||
-      null;
-
-    if (
-      isSupabaseConfigured &&
-      supabase
-    ) {
-      const {
-        data,
-        error,
-      } =
-        await supabase.rpc(
-          'get_guest_order_receipt',
-          {
-            p_order_number:
-              cleanNum,
-            p_receipt_token:
-              cleanToken,
-          }
-        );
-
-      if (error) {
-        throw new Error(
-          error.message ||
-            'الطلب غير موجود'
-        );
-      }
-
-      if (data) return data;
-
-      throw new Error(
-        'الطلب غير موجود'
-      );
-    }
-
-    const queryParam =
-      cleanToken
-        ? `?t=${encodeURIComponent(
-            cleanToken
-          )}`
-        : '';
-
-    const res =
-      await fetch(
-        `${API_BASE}/orders/lookup/${cleanNum}${queryParam}`
-      );
+    const res = await fetch(
+      `${API_BASE}/orders/lookup/${encodeURIComponent(cleanNum)}${queryParam}`,
+      { headers: { 'Cache-Control': 'no-store' } }
+    );
+    const data = await res.json().catch(() => ({}));
 
     if (!res.ok) {
-      throw new Error(
-        'الطلب غير موجود'
-      );
+      throw new Error(data.error || 'الطلب غير موجود أو تعذر الوصول إليه.');
     }
 
-    return res.json();
+    return data as OrderReceipt;
   },
 
   // 7. Verify Admin User
@@ -2326,44 +2326,8 @@ export const api = {
   },
 
   // 14.1 Admin: Upload Store Image
-  async uploadStoreImage(
-    file: File
-  ): Promise<string> {
-    if (!isSupabaseConfigured || !supabase) {
-      throw new Error('قاعدة بيانات Supabase غير متصلة.');
-    }
-
-    if (!file.type.startsWith('image/')) {
-      throw new Error('الملف المختار يجب أن يكون صورة.');
-    }
-
-    const optimizedFile = await optimizeImageForUpload(file);
-    const fileName = `editorial-${Date.now()}-${Math.random()
-      .toString(36)
-      .slice(2, 8)}.webp`;
-    const path = `editorial/${fileName}`;
-
-    const { error } = await supabase.storage
-      .from('site-images')
-      .upload(path, optimizedFile, {
-        cacheControl: '31536000',
-        upsert: false,
-        contentType: 'image/webp',
-      });
-
-    if (error) {
-      throw new Error(error.message || 'فشل رفع الصورة');
-    }
-
-    const { data } = supabase.storage
-      .from('site-images')
-      .getPublicUrl(path);
-
-    if (!data?.publicUrl) {
-      throw new Error('تعذر الحصول على رابط الصورة بعد الرفع.');
-    }
-
-    return data.publicUrl;
+  async uploadStoreImage(file: File): Promise<string> {
+    return uploadOptimizedImage(file, 'editorial');
   },
 
   async adminUpdateStoreContent(
@@ -3470,43 +3434,18 @@ export const api = {
   ): Promise<{
     success: boolean;
   }> {
-    if (
-      isSupabaseConfigured &&
-      supabase
-    ) {
-      const {
-        error,
-      } =
-        await supabase
-          .from(
-            'product_comments'
-          )
-          .insert({
-            product_id:
-              data.product_id,
-            customer_name:
-              data.customer_name.trim(),
-            comment:
-              data.comment.trim(),
-            status:
-              'pending',
-          });
+    const response = await fetch(`${API_BASE}/product-comments`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    const result = await response.json().catch(() => ({}));
 
-      if (error) {
-        throw new Error(
-          error.message ||
-            'تعذر إرسال التعليق'
-        );
-      }
-
-      return {
-        success: true,
-      };
+    if (!response.ok || !result.success) {
+      throw new Error(result.error || 'تعذر إرسال التعليق');
     }
 
-    throw new Error(
-      'قاعدة بيانات Supabase غير متصلة.'
-    );
+    return { success: true };
   },
 
   // 22.1 Admin: Get All Product Comments
@@ -3756,11 +3695,19 @@ export const api = {
   // ============================================================================
   // Coupon Validation & Admin Management
   // ============================================================================
-  async validateCoupon(code: string, subtotal: number, phone?: string): Promise<CouponValidationResult> {
+  async validateCoupon(
+    code: string,
+    items: Array<{ variant_id: string; quantity: number }>,
+    phone?: string
+  ): Promise<CouponValidationResult> {
     const res = await fetch(`${API_BASE}/coupons/validate`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code: code.trim().toUpperCase(), subtotal, phone: phone?.trim() || undefined }),
+      body: JSON.stringify({
+        code: code.trim().toUpperCase(),
+        items,
+        phone: phone?.trim() || undefined,
+      }),
     });
 
     return res.json().catch(() => ({ valid: false, error: 'تعذر التحقق من الكوبون' }));
@@ -3875,10 +3822,7 @@ export const api = {
   // ============================================================================
   async startCheckout(data: {
     session_id?: string;
-    items_count: number;
-    subtotal: number;
-    customer_name?: string;
-    phone?: string;
+    items: Array<{ variant_id: string; quantity: number }>;
   }): Promise<void> {
     try {
       await fetch(`${API_BASE}/checkout/start`, {

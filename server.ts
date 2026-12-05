@@ -3,6 +3,8 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import fs from 'fs';
 import crypto from 'crypto';
+import sharp from 'sharp';
+import { isIP } from 'node:net';
 import dotenv from 'dotenv';
 import { createClient } from '@supabase/supabase-js';
 import {
@@ -49,7 +51,7 @@ function buildSeoHtmlShell(title: string, description: string, canonical: string
 }
 
 
-app.use(express.json({ limit: '10mb' }));
+app.use(express.json({ limit: '1mb' }));
 
 // Supabase configuration
 const supabaseUrl =
@@ -907,11 +909,44 @@ function generateOrderNumber(): string {
 // Admin Authorization Middleware
 // ==============================================================================
 
+async function findAdminRecordForAuthUser(
+  userId: string,
+  email?: string | null
+): Promise<{ record: any | null; failed: boolean }> {
+  if (!supabaseClient || !supabaseServiceKey) {
+    return { record: null, failed: true };
+  }
+
+  const { data: linkedAdmin, error: linkedError } = await supabaseClient
+    .from('admin_users')
+    .select('id, email, user_id')
+    .eq('user_id', userId)
+    .maybeSingle();
+
+  if (linkedError) return { record: null, failed: true };
+  if (linkedAdmin) return { record: linkedAdmin, failed: false };
+
+  if (!email) return { record: null, failed: false };
+
+  // Legacy email-only admin rows are accepted only while user_id is NULL.
+  // Exact equality avoids wildcard matching through SQL ILIKE patterns.
+  const { data: legacyAdmin, error: legacyError } = await supabaseClient
+    .from('admin_users')
+    .select('id, email, user_id')
+    .eq('email', email.toLowerCase())
+    .is('user_id', null)
+    .maybeSingle();
+
+  if (legacyError) return { record: null, failed: true };
+  return { record: legacyAdmin || null, failed: false };
+}
+
 async function requireAdmin(
   req: Request,
   res: Response,
   next: express.NextFunction
 ) {
+  res.setHeader('Cache-Control', 'no-store, private');
   const authHeader =
     req.headers.authorization;
 
@@ -939,7 +974,7 @@ async function requireAdmin(
     });
   }
 
-  if (!supabaseClient) {
+  if (!supabaseClient || !supabaseServiceKey) {
     return res.status(503).json({
       error:
         'خدمة المصادقة غير متاحة.',
@@ -965,31 +1000,12 @@ async function requireAdmin(
       });
     }
 
-    const {
-      data: adminRecord,
-      error: adminError,
-    } =
-      await supabaseClient
-        .from('admin_users')
-        .select(
-          'id, email'
-        )
-        .ilike(
-          'email',
-          user.email
-        )
-        .maybeSingle();
+    const { record: adminRecord, failed: adminLookupFailed } =
+      await findAdminRecordForAuthUser(user.id, user.email);
 
-    if (adminError) {
-      console.error(
-        '[Admin Authorization] Supabase error:',
-        adminError
-      );
-
-      return res.status(500).json({
-        error:
-          'تعذر التحقق من صلاحيات الأدمن.',
-      });
+    if (adminLookupFailed) {
+      console.error('[Admin Authorization] Admin lookup failed.');
+      return res.status(503).json({ error: 'تعذر التحقق من صلاحيات الأدمن.' });
     }
 
     if (!adminRecord) {
@@ -1102,28 +1118,12 @@ app.get(
           });
         }
 
-        const {
-          data: adminRecord,
-          error: adminError,
-        } =
-          await supabaseClient
-            .from('admin_users')
-            .select('id, email')
-            .ilike(
-              'email',
-              user.email
-            )
-            .maybeSingle();
+        const { record: adminRecord, failed: adminLookupFailed } =
+          await findAdminRecordForAuthUser(user.id, user.email);
 
-        if (adminError) {
-          console.error(
-            '[Shipping Rates Admin Auth] Supabase error:',
-            adminError
-          );
-
-          return res.status(500).json({
-            error:
-              'تعذر التحقق من صلاحيات الأدمن.',
+        if (adminLookupFailed) {
+          return res.status(503).json({
+            error: 'تعذر التحقق من صلاحيات الأدمن.',
           });
         }
 
@@ -1364,7 +1364,7 @@ app.get(
       .order('sort_order', { ascending: true });
 
     if (error) {
-      return res.status(500).json({ error: error.message });
+      return res.status(500).json({ error: 'تعذر تنفيذ العملية حاليًا.' });
     }
 
     res.json(data || []);
@@ -1385,7 +1385,7 @@ app.get(
       .order('sort_order', { ascending: true });
 
     if (error) {
-      return res.status(500).json({ error: error.message });
+      return res.status(500).json({ error: 'تعذر تنفيذ العملية حاليًا.' });
     }
 
     res.json(data || []);
@@ -1409,7 +1409,7 @@ app.post(
       .single();
 
     if (error) {
-      return res.status(500).json({ error: error.message });
+      return res.status(500).json({ error: 'تعذر تنفيذ العملية حاليًا.' });
     }
 
     res.json(data);
@@ -1434,7 +1434,7 @@ app.put(
       .single();
 
     if (error) {
-      return res.status(500).json({ error: error.message });
+      return res.status(500).json({ error: 'تعذر تنفيذ العملية حاليًا.' });
     }
 
     res.json(data);
@@ -1457,7 +1457,7 @@ app.delete(
       .eq('id', req.params.id);
 
     if (error) {
-      return res.status(500).json({ error: error.message });
+      return res.status(500).json({ error: 'تعذر تنفيذ العملية حاليًا.' });
     }
 
     res.json({ success: true });
@@ -1494,7 +1494,7 @@ app.post(
 
       if (error) {
         return res.status(500).json({
-          error: error.message,
+          error: 'تعذر تنفيذ العملية حاليًا.',
         });
       }
     }
@@ -2276,79 +2276,83 @@ app.delete(
 );
 
 // ==============================================================================
-// Admin Login Rate Limiting & Authentication
-// ==============================================================================
+ // Shared PostgreSQL-backed API rate limiting (works across Vercel instances)
+ // ==============================================================================
+function getTrustedClientIp(req: Request): string {
+  // Vercel supplies x-real-ip at the platform boundary. Never trust arbitrary X-Forwarded-For.
+  const platformIp = req.headers['x-real-ip'];
+  if (process.env.VERCEL === '1' && typeof platformIp === 'string' && isIP(platformIp.trim())) {
+    return platformIp.trim();
+  }
 
-interface LoginAttemptRecord {
-  count: number;
-  firstAttempt: number;
-  blockedUntil?: number;
+  const socketIp = req.socket.remoteAddress || '';
+  return isIP(socketIp) ? socketIp : 'unknown';
 }
 
-const adminLoginAttempts = new Map<string, LoginAttemptRecord>();
-const ADMIN_LOGIN_MAX_ATTEMPTS = 5;
-const ADMIN_LOGIN_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
-const ADMIN_LOGIN_BLOCK_MS = 15 * 60 * 1000; // 15 minutes
-
-function getClientIp(req: Request): string {
-  const forwarded = req.headers['x-forwarded-for'];
-  if (typeof forwarded === 'string') {
-    return forwarded.split(',')[0].trim();
-  }
-  return req.socket.remoteAddress || 'unknown-ip';
-}
-
-function checkAdminLoginRateLimit(key: string): { allowed: boolean; retryAfterSeconds?: number } {
-  const now = Date.now();
-  const record = adminLoginAttempts.get(key);
-
-  if (!record) {
-    return { allowed: true };
+async function enforceSharedRateLimit(
+  req: Request,
+  res: Response,
+  bucket: string,
+  limit: number,
+  windowSeconds: number,
+  identity = '',
+  identityOnly = false
+): Promise<boolean> {
+  if (!supabaseClient || !supabaseServiceKey) {
+    res.status(503).json({ error: 'خدمة الحماية غير متاحة حاليًا.' });
+    return false;
   }
 
-  if (record.blockedUntil && record.blockedUntil > now) {
-    const retryAfterSeconds = Math.ceil((record.blockedUntil - now) / 1000);
-    return { allowed: false, retryAfterSeconds };
-  }
+  const ip = getTrustedClientIp(req);
+  const subjectMaterial = identityOnly
+    ? `${bucket}|identity:${identity.toLowerCase()}`
+    : `${bucket}|ip:${ip}|identity:${identity.toLowerCase()}`;
+  const subject = crypto
+    .createHmac('sha256', supabaseServiceKey)
+    .update(subjectMaterial)
+    .digest('hex');
 
-  if (now - record.firstAttempt > ADMIN_LOGIN_WINDOW_MS) {
-    adminLoginAttempts.delete(key);
-    return { allowed: true };
-  }
+  try {
+    const { data, error } = await supabaseClient.rpc('consume_api_rate_limit', {
+      p_bucket: bucket,
+      p_subject_hash: subject,
+      p_limit: limit,
+      p_window_seconds: windowSeconds,
+    });
 
-  if (record.count >= ADMIN_LOGIN_MAX_ATTEMPTS) {
-    record.blockedUntil = now + ADMIN_LOGIN_BLOCK_MS;
-    const retryAfterSeconds = Math.ceil(ADMIN_LOGIN_BLOCK_MS / 1000);
-    return { allowed: false, retryAfterSeconds };
-  }
-
-  return { allowed: true };
-}
-
-function recordAdminLoginFailure(key: string): void {
-  const now = Date.now();
-  const record = adminLoginAttempts.get(key);
-
-  if (!record || now - record.firstAttempt > ADMIN_LOGIN_WINDOW_MS) {
-    adminLoginAttempts.set(key, { count: 1, firstAttempt: now });
-  } else {
-    record.count++;
-    if (record.count >= ADMIN_LOGIN_MAX_ATTEMPTS) {
-      record.blockedUntil = now + ADMIN_LOGIN_BLOCK_MS;
+    if (error || !data || typeof data.allowed !== 'boolean') {
+      console.error('[Rate Limit] Shared limiter unavailable.');
+      res.status(503).json({ error: 'الخدمة مشغولة مؤقتًا. حاول مرة أخرى.' });
+      return false;
     }
+
+    if (!data.allowed) {
+      const retryAfter = Math.max(1, Number(data.retry_after_seconds) || windowSeconds);
+      res.setHeader('Retry-After', String(retryAfter));
+      res.status(429).json({ error: 'تم تجاوز عدد الطلبات المسموح به. حاول مرة أخرى لاحقًا.' });
+      return false;
+    }
+
+    return true;
+  } catch {
+    res.status(503).json({ error: 'الخدمة مشغولة مؤقتًا. حاول مرة أخرى.' });
+    return false;
   }
 }
 
-function clearAdminLoginRateLimit(key: string): void {
-  adminLoginAttempts.delete(key);
-}
+// A shared baseline limit covers public APIs; sensitive routes add stricter buckets below.
+app.use('/api', async (req: Request, res: Response, next: express.NextFunction) => {
+  if (req.path === '/health') return next();
+  if (await enforceSharedRateLimit(req, res, 'public-api', 120, 60)) return next();
+});
 
 app.post(
   '/api/admin/login',
   async (req: Request, res: Response) => {
-    const { email, password } = req.body;
+    res.setHeader('Cache-Control', 'no-store, private');
+    const { email, password } = req.body || {};
 
-    if (!email || !password) {
+    if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password || password.length > 256) {
       return res.status(400).json({
         authorized: false,
         error: 'يرجى إدخال البريد الإلكتروني وكلمة المرور.',
@@ -2356,19 +2360,14 @@ app.post(
     }
 
     const cleanEmail = email.toLowerCase().trim();
-    const clientIp = getClientIp(req);
-    const rateLimitKey = `${clientIp}_${cleanEmail}`;
-
-    // 1. Rate Limiting Check
-    const rateLimitStatus = checkAdminLoginRateLimit(rateLimitKey);
-    if (!rateLimitStatus.allowed) {
-      return res.status(429).json({
-        authorized: false,
-        error: 'تم تجاوز عدد محاولات الدخول المسموح بها. يرجى المحاولة بعد 15 دقيقة.',
-      });
+    if (cleanEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return res.status(401).json({ authorized: false, error: 'بيانات الدخول غير صحيحة أو غير مصرح لك بالوصول.' });
     }
 
-    if (!supabaseAuthClient || !supabaseClient) {
+    if (!(await enforceSharedRateLimit(req, res, 'admin-login-ip', 20, 900))) return;
+    if (!(await enforceSharedRateLimit(req, res, 'admin-login-account', 8, 900, cleanEmail, true))) return;
+
+    if (!supabaseAuthClient || !supabaseClient || !supabaseServiceKey) {
       return res.status(503).json({
         authorized: false,
         error: 'خدمة المصادقة غير متاحة حالياً.',
@@ -2386,7 +2385,6 @@ app.post(
       });
 
       if (authErr || !authData?.user || !authData.session?.access_token) {
-        recordAdminLoginFailure(rateLimitKey);
         return res.status(401).json({
           authorized: false,
           error: 'بيانات الدخول غير صحيحة أو غير مصرح لك بالوصول.',
@@ -2394,37 +2392,31 @@ app.post(
       }
 
       // 3. Verify admin authorization using shared service-role client
-      const {
-        data: adminRecord,
-        error: adminError,
-      } = await supabaseClient
-        .from('admin_users')
-        .select('id, email, created_at')
-        .ilike('email', cleanEmail)
-        .maybeSingle();
+      const { record: adminRecord, failed: adminLookupFailed } =
+        await findAdminRecordForAuthUser(authData.user.id, authData.user.email);
 
-      if (adminError || !adminRecord) {
-        recordAdminLoginFailure(rateLimitKey);
-        if (adminError) {
-          console.error('[Admin Login] Admin verification error:', adminError);
-        }
+      if (adminLookupFailed) {
+        console.error('[Admin Login] Admin verification lookup failed.');
+        return res.status(503).json({
+          authorized: false,
+          error: 'تعذر التحقق من صلاحيات الدخول حاليًا.',
+        });
+      }
 
-        return res.status(403).json({
+      if (!adminRecord) {
+        return res.status(401).json({
           authorized: false,
           error: 'بيانات الدخول غير صحيحة أو غير مصرح لك بالوصول.',
         });
       }
 
-      // Successful login: clear any rate limit counters
-      clearAdminLoginRateLimit(rateLimitKey);
-
       return res.json({
         authorized: true,
         email: adminRecord.email,
         token: authData.session.access_token,
+        refresh_token: authData.session.refresh_token,
       });
     } catch (err: any) {
-      recordAdminLoginFailure(rateLimitKey);
       console.error('[Admin Login] Unexpected error:', err);
 
       return res.status(500).json({
@@ -2496,28 +2488,12 @@ app.get(
           });
         }
 
-        const {
-          data: adminRecord,
-          error: adminError,
-        } =
-          await supabaseClient
-            .from('admin_users')
-            .select('id, email')
-            .ilike(
-              'email',
-              user.email
-            )
-            .maybeSingle();
+        const { record: adminRecord, failed: adminLookupFailed } =
+          await findAdminRecordForAuthUser(user.id, user.email);
 
-        if (adminError) {
-          console.error(
-            '[Products Admin Auth] Supabase error:',
-            adminError
-          );
-
-          return res.status(500).json({
-            error:
-              'تعذر التحقق من صلاحيات الأدمن.',
+        if (adminLookupFailed) {
+          return res.status(503).json({
+            error: 'تعذر التحقق من صلاحيات الأدمن.',
           });
         }
 
@@ -2831,439 +2807,186 @@ app.get(
 app.post(
   '/api/orders',
   async (req: Request, res: Response) => {
-    const {
-      customer,
-      items,
-      coupon_code,
-      order_source,
-    } = req.body;
-
-    if (
-      !customer ||
-      !customer.customer_name ||
-      !customer.phone ||
-      !customer.governorate ||
-      !customer.city ||
-      !customer.address
-    ) {
-      return res.status(400).json({
-        error:
-          'يرجى استكمال جميع بيانات العميل المطلوبة.',
-      });
-    }
-
-    const cleanPhone =
-      customer.phone.replace(
-        /[\s-]/g,
-        ''
-      );
-
-    const egyptPhoneRegex =
-      /^(010|011|012|015)[0-9]{8}$/;
-
-    const isEgyptNumber =
-      egyptPhoneRegex.test(
-        cleanPhone
-      ) ||
-      (
-        cleanPhone.startsWith('+20') &&
-        egyptPhoneRegex.test(
-          '0' +
-            cleanPhone.slice(3)
-        )
-      ) ||
-      (
-        cleanPhone.startsWith('20') &&
-        cleanPhone.length === 12 &&
-        egyptPhoneRegex.test(
-          '0' +
-            cleanPhone.slice(2)
-        )
-      );
-
-    if (!isEgyptNumber) {
-      return res.status(400).json({
-        error:
-          'يرجى إدخال رقم هاتف مصري صحيح (مثال: 01012345678).',
-      });
-    }
-
-    if (
-      !Array.isArray(items) ||
-      items.length === 0
-    ) {
-      return res.status(400).json({
-        error:
-          'سلة المشتريات فارغة.',
-      });
-    }
-
-    // Resolve authoritative product and category details for Telegram and order processing
-    const enrichedItems = items.map((item: any) => {
-      let productName = item.product_name || '';
-      let categoryName = item.category_name || '';
-      let color = item.color || '';
-      let size = item.size || '';
-      let unitPrice = Number(item.unit_price) || 0;
-
-      // Authoritative lookup from memory/files
-      const variant = db.product_variants.find(
-        (v: any) => v.id === item.variant_id
-      );
-      const product = db.products.find(
-        (p: any) => p.id === (item.product_id || variant?.product_id)
-      );
-      const category = product
-        ? db.categories.find((c: any) => c.id === product.category_id)
+    res.setHeader('Cache-Control', 'no-store, private');
+    if (!(await enforceSharedRateLimit(req, res, 'guest-orders-ip', 6, 600))) return;
+    const submittedPhone = typeof req.body?.customer?.phone === 'string' ? normalizePhone(req.body.customer.phone) : '';
+    if (submittedPhone && !(await enforceSharedRateLimit(req, res, 'guest-orders-phone', 5, 600, submittedPhone, true))) return;
+    try {
+      const body = req.body;
+      const customer = body?.customer;
+      const items = body?.items;
+      const couponCode = typeof body?.coupon_code === 'string'
+        ? body.coupon_code.trim().toUpperCase()
         : null;
+      const idempotencyKey = req.get('Idempotency-Key')?.trim() || '';
 
-      if (product) {
-        if (!productName) productName = product.name;
-        if (!unitPrice) unitPrice = product.price;
-      }
-      if (category && !categoryName) {
-        categoryName = category.name;
-      }
-      if (variant) {
-        if (!color) color = variant.color;
-        if (!size) size = variant.size;
+      if (!customer || typeof customer !== 'object' || Array.isArray(customer)) {
+        return res.status(400).json({ success: false, error: 'بيانات العميل غير صالحة.' });
       }
 
-      const quantity = Number(item.quantity) || 1;
-      const lineTotal = Number(item.line_total) || (unitPrice * quantity);
+      const customerName = typeof customer.customer_name === 'string' ? customer.customer_name.trim() : '';
+      const cleanPhone = normalizePhone(typeof customer.phone === 'string' ? customer.phone : '');
+      const governorate = typeof customer.governorate === 'string' ? customer.governorate.trim() : '';
+      const city = typeof customer.city === 'string' ? customer.city.trim() : '';
+      const address = typeof customer.address === 'string' ? customer.address.trim() : '';
+      const notes = typeof customer.notes === 'string' ? customer.notes.trim() : null;
 
-      return {
-        ...item,
-        product_name: productName || 'تيشيرت ستريت وير',
-        category_name: categoryName || 'الملابس الرجالي',
-        color: color || '-',
-        size: size || '-',
-        quantity,
-        unit_price: unitPrice,
-        line_total: lineTotal,
+      if (
+        customerName.length < 3 || customerName.length > 100 ||
+        !/^(010|011|012|015)[0-9]{8}$/.test(cleanPhone) ||
+        governorate.length < 2 || governorate.length > 80 ||
+        city.length < 2 || city.length > 100 ||
+        address.length < 5 || address.length > 500 ||
+        (notes !== null && notes.length > 500)
+      ) {
+        return res.status(400).json({ success: false, error: 'يرجى مراجعة بيانات العميل ورقم الهاتف.' });
+      }
+
+      if (
+        !Array.isArray(items) ||
+        items.length < 1 ||
+        items.length > 30 ||
+        items.some((item: any) =>
+          !item || typeof item !== 'object' ||
+          typeof item.variant_id !== 'string' ||
+          !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(item.variant_id) ||
+          !Number.isInteger(item.quantity) ||
+          item.quantity < 1 || item.quantity > 99
+        )
+      ) {
+        return res.status(400).json({ success: false, error: 'السلة غير صالحة. راجع المنتجات والكميات.' });
+      }
+
+      if (new Set(items.map((item: any) => item.variant_id.toLowerCase())).size !== items.length) {
+        return res.status(400).json({ success: false, error: 'يوجد تكرار غير صالح لأحد المنتجات في السلة.' });
+      }
+
+      if (couponCode && (couponCode.length > 64 || !/^[A-Z0-9_-]+$/.test(couponCode))) {
+        return res.status(400).json({ success: false, error: 'كود الخصم غير صالح.' });
+      }
+
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(idempotencyKey)) {
+        return res.status(400).json({ success: false, error: 'تعذر التحقق من الطلب. حدّث الصفحة وحاول مرة أخرى.' });
+      }
+
+      // Checkout must use the server-only service role and the single atomic PostgreSQL RPC.
+      if (!supabaseClient || !supabaseServiceKey) {
+        return res.status(503).json({ success: false, error: 'خدمة إتمام الطلب غير متاحة حاليًا.' });
+      }
+
+      const { data, error } = await supabaseClient.rpc('create_guest_order_atomic', {
+        p_customer_name: customerName,
+        p_phone: cleanPhone,
+        p_governorate: governorate,
+        p_city: city,
+        p_address: address,
+        p_notes: notes,
+        p_items: items.map((item: any) => ({
+          variant_id: item.variant_id,
+          quantity: item.quantity,
+        })),
+        p_coupon_code: couponCode,
+        p_idempotency_key: idempotencyKey,
+        p_order_source: typeof body.order_source === 'string' && body.order_source.length <= 64
+          ? body.order_source
+          : 'Direct',
+      });
+
+      if (error || !data?.success) {
+        const code = error?.message || '';
+        if (code.includes('OZ_INSUFFICIENT_STOCK')) {
+          return res.status(409).json({ success: false, error: 'عفوًا، الكمية المطلوبة لم تعد متاحة. راجع السلة وحاول مرة أخرى.' });
+        }
+        if (code.includes('OZ_PRODUCT_NOT_AVAILABLE') || code.includes('OZ_INVALID_CART_ITEM') || code.includes('OZ_DUPLICATE_VARIANT') || code.includes('OZ_INVALID_CART')) {
+          return res.status(409).json({ success: false, error: 'بعض المنتجات أو المقاسات لم تعد متاحة أو أن السلة غير صالحة.' });
+        }
+        if (code.includes('OZ_COUPON_CUSTOMER_LIMIT')) {
+          return res.status(400).json({ success: false, error: 'لقد استنفدت الحد الأقصى المسموح به لاستخدام هذا الكوبون لهذا الرقم.' });
+        }
+        if (code.includes('OZ_COUPON_INVALID')) {
+          return res.status(400).json({ success: false, error: 'كود الخصم غير صالح أو منتهي الصلاحية أو لم تعد شروطه متاحة.' });
+        }
+        if (code.includes('OZ_SHIPPING_GOVERNORATE_UNAVAILABLE')) {
+          return res.status(400).json({ success: false, error: 'تعذر حساب تكلفة الشحن لهذه المحافظة حاليًا.' });
+        }
+        if (code.includes('OZ_IDEMPOTENCY_CONFLICT')) {
+          return res.status(409).json({ success: false, error: 'تغيرت بيانات الطلب أثناء إعادة المحاولة. أعد إرسال الطلب.' });
+        }
+        if (code.includes('OZ_INVALID_')) {
+          return res.status(400).json({ success: false, error: 'بيانات الطلب غير صالحة. راجع بيانات العميل والسلة.' });
+        }
+
+        console.error('[Orders] Atomic checkout RPC failed:', code || 'unknown database error');
+        return res.status(503).json({ success: false, error: 'تعذر حفظ الطلب بشكل آمن حاليًا. لم يتم تأكيد الطلب؛ حاول مرة أخرى بعد قليل.' });
+      }
+
+      const orderRecord: OrderRecord = {
+        id: data.order_id,
+        order_number: data.order_number,
+        customer_name: customerName,
+        phone: cleanPhone,
+        governorate,
+        city,
+        address,
+        notes,
+        subtotal: Number(data.subtotal),
+        shipping_fee: Number(data.shipping_fee),
+        total: Number(data.total),
+        discount_amount: Number(data.discount_amount) || 0,
+        coupon_code: data.coupon_code || null,
+        order_source: typeof body.order_source === 'string' ? body.order_source : 'Direct',
+        status: 'pending',
+        created_at: data.created_at || new Date().toISOString(),
+        updated_at: data.created_at || new Date().toISOString(),
       };
-    });
 
-    const computedItemsSubtotal = enrichedItems.reduce(
-      (acc: number, it: any) => acc + (Number(it.line_total) || 0),
-      0
-    );
+      // Local cache only; Supabase is the durable source of truth.
+      db.orders = [orderRecord, ...db.orders.filter((order) => order.id !== orderRecord.id)].slice(0, 500);
 
-    // ==========================================================================
-    // Authoritative Coupon Validation
-    // ==========================================================================
-    const cleanCouponCode =
-      typeof coupon_code === 'string' && coupon_code.trim()
-        ? coupon_code.trim().toUpperCase()
-        : null;
-
-    let authoritativeCoupon: any = null;
-    let couponDiscountAmount = 0;
-
-    if (cleanCouponCode) {
-      if (supabaseClient) {
+      // A replay returns the original order and must not send duplicate Telegram notifications.
+      if (!data.idempotent_replay) {
         try {
-          const { data } = await supabaseClient
-            .from('coupons')
-            .select('*')
-            .ilike('code', cleanCouponCode)
-            .maybeSingle();
-          if (data) authoritativeCoupon = data;
-        } catch {}
-      }
-
-      if (!authoritativeCoupon) {
-        authoritativeCoupon = db.coupons.find(
-          (c: any) => c.code && c.code.toUpperCase() === cleanCouponCode
-        );
-      }
-
-      if (authoritativeCoupon && authoritativeCoupon.is_active !== false) {
-        const isExpired =
-          authoritativeCoupon.expires_at &&
-          new Date(authoritativeCoupon.expires_at).getTime() < Date.now();
-        const maxUsesTotal =
-          authoritativeCoupon.usage_limit || authoritativeCoupon.max_uses;
-        const isLimitReached =
-          maxUsesTotal && authoritativeCoupon.used_count >= maxUsesTotal;
-        const isBelowMin =
-          authoritativeCoupon.min_order_amount &&
-          computedItemsSubtotal < authoritativeCoupon.min_order_amount;
-
-        // Strict Server-Side Customer Limit Check using normalizePhone
-        let isCustomerLimitReached = false;
-        if (authoritativeCoupon.max_uses_per_customer && cleanPhone) {
-          const normOrderPhone = normalizePhone(cleanPhone);
-          if (normOrderPhone) {
-            const allOrders = await getAuthoritativeOrders(db, supabaseClient, saveToFile);
-            const priorCustomerUses = allOrders.filter((o) => {
-              const isMatchPhone = normalizePhone(o.phone) === normOrderPhone;
-              const isSameCoupon = o.coupon_code && o.coupon_code.toUpperCase() === cleanCouponCode;
-              const isApplied = Number(o.discount_amount) > 0;
-              const notCancelled = o.status !== 'cancelled';
-              return isMatchPhone && isSameCoupon && isApplied && notCancelled;
-            }).length;
-
-            if (priorCustomerUses >= Number(authoritativeCoupon.max_uses_per_customer)) {
-              isCustomerLimitReached = true;
-            }
-          }
-        }
-
-        if (isCustomerLimitReached) {
-          return res.status(400).json({
-            error: `عذرًا، لقد استنفدت الحد الأقصى المسموح به لاستخدام كود الخصم (${cleanCouponCode}) لهذا الرقم (${authoritativeCoupon.max_uses_per_customer} ${authoritativeCoupon.max_uses_per_customer === 1 ? 'مرة واحدة' : 'مرات'} لكل عميل).`,
-          });
-        }
-
-        if (!isExpired && !isLimitReached && !isBelowMin) {
-          if (authoritativeCoupon.discount_type === 'percentage') {
-            couponDiscountAmount = Math.round(
-              (computedItemsSubtotal * Number(authoritativeCoupon.discount_value)) / 100
-            );
-          } else {
-            couponDiscountAmount = Math.min(
-              Number(authoritativeCoupon.discount_value),
-              computedItemsSubtotal
-            );
-          }
-        }
-      }
-    }
-
-    // ==========================================================================
-    // Supabase RPC
-    // ==========================================================================
-
-    if (supabaseClient) {
-      try {
-        const {
-          data,
-          error,
-        } = await supabaseClient.rpc(
-          'create_guest_order',
-          {
-            p_customer_name:
-              customer.customer_name,
-            p_phone:
-              cleanPhone,
-            p_governorate:
-              customer.governorate,
-            p_city:
-              customer.city,
-            p_address:
-              customer.address,
-            p_notes:
-              customer.notes ||
-              null,
-            p_items:
-              items,
-          }
-        );
-
-        if (
-          !error &&
-          data &&
-          data.success
-        ) {
-          const rpcSubtotal = Number(data.subtotal) || computedItemsSubtotal;
-          const rpcShippingFee = Number(data.shipping_fee) || 0;
-          const finalDiscount = couponDiscountAmount;
-          const finalTotal = Math.max(0, rpcSubtotal - finalDiscount) + rpcShippingFee;
-
-          const orderRecord: OrderRecord = {
-            id:
-              data.order_id ||
-              `ord_${Date.now()}`,
-            order_number:
-              data.order_number,
-            customer_name:
-              customer.customer_name.trim(),
-            phone:
-              cleanPhone,
-            governorate:
-              customer.governorate,
-            city:
-              customer.city.trim(),
-            address:
-              customer.address.trim(),
-            notes:
-              customer.notes?.trim() ||
-              null,
-            subtotal:
-              rpcSubtotal,
-            shipping_fee:
-              rpcShippingFee,
-            total:
-              finalTotal,
-            discount_amount:
-              finalDiscount,
-            coupon_code:
-              finalDiscount > 0 ? cleanCouponCode : null,
-            order_source:
-              order_source || 'Direct',
-            status:
-              'pending',
-            created_at:
-              new Date().toISOString(),
-            updated_at:
-              new Date().toISOString(),
-          };
-
-          db.orders.unshift(
-            orderRecord
-          );
-
-          saveToFile(
-            'orders.json',
-            db.orders
-          );
-
-          // Update coupon discount and order source in Supabase order record
-          if (finalDiscount > 0 || order_source) {
-            try {
-              await supabaseClient
-                .from('orders')
-                .update({
-                  discount_amount: finalDiscount,
-                  coupon_code: finalDiscount > 0 ? cleanCouponCode : null,
-                  total: finalTotal,
-                  order_source: order_source || 'Direct',
-                })
-                .eq('order_number', data.order_number);
-
-              if (authoritativeCoupon?.id && finalDiscount > 0) {
-                await supabaseClient
-                  .from('coupons')
-                  .update({ used_count: (authoritativeCoupon.used_count || 0) + 1 })
-                  .eq('id', authoritativeCoupon.id);
-              }
-            } catch (updateErr) {
-              console.warn('[Orders] Supabase order coupon metadata notice:', updateErr);
-            }
-          }
-
-          // Customer Management: safely link and update customer history without blocking order
           await recordCustomerFromOrder(
             {
-              id: (data as any)?.id || orderRecord.id,
+              id: data.order_id,
               order_number: data.order_number,
-              customer_name: customer.customer_name.trim(),
+              customer_name: customerName,
               phone: cleanPhone,
-              created_at: (data as any)?.created_at || orderRecord.created_at,
+              created_at: orderRecord.created_at,
             },
             db,
             saveToFile,
             supabaseClient
           );
+        } catch (customerErr) {
+          console.warn('[Orders] Customer history sync failed after order creation.');
+        }
 
-          // IMPORTANT: Await Telegram so notifications complete before returning response
-          await sendTelegramOrderNotification(
-            {
-              order_number:
-                data.order_number,
-              customer_name:
-                customer.customer_name.trim(),
-              phone:
-                cleanPhone,
-              governorate:
-                customer.governorate,
-              city:
-                customer.city.trim(),
-              address:
-                customer.address.trim(),
-              notes:
-                customer.notes?.trim() ||
-                null,
-              subtotal:
-                rpcSubtotal,
-              discount_amount:
-                finalDiscount,
-              coupon_code:
-                finalDiscount > 0 ? cleanCouponCode : null,
-              shipping_fee:
-                rpcShippingFee,
-              total:
-                finalTotal,
-              items: enrichedItems,
-            }
-          );
-
-          return res.json({
-            ...data,
-            subtotal: rpcSubtotal,
-            discount_amount: finalDiscount,
-            coupon_code: finalDiscount > 0 ? cleanCouponCode : null,
-            total: finalTotal,
+        try {
+          await sendTelegramOrderNotification({
+            order_number: data.order_number,
+            customer_name: customerName,
+            phone: cleanPhone,
+            governorate,
+            city,
+            address,
+            notes,
+            subtotal: Number(data.subtotal),
+            discount_amount: Number(data.discount_amount) || 0,
+            coupon_code: data.coupon_code || null,
+            shipping_fee: Number(data.shipping_fee),
+            total: Number(data.total),
+            items: Array.isArray(data.items) ? data.items : [],
           });
+        } catch {
+          console.warn('[Orders] Telegram notification failed after order creation.');
         }
-
-        if (error) {
-          const errMsg =
-            error.message || '';
-
-          if (
-            errMsg.includes(
-              'OZ_SHIPPING_GOVERNORATE_UNAVAILABLE'
-            ) ||
-            errMsg.includes(
-              'OZ_SHIPPING_SETTINGS_MISSING'
-            )
-          ) {
-            return res.status(400).json({
-              error:
-                'تعذر حساب تكلفة الشحن لهذه المحافظة حاليًا. يرجى المحاولة مرة أخرى.',
-            });
-          }
-
-          if (
-            errMsg.includes(
-              'OZ_INSUFFICIENT_STOCK'
-            )
-          ) {
-            return res.status(409).json({
-              error:
-                'عفواً، الكمية المطلوبة من بعض المنتجات لم تعد متاحة. راجع السلة وحاول إتمام الطلب مرة أخرى.',
-            });
-          }
-
-          if (
-            errMsg.includes('OZ_VARIANT_NOT_FOUND') ||
-            errMsg.includes('OZ_PRODUCT_NOT_AVAILABLE')
-          ) {
-            return res.status(409).json({
-              error:
-                'بعض المنتجات أو المقاسات أو الألوان في سلتك لم تعد متاحة. لم يتم تسجيل الطلب؛ حدّث السلة وحاول مرة أخرى.',
-            });
-          }
-
-          if (
-            errMsg.includes('OZ_INVALID_QUANTITY') ||
-            errMsg.includes('OZ_EMPTY_CART')
-          ) {
-            return res.status(400).json({
-              error:
-                'السلة غير صالحة أو فارغة. راجع المنتجات والكميات ثم حاول مرة أخرى.',
-            });
-          }
-
-          console.warn(
-            '[Orders] Supabase RPC failed; order was not saved:',
-            error.message
-          );
-        }
-      } catch (rpcErr: any) {
-        console.warn(
-          '[Orders] Supabase RPC execution failed; order was not saved:',
-          rpcErr?.message || rpcErr
-        );
       }
+
+      return res.json(data);
+    } catch {
+      return res.status(503).json({ success: false, error: 'تعذر إتمام الطلب حاليًا. حاول مرة أخرى بعد قليل.' });
     }
-    // Never acknowledge an order when Supabase did not durably save it.
-    // Vercel's local filesystem is ephemeral and must not be used as order storage.
-    return res.status(503).json({
-      error: 'تعذر حفظ الطلب بشكل آمن حاليًا. لم يتم تأكيد الطلب؛ يرجى المحاولة مرة أخرى بعد قليل.',
-    });
   }
 );
 
@@ -3274,8 +2997,17 @@ app.post(
 app.get(
   '/api/orders/lookup/:orderNumber',
   async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store, private');
+    if (!(await enforceSharedRateLimit(req, res, 'order-receipt-lookup', 20, 600))) return;
     const { orderNumber } = req.params;
-    const token = (req.query.t as string)?.trim() || null;
+    const token = typeof req.query.t === 'string' ? req.query.t.trim() : null;
+    if (
+      typeof orderNumber !== 'string' ||
+      !/^[A-Za-z0-9-]{3,64}$/.test(orderNumber) ||
+      (token !== null && !/^[0-9a-f]{48}$/i.test(token))
+    ) {
+      return res.status(400).json({ error: 'بيانات الوصول إلى الطلب غير صالحة.' });
+    }
 
     // Check if caller has admin authorization via Bearer token
     let isCallerAdmin = false;
@@ -3284,15 +3016,12 @@ app.get(
       try {
         const bearerToken = authHeader.slice(7).trim();
         const { data: userData } = await supabaseClient.auth.getUser(bearerToken);
-        if (userData?.user?.email) {
-          const { data: adminRecord } = await supabaseClient
-            .from('admin_users')
-            .select('id')
-            .ilike('email', userData.user.email)
-            .maybeSingle();
-          if (adminRecord) {
-            isCallerAdmin = true;
-          }
+        if (userData?.user?.id) {
+          const { record: adminRecord, failed } = await findAdminRecordForAuthUser(
+            userData.user.id,
+            userData.user.email
+          );
+          isCallerAdmin = !failed && Boolean(adminRecord);
         }
       } catch {
         // Not admin
@@ -4767,35 +4496,201 @@ app.delete(
 // Product Analytics & Funnel Tracking
 // ==============================================================================
 
-app.post('/api/analytics/event', async (req: Request, res: Response) => {
+app.post(
+  '/api/admin/upload',
+  requireAdmin,
+  (req: Request, res: Response, next: express.NextFunction) => {
+    if (!req.is('image/webp')) {
+      return res.status(415).json({ error: 'يُسمح برفع صور WebP فقط.' });
+    }
+    express.raw({ type: 'image/webp', limit: '1mb' })(req, res, (error: any) => {
+      if (error) {
+        const status = error.status === 413 ? 413 : 400;
+        return res.status(status).json({ error: 'ملف الصورة غير صالح أو يتجاوز الحد المسموح.' });
+      }
+      next();
+    });
+  },
+  async (req: Request, res: Response) => {
+    if (!(await enforceSharedRateLimit(req, res, 'admin-image-upload', 30, 3600))) return;
+
+    try {
+      if (!supabaseClient || !supabaseServiceKey || !Buffer.isBuffer(req.body)) {
+        return res.status(503).json({ error: 'خدمة رفع الصور غير متاحة.' });
+      }
+
+      const uploadCategory = req.get('x-upload-category');
+      if (uploadCategory !== 'product' && uploadCategory !== 'editorial') {
+        return res.status(400).json({ error: 'مسار رفع الصور غير صالح.' });
+      }
+
+      const imageBuffer = req.body as Buffer;
+      if (
+        imageBuffer.length < 16 ||
+        imageBuffer.length > 1024 * 1024 ||
+        imageBuffer.toString('ascii', 0, 4) !== 'RIFF' ||
+        imageBuffer.toString('ascii', 8, 12) !== 'WEBP'
+      ) {
+        return res.status(400).json({ error: 'محتوى الصورة غير صالح.' });
+      }
+
+      const metadata = await sharp(imageBuffer, { limitInputPixels: 40000000 }).metadata();
+      if (
+        metadata.format !== 'webp' ||
+        !metadata.width || !metadata.height ||
+        metadata.width > 1800 || metadata.height > 1800 ||
+        metadata.width * metadata.height > 40000000 ||
+        (metadata.pages !== undefined && metadata.pages > 1)
+      ) {
+        return res.status(400).json({ error: 'أبعاد الصورة أو نوعها غير مسموح به.' });
+      }
+
+      // Re-encode server-side to strip embedded metadata and normalize the stored image.
+      const sanitizedBuffer = await sharp(imageBuffer, { limitInputPixels: 40000000 })
+        .rotate()
+        .webp({ quality: 82, effort: 4 })
+        .toBuffer();
+
+      if (!sanitizedBuffer.length || sanitizedBuffer.length > 1024 * 1024) {
+        return res.status(400).json({ error: 'حجم الصورة بعد المعالجة غير مسموح به.' });
+      }
+
+      const folder = uploadCategory === 'product' ? 'products' : 'editorial';
+      const filePath = `${folder}/${crypto.randomUUID()}.webp`;
+      const { error: uploadError } = await supabaseClient.storage
+        .from('site-images')
+        .upload(filePath, sanitizedBuffer, {
+          cacheControl: '31536000',
+          contentType: 'image/webp',
+          upsert: false,
+        });
+
+      if (uploadError) {
+        console.warn('[Image Upload] Storage upload failed:', uploadError.name || 'storage error');
+        return res.status(503).json({ error: 'تعذر رفع الصورة حاليًا.' });
+      }
+
+      const { data } = supabaseClient.storage.from('site-images').getPublicUrl(filePath);
+      if (!data?.publicUrl) {
+        return res.status(503).json({ error: 'تعذر إنشاء رابط الصورة.' });
+      }
+
+      return res.status(201).json({ success: true, url: data.publicUrl });
+    } catch {
+      return res.status(400).json({ error: 'تعذر معالجة ملف الصورة.' });
+    }
+  }
+);
+
+app.post('/api/product-comments', async (req: Request, res: Response) => {
+  if (!(await enforceSharedRateLimit(req, res, 'public-product-comments', 5, 600))) return;
   try {
-    const { event_type, product_id, product_name, metadata } = req.body;
-    if (!event_type) return res.status(400).json({ error: 'event_type is required' });
+    const body = req.body || {};
+    const productId = typeof body.product_id === 'string' ? body.product_id.trim() : '';
+    const customerName = typeof body.customer_name === 'string' ? body.customer_name.trim() : '';
+    const comment = typeof body.comment === 'string' ? body.comment.trim() : '';
+
+    if (
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(productId) ||
+      customerName.length < 2 || customerName.length > 80 ||
+      comment.length < 2 || comment.length > 1000
+    ) {
+      return res.status(400).json({ success: false, error: 'يرجى مراجعة الاسم والتعليق.' });
+    }
+
+    if (!supabaseClient || !supabaseServiceKey) {
+      return res.status(503).json({ success: false, error: 'خدمة التعليقات غير متاحة حاليًا.' });
+    }
+
+    const { data: product, error: productError } = await supabaseClient
+      .from('products')
+      .select('id')
+      .eq('id', productId)
+      .eq('is_active', true)
+      .maybeSingle();
+
+    if (productError || !product) {
+      return res.status(404).json({ success: false, error: 'المنتج غير متاح.' });
+    }
+
+    const { error } = await supabaseClient.from('product_comments').insert({
+      product_id: productId,
+      customer_name: customerName,
+      comment,
+      status: 'pending',
+    });
+
+    if (error) {
+      console.warn('[Product Comments] Insert failed:', error.code || 'database error');
+      return res.status(503).json({ success: false, error: 'تعذر إرسال التعليق حاليًا.' });
+    }
+
+    return res.status(201).json({ success: true });
+  } catch {
+    return res.status(400).json({ success: false, error: 'تعذر معالجة التعليق.' });
+  }
+});
+
+app.post('/api/analytics/event', async (req: Request, res: Response) => {
+  if (!(await enforceSharedRateLimit(req, res, 'analytics-events', 60, 60))) return;
+  try {
+    const body = req.body || {};
+    const allowedEvents = ['product_view', 'add_to_cart', 'checkout_started', 'order_completed'];
+    if (typeof body.event_type !== 'string' || !allowedEvents.includes(body.event_type)) {
+      return res.status(400).json({ error: 'نوع حدث التحليلات غير صالح.' });
+    }
+
+    const productId = body.product_id == null ? null : String(body.product_id);
+    if (productId !== null && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(productId)) {
+      return res.status(400).json({ error: 'معرّف المنتج غير صالح.' });
+    }
+
+    const productName = body.product_name == null ? null : String(body.product_name).trim();
+    if (productName !== null && productName.length > 120) {
+      return res.status(400).json({ error: 'اسم المنتج أطول من الحد المسموح.' });
+    }
+
+    const metadata = body.metadata == null ? null : body.metadata;
+    const allowedMetadataKeys = new Set(['name', 'category', 'source', 'variant', 'value']);
+    if (
+      metadata !== null &&
+      (
+        typeof metadata !== 'object' ||
+        Array.isArray(metadata) ||
+        Buffer.byteLength(JSON.stringify(metadata), 'utf8') > 2048 ||
+        Object.keys(metadata).length > 10 ||
+        Object.keys(metadata).some((key) => !allowedMetadataKeys.has(key))
+      )
+    ) {
+      return res.status(400).json({ error: 'بيانات التحليلات غير صالحة.' });
+    }
 
     const newEvent = {
-      id: `ev_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
-      event_type,
-      product_id: product_id || null,
-      product_name: product_name || null,
-      metadata: metadata || null,
+      id: crypto.randomUUID(),
+      event_type: body.event_type,
+      product_id: productId,
+      product_name: productName,
+      metadata,
       created_at: new Date().toISOString(),
     };
 
-    db.analytics_events.push(newEvent);
-    if (db.analytics_events.length > 2000) {
-      db.analytics_events = db.analytics_events.slice(-2000);
-    }
-    saveToFile('analytics_events.json', db.analytics_events);
-
     if (supabaseClient) {
-      try {
-        await supabaseClient.from('analytics_events').insert([newEvent]);
-      } catch {}
+      const { error } = await supabaseClient.from('analytics_events').insert([newEvent]);
+      if (error) {
+        console.warn('[Analytics] Event insert failed:', error.code || 'database error');
+        return res.status(503).json({ success: false });
+      }
+    } else if (!process.env.VERCEL) {
+      db.analytics_events.push(newEvent);
+      if (db.analytics_events.length > 2000) {
+        db.analytics_events = db.analytics_events.slice(-2000);
+      }
+      saveToFile('analytics_events.json', db.analytics_events);
     }
 
-    res.json({ success: true });
+    return res.json({ success: true });
   } catch {
-    res.json({ success: false });
+    return res.status(400).json({ success: false });
   }
 });
 
@@ -4876,7 +4771,7 @@ app.get('/api/admin/analytics', requireAdmin, async (_req: Request, res: Respons
       top_carted,
     });
   } catch (err: any) {
-    res.status(500).json({ error: err.message || 'فشل جلب التحليلات' });
+    res.status(500).json({ error: 'تعذر جلب التحليلات حاليًا.' });
   }
 });
 
@@ -4885,58 +4780,99 @@ app.get('/api/admin/analytics', requireAdmin, async (_req: Request, res: Respons
 // ==============================================================================
 
 app.post('/api/checkout/start', async (req: Request, res: Response) => {
+  if (!(await enforceSharedRateLimit(req, res, 'checkout-start', 15, 60))) return;
   try {
-    const { session_id, items_count, subtotal, customer_name, phone } = req.body;
+    const body = req.body || {};
+    const sessionId = body.session_id == null ? null : String(body.session_id);
+    const items = body.items;
+
+    if (
+      (sessionId !== null && !/^[A-Za-z0-9._:-]{1,128}$/.test(sessionId)) ||
+      !Array.isArray(items) || items.length < 1 || items.length > 30 ||
+      items.some((item: any) =>
+        !item || typeof item !== 'object' ||
+        typeof item.variant_id !== 'string' ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(item.variant_id) ||
+        !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 99
+      ) ||
+      new Set(items.map((item: any) => item.variant_id.toLowerCase())).size !== items.length
+    ) {
+      return res.status(400).json({ success: false, error: 'بيانات بدء إتمام الطلب غير صالحة.' });
+    }
+
+    if (!supabaseClient || !supabaseServiceKey) {
+      return res.status(503).json({ success: false });
+    }
+
+    const variantIds = items.map((item: any) => item.variant_id);
+    const { data: variants, error: variantsError } = await supabaseClient
+      .from('product_variants')
+      .select('id, product_id')
+      .in('id', variantIds);
+
+    if (variantsError || !variants || variants.length !== variantIds.length) {
+      return res.status(400).json({ success: false, error: 'بعض المنتجات لم تعد متاحة.' });
+    }
+
+    const productIds = [...new Set(variants.map((variant: any) => variant.product_id))];
+    const { data: products, error: productsError } = await supabaseClient
+      .from('products')
+      .select('id, price, is_active')
+      .in('id', productIds);
+
+    if (productsError || !products || products.length !== productIds.length) {
+      return res.status(503).json({ success: false });
+    }
+
+    const productsById = new Map(products.map((product: any) => [product.id, product]));
+    let subtotal = 0;
+    let itemsCount = 0;
+    for (const item of items) {
+      const variant = variants.find((candidate: any) => candidate.id === item.variant_id);
+      const product: any = variant ? productsById.get(variant.product_id) : null;
+      const price = Number(product?.price);
+      if (!product || product.is_active !== true || !Number.isFinite(price) || price < 0) {
+        return res.status(400).json({ success: false, error: 'بعض المنتجات لم تعد متاحة.' });
+      }
+      subtotal += price * item.quantity;
+      itemsCount += item.quantity;
+    }
+
     const record = {
-      id: `ab_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
-      session_id: session_id || null,
-      items_count: Number(items_count) || 1,
-      subtotal: Number(subtotal) || 0,
-      customer_name: customer_name || '',
-      phone: phone || '',
+      id: crypto.randomUUID(),
+      session_id: sessionId,
+      items_count: itemsCount,
+      subtotal: Number(subtotal.toFixed(2)),
+      customer_name: null,
+      phone: null,
       status: 'abandoned',
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     };
 
-    db.abandoned_checkouts.unshift(record);
-    if (db.abandoned_checkouts.length > 500) {
-      db.abandoned_checkouts = db.abandoned_checkouts.slice(0, 500);
+    const { data, error } = await supabaseClient
+      .from('abandoned_checkouts')
+      .insert([{
+        session_id: record.session_id,
+        items_count: record.items_count,
+        subtotal: record.subtotal,
+        customer_name: null,
+        phone: null,
+        status: record.status,
+        created_at: record.created_at,
+        updated_at: record.updated_at,
+      }])
+      .select('id')
+      .single();
+
+    if (error || !data) {
+      console.warn('[Checkout] Abandoned checkout insert failed:', error?.code || 'database error');
+      return res.status(503).json({ success: false });
     }
 
-    // Persist abandoned checkouts in Supabase because Vercel's filesystem is read-only.
-    if (supabaseClient) {
-      try {
-        const { data, error } = await supabaseClient
-          .from('abandoned_checkouts')
-          .insert([{
-            session_id: record.session_id,
-            items_count: record.items_count,
-            subtotal: record.subtotal,
-            customer_name: record.customer_name,
-            phone: record.phone,
-            status: record.status,
-            created_at: record.created_at,
-            updated_at: record.updated_at,
-          }])
-          .select('*')
-          .single();
-
-        if (error) {
-          console.warn('[Checkout] Supabase abandoned-checkout insert failed:', error.message);
-        } else if (data) {
-          record.id = data.id;
-        }
-      } catch (err: any) {
-        console.warn('[Checkout] Supabase abandoned-checkout insert error:', err?.message || err);
-      }
-    } else {
-      saveToFile('abandoned_checkouts.json', db.abandoned_checkouts);
-    }
-
-    res.json({ success: true, id: record.id });
+    return res.json({ success: true, id: data.id });
   } catch {
-    res.json({ success: false });
+    return res.status(400).json({ success: false });
   }
 });
 
@@ -4968,77 +4904,150 @@ app.get('/api/admin/abandoned-checkouts', requireAdmin, async (_req: Request, re
 // ==============================================================================
 
 app.post('/api/coupons/validate', async (req: Request, res: Response) => {
+  if (!(await enforceSharedRateLimit(req, res, 'coupon-validation', 20, 60))) return;
   try {
-    const { code, subtotal, phone } = req.body;
-    if (!code || typeof code !== 'string') {
-      return res.json({ valid: false, error: 'يرجى إدخال كود الكوبون' });
+    const body = req.body || {};
+    const code = typeof body.code === 'string' ? body.code.trim().toUpperCase() : '';
+    const items = body.items;
+    const rawPhone = body.phone == null ? '' : String(body.phone);
+
+    if (
+      !code || code.length > 64 || !/^[A-Z0-9_-]+$/.test(code) ||
+      !Array.isArray(items) || items.length < 1 || items.length > 30 ||
+      items.some((item: any) =>
+        !item || typeof item !== 'object' ||
+        typeof item.variant_id !== 'string' ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(item.variant_id) ||
+        !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 99
+      ) ||
+      new Set(items.map((item: any) => item.variant_id.toLowerCase())).size !== items.length ||
+      rawPhone.length > 32
+    ) {
+      return res.status(400).json({ valid: false, error: 'بيانات التحقق من الكوبون غير صالحة.' });
     }
 
-    const cleanCode = code.trim().toUpperCase();
-    const cleanSubtotal = Number(subtotal) || 0;
-
-    let coupon = db.coupons.find((c: any) => c.code && c.code.toUpperCase() === cleanCode);
-    if (supabaseClient) {
-      try {
-        const { data } = await supabaseClient.from('coupons').select('*').ilike('code', cleanCode).maybeSingle();
-        if (data) coupon = data;
-      } catch {}
+    const phone = rawPhone ? normalizePhone(rawPhone) : '';
+    if (rawPhone && !/^01[0125][0-9]{8}$/.test(phone)) {
+      return res.status(400).json({ valid: false, error: 'رقم الهاتف غير صالح.' });
     }
 
+    if (!supabaseClient || !supabaseServiceKey) {
+      return res.status(503).json({ valid: false, error: 'خدمة التحقق من الكوبونات غير متاحة.' });
+    }
+
+    const variantIds = items.map((item: any) => item.variant_id);
+    const { data: variants, error: variantsError } = await supabaseClient
+      .from('product_variants')
+      .select('id, product_id')
+      .in('id', variantIds);
+
+    if (variantsError || !variants || variants.length !== variantIds.length) {
+      return res.status(400).json({ valid: false, error: 'بعض المنتجات أو المقاسات لم تعد متاحة.' });
+    }
+
+    const productIds = [...new Set(variants.map((variant: any) => variant.product_id))];
+    const { data: products, error: productsError } = await supabaseClient
+      .from('products')
+      .select('id, price, is_active')
+      .in('id', productIds);
+
+    if (productsError || !products || products.length !== productIds.length) {
+      return res.status(503).json({ valid: false, error: 'تعذر التحقق من أسعار المنتجات حاليًا.' });
+    }
+
+    const productsById = new Map(products.map((product: any) => [product.id, product]));
+    let authoritativeSubtotal = 0;
+    for (const item of items) {
+      const variant = variants.find((candidate: any) => candidate.id === item.variant_id);
+      const product: any = variant ? productsById.get(variant.product_id) : null;
+      const price = Number(product?.price);
+      if (!product || product.is_active !== true || !Number.isFinite(price) || price < 0) {
+        return res.status(400).json({ valid: false, error: 'بعض المنتجات لم تعد متاحة.' });
+      }
+      authoritativeSubtotal += price * item.quantity;
+    }
+    authoritativeSubtotal = Number(authoritativeSubtotal.toFixed(2));
+
+    const { data: coupon, error: couponError } = await supabaseClient
+      .from('coupons')
+      .select('*')
+      .eq('code', code)
+      .maybeSingle();
+
+    if (couponError) {
+      return res.status(503).json({ valid: false, error: 'تعذر التحقق من الكوبون حاليًا.' });
+    }
     if (!coupon) {
-      return res.json({ valid: false, error: 'كود الكوبون غير صحيح' });
+      return res.json({ valid: false, error: 'كود الكوبون غير صحيح.' });
     }
-
-    if (coupon.is_active === false) {
-      return res.json({ valid: false, error: 'هذا الكوبون غير مفعّل حالياً' });
+    if (coupon.is_active !== true) {
+      return res.json({ valid: false, error: 'هذا الكوبون غير مفعّل حاليًا.' });
     }
-
     if (coupon.expires_at && new Date(coupon.expires_at).getTime() < Date.now()) {
-      return res.json({ valid: false, error: 'عذراً، هذا الكوبون منتهي الصلاحية' });
+      return res.json({ valid: false, error: 'عذرًا، هذا الكوبون منتهي الصلاحية.' });
     }
 
-    const maxUsesTotal = coupon.usage_limit || coupon.max_uses;
-    if (maxUsesTotal && coupon.used_count >= maxUsesTotal) {
-      return res.json({ valid: false, error: 'وصل هذا الكوبون للحد الأقصى من مرات الاستخدام' });
+    const maxUsesTotal = coupon.max_uses ?? null;
+    if (maxUsesTotal !== null && Number(coupon.used_count || 0) >= Number(maxUsesTotal)) {
+      return res.json({ valid: false, error: 'وصل هذا الكوبون للحد الأقصى من مرات الاستخدام.' });
     }
 
-    if (coupon.min_order_amount && cleanSubtotal < coupon.min_order_amount) {
+    const minimum = Number(coupon.min_order_amount || 0);
+    if (authoritativeSubtotal < minimum) {
       return res.json({
         valid: false,
-        error: `الحد الأدنى لتفعيل هذا الكوبون هو ${coupon.min_order_amount} ج.م`,
+        error: `الحد الأدنى لتفعيل هذا الكوبون هو ${minimum} ج.م`,
       });
     }
 
-    // Check max uses per customer if phone is provided
-    if (coupon.max_uses_per_customer && coupon.max_uses_per_customer > 0 && phone) {
-      const normPhone = normalizePhone(phone);
-      if (normPhone) {
-        const orders = await getAuthoritativeOrders(db, supabaseClient, saveToFile);
-        const customerCouponUses = orders.filter((o) => {
-          const isMatchPhone = normalizePhone(o.phone) === normPhone;
-          const isSameCoupon = o.coupon_code && o.coupon_code.toUpperCase() === cleanCode;
-          const isApplied = Number(o.discount_amount) > 0;
-          const notCancelled = o.status !== 'cancelled';
-          return isMatchPhone && isSameCoupon && isApplied && notCancelled;
-        }).length;
+    if (coupon.max_uses_per_customer && Number(coupon.max_uses_per_customer) > 0 && phone) {
+      const { data: matchingOrders, error: ordersError } = await supabaseClient
+        .from('orders')
+        .select('phone, discount_amount, status')
+        .eq('coupon_code', code)
+        .limit(5000);
 
-        if (customerCouponUses >= Number(coupon.max_uses_per_customer)) {
-          return res.json({
-            valid: false,
-            error: `لقد استنفدت الحد الأقصى المسموح به لاستخدام هذا الكوبون (${coupon.max_uses_per_customer} ${coupon.max_uses_per_customer === 1 ? 'مرة واحدة' : 'مرات'} لكل عميل)`,
-          });
-        }
+      if (ordersError || !matchingOrders || matchingOrders.length >= 5000) {
+        return res.status(503).json({ valid: false, error: 'تعذر التحقق من حد استخدام الكوبون لهذا الرقم.' });
+      }
+
+      const customerCouponUses = matchingOrders.filter((order: any) =>
+        normalizePhone(order.phone) === phone &&
+        Number(order.discount_amount) > 0 &&
+        order.status !== 'cancelled'
+      ).length;
+
+      if (customerCouponUses >= Number(coupon.max_uses_per_customer)) {
+        return res.json({
+          valid: false,
+          error: `لقد استنفدت الحد الأقصى المسموح به لاستخدام هذا الكوبون (${coupon.max_uses_per_customer} مرة لكل عميل).`,
+        });
       }
     }
 
-    let discount_amount = 0;
-    if (coupon.discount_type === 'percentage') {
-      discount_amount = Math.round((cleanSubtotal * Number(coupon.discount_value)) / 100);
-    } else {
-      discount_amount = Math.min(Number(coupon.discount_value), cleanSubtotal);
+    const discountValue = Number(coupon.discount_value);
+    if (
+      !Number.isFinite(discountValue) ||
+      discountValue <= 0 ||
+      !['percentage', 'fixed'].includes(coupon.discount_type) ||
+      (coupon.discount_type === 'percentage' && discountValue > 100)
+    ) {
+      return res.status(503).json({ valid: false, error: 'إعدادات هذا الكوبون غير صالحة.' });
     }
 
-    res.json({
+    let discountAmount = coupon.discount_type === 'percentage'
+      ? Number(((authoritativeSubtotal * discountValue) / 100).toFixed(2))
+      : Math.min(discountValue, authoritativeSubtotal);
+    if (coupon.max_discount_amount != null) {
+      const maximumDiscount = Number(coupon.max_discount_amount);
+      if (!Number.isFinite(maximumDiscount) || maximumDiscount < 0) {
+        return res.status(503).json({ valid: false, error: 'إعدادات هذا الكوبون غير صالحة.' });
+      }
+      discountAmount = Math.min(discountAmount, maximumDiscount);
+    }
+    discountAmount = Math.min(Math.max(0, discountAmount), authoritativeSubtotal);
+
+    return res.json({
       valid: true,
       coupon: {
         id: coupon.id,
@@ -5047,111 +5056,223 @@ app.post('/api/coupons/validate', async (req: Request, res: Response) => {
         discount_value: coupon.discount_value,
         max_uses_per_customer: coupon.max_uses_per_customer,
       },
-      discount_amount,
-      final_total: Math.max(0, cleanSubtotal - discount_amount),
+      discount_amount: discountAmount,
+      final_total: Math.max(0, authoritativeSubtotal - discountAmount),
     });
-  } catch (err: any) {
-    res.json({ valid: false, error: err.message || 'خطأ أثناء التحقق من الكوبون' });
+  } catch {
+    return res.status(503).json({ valid: false, error: 'تعذر التحقق من الكوبون حاليًا.' });
   }
 });
 
 app.get('/api/admin/coupons', requireAdmin, async (_req: Request, res: Response) => {
+  if (!supabaseClient || !supabaseServiceKey) {
+    return res.status(503).json({ error: 'خدمة إدارة الكوبونات غير متاحة.' });
+  }
+
   try {
-    if (supabaseClient) {
-      try {
-        const { data, error } = await supabaseClient.from('coupons').select('*').order('created_at', { ascending: false });
-        if (!error && data) return res.json(data);
-      } catch {}
+    const { data, error } = await supabaseClient
+      .from('coupons')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error || !data) {
+      return res.status(503).json({ error: 'تعذر جلب الكوبونات حاليًا.' });
     }
-    res.json(db.coupons || []);
+    return res.json(data);
   } catch {
-    res.json(db.coupons || []);
+    return res.status(503).json({ error: 'تعذر جلب الكوبونات حاليًا.' });
   }
 });
 
 app.post('/api/admin/coupons', requireAdmin, async (req: Request, res: Response) => {
   try {
-    const payload = req.body;
-    const newCoupon = {
-      id: `cpn_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
-      code: String(payload.code || '').trim().toUpperCase(),
-      discount_type: payload.discount_type || 'percentage',
-      discount_value: Number(payload.discount_value) || 10,
-      min_order_amount: payload.min_order_amount ? Number(payload.min_order_amount) : null,
-      expires_at: payload.expires_at || null,
-      usage_limit: payload.usage_limit || payload.max_uses ? Number(payload.usage_limit || payload.max_uses) : null,
-      max_uses_per_customer: payload.max_uses_per_customer ? Number(payload.max_uses_per_customer) : null,
-      used_count: 0,
-      is_active: payload.is_active !== false,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    };
+    const payload = req.body || {};
+    const code = typeof payload.code === 'string' ? payload.code.trim().toUpperCase() : '';
+    const discountType = payload.discount_type;
+    const discountValue = Number(payload.discount_value);
+    const minOrderAmount = payload.min_order_amount == null || payload.min_order_amount === ''
+      ? 0
+      : Number(payload.min_order_amount);
+    const maxUses = payload.max_uses == null || payload.max_uses === ''
+      ? null
+      : Number(payload.max_uses);
+    const maxUsesPerCustomer = payload.max_uses_per_customer == null || payload.max_uses_per_customer === ''
+      ? null
+      : Number(payload.max_uses_per_customer);
+    const maxDiscountAmount = payload.max_discount_amount == null || payload.max_discount_amount === ''
+      ? null
+      : Number(payload.max_discount_amount);
+    const expiresAt = payload.expires_at ? new Date(payload.expires_at) : null;
 
-    if (supabaseClient) {
-      try {
-        const { data, error } = await supabaseClient.from('coupons').insert([newCoupon]).select().single();
-        if (!error && data) {
-          db.coupons.unshift(data);
-          saveToFile('coupons.json', db.coupons);
-          return res.json(data);
-        }
-      } catch {}
+    if (payload.is_active !== undefined && typeof payload.is_active !== 'boolean') {
+      return res.status(400).json({ error: 'حالة الكوبون غير صالحة.' });
     }
 
-    db.coupons.unshift(newCoupon);
-    saveToFile('coupons.json', db.coupons);
-    res.json(newCoupon);
-  } catch (err: any) {
-    res.status(500).json({ error: err.message || 'فشل إنشاء الكوبون' });
+    if (
+      !/^[A-Z0-9_-]{3,64}$/.test(code) ||
+      !['percentage', 'fixed'].includes(discountType) ||
+      !Number.isFinite(discountValue) || discountValue <= 0 ||
+      (discountType === 'percentage' && discountValue > 100) ||
+      !Number.isFinite(minOrderAmount) || minOrderAmount < 0 ||
+      (maxUses !== null && (!Number.isInteger(maxUses) || maxUses < 1)) ||
+      (maxUsesPerCustomer !== null && (!Number.isInteger(maxUsesPerCustomer) || maxUsesPerCustomer < 1)) ||
+      (maxDiscountAmount !== null && (!Number.isFinite(maxDiscountAmount) || maxDiscountAmount < 0)) ||
+      (expiresAt !== null && !Number.isFinite(expiresAt.getTime()))
+    ) {
+      return res.status(400).json({ error: 'بيانات الكوبون غير صالحة.' });
+    }
+
+    if (!supabaseClient || !supabaseServiceKey) {
+      return res.status(503).json({ error: 'خدمة إدارة الكوبونات غير متاحة.' });
+    }
+
+    const newCoupon = {
+      code,
+      discount_type: discountType,
+      discount_value: discountValue,
+      min_order_amount: minOrderAmount,
+      max_uses: maxUses,
+      max_uses_per_customer: maxUsesPerCustomer,
+      max_discount_amount: maxDiscountAmount,
+      expires_at: expiresAt ? expiresAt.toISOString() : null,
+      used_count: 0,
+      is_active: payload.is_active !== false,
+    };
+
+    const { data, error } = await supabaseClient
+      .from('coupons')
+      .insert([newCoupon])
+      .select()
+      .single();
+
+    if (error || !data) {
+      console.error('[Coupons] Create failed:', error?.code || 'database error');
+      return res.status(error?.code === '23505' ? 409 : 400).json({
+        error: error?.code === '23505' ? 'كود الكوبون مستخدم بالفعل.' : 'تعذر إنشاء الكوبون. راجع البيانات وحاول مرة أخرى.',
+      });
+    }
+
+    db.coupons.unshift(data);
+    return res.status(201).json(data);
+  } catch {
+    return res.status(500).json({ error: 'فشل إنشاء الكوبون.' });
   }
 });
 
 app.patch('/api/admin/coupons/:id', requireAdmin, async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const updates = { ...req.body, updated_at: new Date().toISOString() };
-    if (updates.code) updates.code = String(updates.code).trim().toUpperCase();
-    if (updates.max_uses !== undefined && updates.usage_limit === undefined) {
-      updates.usage_limit = updates.max_uses;
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      return res.status(400).json({ error: 'معرّف الكوبون غير صالح.' });
+    }
+    if (!supabaseClient || !supabaseServiceKey) {
+      return res.status(503).json({ error: 'خدمة إدارة الكوبونات غير متاحة.' });
     }
 
-    if (supabaseClient) {
-      try {
-        const { data, error } = await supabaseClient.from('coupons').update(updates).eq('id', id).select().single();
-        if (!error && data) {
-          const idx = db.coupons.findIndex((c: any) => c.id === id);
-          if (idx !== -1) db.coupons[idx] = data;
-          saveToFile('coupons.json', db.coupons);
-          return res.json(data);
+    const input = req.body || {};
+    const allowedFields = [
+      'code', 'discount_type', 'discount_value', 'min_order_amount',
+      'max_uses', 'max_uses_per_customer', 'max_discount_amount',
+      'expires_at', 'is_active',
+    ];
+    const updates: Record<string, any> = {};
+    for (const field of allowedFields) {
+      if (Object.prototype.hasOwnProperty.call(input, field)) updates[field] = input[field];
+    }
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({ error: 'لا توجد بيانات صالحة للتحديث.' });
+    }
+
+    if (updates.code !== undefined) {
+      if (typeof updates.code !== 'string' || !/^[A-Z0-9_-]{3,64}$/i.test(updates.code.trim())) {
+        return res.status(400).json({ error: 'كود الكوبون غير صالح.' });
+      }
+      updates.code = updates.code.trim().toUpperCase();
+    }
+    if (updates.discount_type !== undefined && !['percentage', 'fixed'].includes(updates.discount_type)) {
+      return res.status(400).json({ error: 'نوع الخصم غير صالح.' });
+    }
+    if (updates.discount_value !== undefined) {
+      updates.discount_value = Number(updates.discount_value);
+      if (!Number.isFinite(updates.discount_value) || updates.discount_value <= 0 || (updates.discount_type === 'percentage' && updates.discount_value > 100)) {
+        return res.status(400).json({ error: 'قيمة الخصم غير صالحة.' });
+      }
+    }
+    for (const field of ['min_order_amount', 'max_discount_amount'] as const) {
+      if (updates[field] !== undefined && updates[field] !== null) {
+        updates[field] = Number(updates[field]);
+        if (!Number.isFinite(updates[field]) || updates[field] < 0) {
+          return res.status(400).json({ error: 'قيمة مالية غير صالحة.' });
         }
-      } catch {}
+      }
+    }
+    for (const field of ['max_uses', 'max_uses_per_customer'] as const) {
+      if (updates[field] !== undefined && updates[field] !== null) {
+        updates[field] = Number(updates[field]);
+        if (!Number.isInteger(updates[field]) || updates[field] < 1) {
+          return res.status(400).json({ error: 'حد الاستخدام غير صالح.' });
+        }
+      }
+    }
+    if (updates.expires_at !== undefined && updates.expires_at !== null) {
+      const date = new Date(updates.expires_at);
+      if (!Number.isFinite(date.getTime())) return res.status(400).json({ error: 'تاريخ انتهاء الكوبون غير صالح.' });
+      updates.expires_at = date.toISOString();
+    }
+    if (updates.is_active !== undefined && typeof updates.is_active !== 'boolean') {
+      return res.status(400).json({ error: 'حالة الكوبون غير صالحة.' });
     }
 
-    const idx = db.coupons.findIndex((c: any) => c.id === id);
-    if (idx !== -1) {
-      db.coupons[idx] = { ...db.coupons[idx], ...updates };
-      saveToFile('coupons.json', db.coupons);
-      return res.json(db.coupons[idx]);
+    updates.updated_at = new Date().toISOString();
+    const { data, error } = await supabaseClient
+      .from('coupons')
+      .update(updates)
+      .eq('id', id)
+      .select()
+      .single();
+
+    if (error || !data) {
+      return res.status(error?.code === 'PGRST116' ? 404 : 400).json({
+        error: error?.code === 'PGRST116' ? 'الكوبون غير موجود.' : 'تعذر تحديث الكوبون.',
+      });
     }
-    res.status(404).json({ error: 'الكوبون غير موجود' });
-  } catch (err: any) {
-    res.status(500).json({ error: err.message || 'فشل تحديث الكوبون' });
+
+    const idx = db.coupons.findIndex((coupon: any) => coupon.id === id);
+    if (idx !== -1) db.coupons[idx] = data;
+    return res.json(data);
+  } catch {
+    return res.status(500).json({ error: 'فشل تحديث الكوبون.' });
   }
 });
 
 app.delete('/api/admin/coupons/:id', requireAdmin, async (req: Request, res: Response) => {
+  const { id } = req.params;
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+    return res.status(400).json({ error: 'معرّف الكوبون غير صالح.' });
+  }
+  if (!supabaseClient || !supabaseServiceKey) {
+    return res.status(503).json({ error: 'خدمة إدارة الكوبونات غير متاحة.' });
+  }
+
   try {
-    const { id } = req.params;
-    if (supabaseClient) {
-      try {
-        await supabaseClient.from('coupons').delete().eq('id', id);
-      } catch {}
+    const { data, error } = await supabaseClient
+      .from('coupons')
+      .delete()
+      .eq('id', id)
+      .select('id')
+      .maybeSingle();
+
+    if (error) {
+      return res.status(503).json({ error: 'تعذر حذف الكوبون حاليًا.' });
     }
-    db.coupons = db.coupons.filter((c: any) => c.id !== id);
-    saveToFile('coupons.json', db.coupons);
-    res.json({ success: true, message: 'تم حذف الكوبون بنجاح' });
-  } catch (err: any) {
-    res.status(500).json({ error: err.message || 'فشل حذف الكوبون' });
+    if (!data) {
+      return res.status(404).json({ error: 'الكوبون غير موجود.' });
+    }
+
+    db.coupons = db.coupons.filter((coupon: any) => coupon.id !== id);
+    return res.json({ success: true, message: 'تم حذف الكوبون بنجاح' });
+  } catch {
+    return res.status(503).json({ error: 'تعذر حذف الكوبون حاليًا.' });
   }
 });
 
@@ -5159,13 +5280,18 @@ app.delete('/api/admin/coupons/:id', requireAdmin, async (req: Request, res: Res
 // Customer Order Tracking
 // ==============================================================================
 app.post('/api/orders/track', async (req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store, private');
+  if (!(await enforceSharedRateLimit(req, res, 'order-tracking', 10, 600))) return;
   try {
-    const { order_number, phone } = req.body;
-    if (!order_number || !phone) {
+    const { order_number, phone } = req.body || {};
+    if (typeof order_number !== 'string' || typeof phone !== 'string') {
       return res.status(400).json({ error: 'يرجى إدخال رقم الطلب ورقم الهاتف' });
     }
 
-    const cleanNum = String(order_number).trim().toUpperCase();
+    const cleanNum = order_number.trim().toUpperCase();
+    if (!/^[A-Z0-9-]{3,64}$/.test(cleanNum) || phone.length > 32) {
+      return res.status(400).json({ error: 'بيانات التتبع غير صالحة.' });
+    }
     const normalizeEgyptianMobile = (value: unknown): string | null => {
       let digits = String(value ?? '').replace(/\D/g, '');
 
@@ -5184,6 +5310,7 @@ app.post('/api/orders/track', async (req: Request, res: Response) => {
         error: 'يرجى إدخال رقم هاتف مصري صحيح مسجل في الطلب.',
       });
     }
+    if (!(await enforceSharedRateLimit(req, res, 'order-tracking-phone', 20, 600, cleanPhone, true))) return;
 
     let matchedOrder: any = null;
 
@@ -5251,7 +5378,7 @@ app.post('/api/orders/track', async (req: Request, res: Response) => {
       },
     });
   } catch (err: any) {
-    return res.status(500).json({ error: err.message || 'حدث خطأ أثناء تتبع الطلب' });
+    return res.status(500).json({ error: 'تعذر تتبع الطلب حاليًا.' });
   }
 });
 
@@ -5263,26 +5390,11 @@ app.post('/api/orders/track', async (req: Request, res: Response) => {
 app.get(
   '/api/health',
   (_req: Request, res: Response) => {
+    // Public health checks intentionally reveal no infrastructure or business metrics.
+    res.setHeader('Cache-Control', 'no-store');
     res.json({
       status: 'ok',
-      brand: 'Outfit Zone',
-      supabaseConnected:
-        hasSupabase,
-      supabaseUrlConfigured:
-        Boolean(
-          supabaseUrl
-        ),
-      telegramConfigured:
-        Boolean(
-          process.env.TELEGRAM_BOT_TOKEN?.trim() &&
-          process.env.TELEGRAM_CHAT_ID?.trim()
-        ),
-      ordersCount:
-        db.orders.length,
-      customersCount:
-        db.customers.length,
-      timestamp:
-        new Date().toISOString(),
+      timestamp: new Date().toISOString(),
     });
   }
 );
@@ -5315,7 +5427,7 @@ app.get('/api/cron/daily-report', async (req: Request, res: Response) => {
     }
     return res.status(200).json({ ok: true, report: 'daily-sales', orderCount: orders.length });
   } catch (error: any) {
-    console.error('[Telegram Daily Report] Failed:', error?.message || error);
+    console.error('[Telegram Daily Report] Failed.');
     return res.status(500).json({ error: 'Could not generate daily report.' });
   }
 });
@@ -5325,24 +5437,29 @@ app.get('/api/cron/daily-report', async (req: Request, res: Response) => {
 // ==============================================================================
 
 function getTelegramWebhookSecret(): string {
-  if (process.env.TELEGRAM_WEBHOOK_SECRET?.trim()) {
-    return process.env.TELEGRAM_WEBHOOK_SECRET.trim();
-  }
-  const botToken = process.env.TELEGRAM_BOT_TOKEN?.trim() || 'outfit_zone_secret';
-  return crypto.createHash('sha256').update(`${botToken}-telegram-webhook-token`).digest('hex');
+  // A webhook secret must be explicitly provisioned; never derive a predictable fallback.
+  return process.env.TELEGRAM_WEBHOOK_SECRET?.trim() || '';
 }
 
 app.post(
   ['/api/telegram-webhook', '/api/telegram/webhook'],
   async (req: Request, res: Response) => {
     const botToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
-    if (botToken) {
-      const expectedSecret = getTelegramWebhookSecret();
-      const incomingSecret = req.headers['x-telegram-bot-api-secret-token'];
-      if (!incomingSecret || incomingSecret !== expectedSecret) {
-        return res.status(401).json({ error: 'Unauthorized webhook request.' });
-      }
+    const expectedSecret = getTelegramWebhookSecret();
+    const incomingSecret = req.headers['x-telegram-bot-api-secret-token'];
+
+    if (!botToken || !/^[A-Za-z0-9_-]{32,256}$/.test(expectedSecret)) {
+      console.error('[Telegram Webhook] Required webhook configuration is missing or invalid.');
+      return res.status(503).json({ error: 'Webhook temporarily unavailable.' });
     }
+
+    const incoming = typeof incomingSecret === 'string' ? Buffer.from(incomingSecret) : Buffer.alloc(0);
+    const expected = Buffer.from(expectedSecret);
+    if (incoming.length !== expected.length || !crypto.timingSafeEqual(incoming, expected)) {
+      return res.status(401).json({ error: 'Unauthorized webhook request.' });
+    }
+
+    if (!(await enforceSharedRateLimit(req, res, 'telegram-webhook', 120, 60))) return;
 
     try {
       const update = req.body;
@@ -5365,7 +5482,7 @@ app.post(
           }).then((r) => r.json());
           console.log('[Telegram Webhook] Orders command refreshed callback subscription:', webhookResult?.ok === true);
         } catch (webhookRepairError: any) {
-          console.error('[Telegram Webhook] Could not refresh callback subscription:', webhookRepairError?.message || webhookRepairError);
+          console.error('[Telegram Webhook] Could not refresh callback subscription.');
         }
       }
 
@@ -5373,7 +5490,7 @@ app.post(
         await handleTelegramUpdate(update, db, supabaseClient, saveToFile);
       }
     } catch (err) {
-      console.error('[Telegram Webhook] Error processing update:', err);
+      console.error('[Telegram Webhook] Error processing update.');
     } finally {
       if (!res.headersSent) {
         res.status(200).json({ ok: true });
@@ -5407,7 +5524,7 @@ app.get(
         customersCount: customers.length,
       });
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      res.status(500).json({ error: 'تعذر تنفيذ العملية حاليًا.' });
     }
   }
 );
@@ -5423,15 +5540,19 @@ app.post(
       });
     }
 
-    const { url } = req.body;
-    if (!url) {
+    const { url } = req.body || {};
+    const expectedWebhookUrl = `${SITE_URL}/api/telegram-webhook`;
+    if (typeof url !== 'string' || url !== expectedWebhookUrl) {
       return res.status(400).json({
-        error: 'url is required in request body.',
+        error: 'Webhook URL must match the configured Outfit Zone endpoint.',
       });
     }
 
     try {
       const secretToken = getTelegramWebhookSecret();
+      if (!/^[A-Za-z0-9_-]{32,256}$/.test(secretToken)) {
+        return res.status(503).json({ error: 'Webhook secret is missing or too weak.' });
+      }
       const response = await fetch(`https://api.telegram.org/bot${botToken}/setWebhook`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -5445,7 +5566,7 @@ app.post(
 
       res.json(response);
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      res.status(500).json({ error: 'تعذر تنفيذ العملية حاليًا.' });
     }
   }
 );
@@ -5478,7 +5599,7 @@ app.get(
         customers: customersWithStats,
       });
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      res.status(500).json({ error: 'تعذر تنفيذ العملية حاليًا.' });
     }
   }
 );
@@ -5534,7 +5655,7 @@ app.delete(
         message: 'تم حذف العميل بنجاح.',
       });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'فشل حذف العميل' });
+      res.status(500).json({ error: 'تعذر حذف العميل حاليًا.' });
     }
   }
 );
@@ -5760,8 +5881,7 @@ async function sendTelegramOrderNotification(order: {
     return true;
   } catch (error: any) {
     console.error(
-      `[Telegram] Order notification failed for ${order.order_number}:`,
-      error?.message || error
+      `[Telegram] Order notification failed for ${order.order_number}.`
     );
     return false;
   }
