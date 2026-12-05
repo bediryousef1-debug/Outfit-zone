@@ -4537,16 +4537,27 @@ app.post(
         metadata.format !== 'webp' ||
         !metadata.width || !metadata.height ||
         metadata.width > 1800 || metadata.height > 1800 ||
-        metadata.width * metadata.height > 40000000
+        metadata.width * metadata.height > 40000000 ||
+        (metadata.pages !== undefined && metadata.pages > 1)
       ) {
         return res.status(400).json({ error: 'أبعاد الصورة أو نوعها غير مسموح به.' });
+      }
+
+      // Re-encode server-side to strip embedded metadata and normalize the stored image.
+      const sanitizedBuffer = await sharp(imageBuffer, { limitInputPixels: 40000000 })
+        .rotate()
+        .webp({ quality: 82, effort: 4 })
+        .toBuffer();
+
+      if (!sanitizedBuffer.length || sanitizedBuffer.length > 1024 * 1024) {
+        return res.status(400).json({ error: 'حجم الصورة بعد المعالجة غير مسموح به.' });
       }
 
       const folder = uploadCategory === 'product' ? 'products' : 'editorial';
       const filePath = `${folder}/${crypto.randomUUID()}.webp`;
       const { error: uploadError } = await supabaseClient.storage
         .from('site-images')
-        .upload(filePath, imageBuffer, {
+        .upload(filePath, sanitizedBuffer, {
           cacheControl: '31536000',
           contentType: 'image/webp',
           upsert: false,
