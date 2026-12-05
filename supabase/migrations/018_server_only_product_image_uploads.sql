@@ -1,5 +1,5 @@
 -- 018_server_only_product_image_uploads.sql
--- Product images are uploaded only through the authenticated server-side WebP validator.
+-- Product and editorial images are uploaded only through the authenticated server-side WebP validator.
 BEGIN;
 
 DROP POLICY IF EXISTS "Admins can upload site images" ON storage.objects;
