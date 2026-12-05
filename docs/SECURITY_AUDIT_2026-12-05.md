@@ -65,7 +65,7 @@ This audit used the GitHub repository contents and commit history. It did not ha
 ## SQL hardening added (not applied)
 
 ### `supabase/migrations/011_security_definer_search_path.sql`
-- Sets explicit search paths on `public.is_admin()`, `public.create_guest_order(...)`, and `public.get_guest_order_receipt(...)`.
+- Sets explicit search paths on every SECURITY DEFINER function identified in the migration history: `public.is_admin()`, `public.create_guest_order(...)`, `public.get_guest_order_receipt(...)`, `public.admin_save_product(...)`, `public.admin_set_order_status(...)`, and `public.generate_order_number()`.
 - Removes implicit `PUBLIC` EXECUTE grants and re-grants the required roles, including `service_role` for server-side RPC use.
 - Additive permission/function configuration only; no application data is deleted or rewritten.
 - **Not applied to production.** Review and apply only after testing against a staging copy of the actual production schema.
