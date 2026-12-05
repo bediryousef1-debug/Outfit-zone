@@ -4816,71 +4816,158 @@ app.get('/api/admin/coupons', requireAdmin, async (_req: Request, res: Response)
 
 app.post('/api/admin/coupons', requireAdmin, async (req: Request, res: Response) => {
   try {
-    const payload = req.body;
-    const newCoupon = {
-      id: `cpn_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
-      code: String(payload.code || '').trim().toUpperCase(),
-      discount_type: payload.discount_type || 'percentage',
-      discount_value: Number(payload.discount_value) || 10,
-      min_order_amount: payload.min_order_amount ? Number(payload.min_order_amount) : null,
-      expires_at: payload.expires_at || null,
-      usage_limit: payload.usage_limit || payload.max_uses ? Number(payload.usage_limit || payload.max_uses) : null,
-      max_uses_per_customer: payload.max_uses_per_customer ? Number(payload.max_uses_per_customer) : null,
-      used_count: 0,
-      is_active: payload.is_active !== false,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    };
+    const payload = req.body || {};
+    const code = typeof payload.code === 'string' ? payload.code.trim().toUpperCase() : '';
+    const discountType = payload.discount_type;
+    const discountValue = Number(payload.discount_value);
+    const minOrderAmount = payload.min_order_amount == null || payload.min_order_amount === ''
+      ? 0
+      : Number(payload.min_order_amount);
+    const maxUses = payload.max_uses == null || payload.max_uses === ''
+      ? null
+      : Number(payload.max_uses);
+    const maxUsesPerCustomer = payload.max_uses_per_customer == null || payload.max_uses_per_customer === ''
+      ? null
+      : Number(payload.max_uses_per_customer);
+    const maxDiscountAmount = payload.max_discount_amount == null || payload.max_discount_amount === ''
+      ? null
+      : Number(payload.max_discount_amount);
+    const expiresAt = payload.expires_at ? new Date(payload.expires_at) : null;
 
-    if (supabaseClient) {
-      try {
-        const { data, error } = await supabaseClient.from('coupons').insert([newCoupon]).select().single();
-        if (!error && data) {
-          db.coupons.unshift(data);
-          saveToFile('coupons.json', db.coupons);
-          return res.json(data);
-        }
-      } catch {}
+    if (
+      !/^[A-Z0-9_-]{3,64}$/.test(code) ||
+      !['percentage', 'fixed'].includes(discountType) ||
+      !Number.isFinite(discountValue) || discountValue <= 0 ||
+      (discountType === 'percentage' && discountValue > 100) ||
+      !Number.isFinite(minOrderAmount) || minOrderAmount < 0 ||
+      (maxUses !== null && (!Number.isInteger(maxUses) || maxUses < 1)) ||
+      (maxUsesPerCustomer !== null && (!Number.isInteger(maxUsesPerCustomer) || maxUsesPerCustomer < 1)) ||
+      (maxDiscountAmount !== null && (!Number.isFinite(maxDiscountAmount) || maxDiscountAmount < 0)) ||
+      (expiresAt !== null && !Number.isFinite(expiresAt.getTime()))
+    ) {
+      return res.status(400).json({ error: 'بيانات الكوبون غير صالحة.' });
     }
 
-    db.coupons.unshift(newCoupon);
-    saveToFile('coupons.json', db.coupons);
-    res.json(newCoupon);
-  } catch (err: any) {
-    res.status(500).json({ error: err.message || 'فشل إنشاء الكوبون' });
+    if (!supabaseClient || !supabaseServiceKey) {
+      return res.status(503).json({ error: 'خدمة إدارة الكوبونات غير متاحة.' });
+    }
+
+    const newCoupon = {
+      code,
+      discount_type: discountType,
+      discount_value: discountValue,
+      min_order_amount: minOrderAmount,
+      max_uses: maxUses,
+      max_uses_per_customer: maxUsesPerCustomer,
+      max_discount_amount: maxDiscountAmount,
+      expires_at: expiresAt ? expiresAt.toISOString() : null,
+      used_count: 0,
+      is_active: payload.is_active !== false,
+    };
+
+    const { data, error } = await supabaseClient
+      .from('coupons')
+      .insert([newCoupon])
+      .select()
+      .single();
+
+    if (error || !data) {
+      console.error('[Coupons] Create failed:', error?.code || 'database error');
+      return res.status(error?.code === '23505' ? 409 : 400).json({
+        error: error?.code === '23505' ? 'كود الكوبون مستخدم بالفعل.' : 'تعذر إنشاء الكوبون. راجع البيانات وحاول مرة أخرى.',
+      });
+    }
+
+    db.coupons.unshift(data);
+    return res.status(201).json(data);
+  } catch {
+    return res.status(500).json({ error: 'فشل إنشاء الكوبون.' });
   }
 });
 
 app.patch('/api/admin/coupons/:id', requireAdmin, async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const updates = { ...req.body, updated_at: new Date().toISOString() };
-    if (updates.code) updates.code = String(updates.code).trim().toUpperCase();
-    if (updates.max_uses !== undefined && updates.usage_limit === undefined) {
-      updates.usage_limit = updates.max_uses;
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      return res.status(400).json({ error: 'معرّف الكوبون غير صالح.' });
+    }
+    if (!supabaseClient || !supabaseServiceKey) {
+      return res.status(503).json({ error: 'خدمة إدارة الكوبونات غير متاحة.' });
     }
 
-    if (supabaseClient) {
-      try {
-        const { data, error } = await supabaseClient.from('coupons').update(updates).eq('id', id).select().single();
-        if (!error && data) {
-          const idx = db.coupons.findIndex((c: any) => c.id === id);
-          if (idx !== -1) db.coupons[idx] = data;
-          saveToFile('coupons.json', db.coupons);
-          return res.json(data);
+    const input = req.body || {};
+    const allowedFields = [
+      'code', 'discount_type', 'discount_value', 'min_order_amount',
+      'max_uses', 'max_uses_per_customer', 'max_discount_amount',
+      'expires_at', 'is_active',
+    ];
+    const updates: Record<string, any> = {};
+    for (const field of allowedFields) {
+      if (Object.prototype.hasOwnProperty.call(input, field)) updates[field] = input[field];
+    }
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({ error: 'لا توجد بيانات صالحة للتحديث.' });
+    }
+
+    if (updates.code !== undefined) {
+      if (typeof updates.code !== 'string' || !/^[A-Z0-9_-]{3,64}$/i.test(updates.code.trim())) {
+        return res.status(400).json({ error: 'كود الكوبون غير صالح.' });
+      }
+      updates.code = updates.code.trim().toUpperCase();
+    }
+    if (updates.discount_type !== undefined && !['percentage', 'fixed'].includes(updates.discount_type)) {
+      return res.status(400).json({ error: 'نوع الخصم غير صالح.' });
+    }
+    if (updates.discount_value !== undefined) {
+      updates.discount_value = Number(updates.discount_value);
+      if (!Number.isFinite(updates.discount_value) || updates.discount_value <= 0 || (updates.discount_type === 'percentage' && updates.discount_value > 100)) {
+        return res.status(400).json({ error: 'قيمة الخصم غير صالحة.' });
+      }
+    }
+    for (const field of ['min_order_amount', 'max_discount_amount'] as const) {
+      if (updates[field] !== undefined && updates[field] !== null) {
+        updates[field] = Number(updates[field]);
+        if (!Number.isFinite(updates[field]) || updates[field] < 0) {
+          return res.status(400).json({ error: 'قيمة مالية غير صالحة.' });
         }
-      } catch {}
+      }
+    }
+    for (const field of ['max_uses', 'max_uses_per_customer'] as const) {
+      if (updates[field] !== undefined && updates[field] !== null) {
+        updates[field] = Number(updates[field]);
+        if (!Number.isInteger(updates[field]) || updates[field] < 1) {
+          return res.status(400).json({ error: 'حد الاستخدام غير صالح.' });
+        }
+      }
+    }
+    if (updates.expires_at !== undefined && updates.expires_at !== null) {
+      const date = new Date(updates.expires_at);
+      if (!Number.isFinite(date.getTime())) return res.status(400).json({ error: 'تاريخ انتهاء الكوبون غير صالح.' });
+      updates.expires_at = date.toISOString();
+    }
+    if (updates.is_active !== undefined && typeof updates.is_active !== 'boolean') {
+      return res.status(400).json({ error: 'حالة الكوبون غير صالحة.' });
     }
 
-    const idx = db.coupons.findIndex((c: any) => c.id === id);
-    if (idx !== -1) {
-      db.coupons[idx] = { ...db.coupons[idx], ...updates };
-      saveToFile('coupons.json', db.coupons);
-      return res.json(db.coupons[idx]);
+    updates.updated_at = new Date().toISOString();
+    const { data, error } = await supabaseClient
+      .from('coupons')
+      .update(updates)
+      .eq('id', id)
+      .select()
+      .single();
+
+    if (error || !data) {
+      return res.status(error?.code === 'PGRST116' ? 404 : 400).json({
+        error: error?.code === 'PGRST116' ? 'الكوبون غير موجود.' : 'تعذر تحديث الكوبون.',
+      });
     }
-    res.status(404).json({ error: 'الكوبون غير موجود' });
-  } catch (err: any) {
-    res.status(500).json({ error: err.message || 'فشل تحديث الكوبون' });
+
+    const idx = db.coupons.findIndex((coupon: any) => coupon.id === id);
+    if (idx !== -1) db.coupons[idx] = data;
+    return res.json(data);
+  } catch {
+    return res.status(500).json({ error: 'فشل تحديث الكوبون.' });
   }
 });
 
