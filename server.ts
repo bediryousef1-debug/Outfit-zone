@@ -4488,6 +4488,9 @@ app.post(
   '/api/admin/upload',
   requireAdmin,
   (req: Request, res: Response, next: express.NextFunction) => {
+    if (!req.is('image/webp')) {
+      return res.status(415).json({ error: 'يُسمح برفع صور WebP فقط.' });
+    }
     express.raw({ type: 'image/webp', limit: '1mb' })(req, res, (error: any) => {
       if (error) {
         const status = error.status === 413 ? 413 : 400;
