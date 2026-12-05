@@ -4906,74 +4906,122 @@ app.get('/api/admin/abandoned-checkouts', requireAdmin, async (_req: Request, re
 app.post('/api/coupons/validate', async (req: Request, res: Response) => {
   if (!(await enforceSharedRateLimit(req, res, 'coupon-validation', 20, 60))) return;
   try {
-    const { code, subtotal, phone } = req.body;
-    if (!code || typeof code !== 'string') {
-      return res.json({ valid: false, error: 'يرجى إدخال كود الكوبون' });
-    }
+    const body = req.body || {};
+    const code = typeof body.code === 'string' ? body.code.trim().toUpperCase() : '';
+    const items = body.items;
+    const rawPhone = body.phone == null ? '' : String(body.phone);
 
-    const cleanCode = code.trim().toUpperCase();
-    const cleanSubtotal = Number(subtotal);
     if (
-      cleanCode.length > 64 ||
-      !/^[A-Z0-9_-]+$/.test(cleanCode) ||
-      !Number.isFinite(cleanSubtotal) ||
-      cleanSubtotal < 0 ||
-      cleanSubtotal > 10000000
+      !code || code.length > 64 || !/^[A-Z0-9_-]+$/.test(code) ||
+      !Array.isArray(items) || items.length < 1 || items.length > 30 ||
+      items.some((item: any) =>
+        !item || typeof item !== 'object' ||
+        typeof item.variant_id !== 'string' ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(item.variant_id) ||
+        !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 99
+      ) ||
+      new Set(items.map((item: any) => item.variant_id.toLowerCase())).size !== items.length ||
+      rawPhone.length > 32
     ) {
-      return res.json({ valid: false, error: 'بيانات التحقق من الكوبون غير صالحة' });
+      return res.status(400).json({ valid: false, error: 'بيانات التحقق من الكوبون غير صالحة.' });
     }
 
-    let coupon = db.coupons.find((c: any) => c.code && c.code.toUpperCase() === cleanCode);
-    if (supabaseClient) {
-      try {
-        const { data } = await supabaseClient.from('coupons').select('*').eq('code', cleanCode).maybeSingle();
-        if (data) coupon = data;
-      } catch {}
+    const phone = rawPhone ? normalizePhone(rawPhone) : '';
+    if (rawPhone && !/^01[0125][0-9]{8}$/.test(phone)) {
+      return res.status(400).json({ valid: false, error: 'رقم الهاتف غير صالح.' });
     }
 
+    if (!supabaseClient || !supabaseServiceKey) {
+      return res.status(503).json({ valid: false, error: 'خدمة التحقق من الكوبونات غير متاحة.' });
+    }
+
+    const variantIds = items.map((item: any) => item.variant_id);
+    const { data: variants, error: variantsError } = await supabaseClient
+      .from('product_variants')
+      .select('id, product_id')
+      .in('id', variantIds);
+
+    if (variantsError || !variants || variants.length !== variantIds.length) {
+      return res.status(400).json({ valid: false, error: 'بعض المنتجات أو المقاسات لم تعد متاحة.' });
+    }
+
+    const productIds = [...new Set(variants.map((variant: any) => variant.product_id))];
+    const { data: products, error: productsError } = await supabaseClient
+      .from('products')
+      .select('id, price, is_active')
+      .in('id', productIds);
+
+    if (productsError || !products || products.length !== productIds.length) {
+      return res.status(503).json({ valid: false, error: 'تعذر التحقق من أسعار المنتجات حاليًا.' });
+    }
+
+    const productsById = new Map(products.map((product: any) => [product.id, product]));
+    let authoritativeSubtotal = 0;
+    for (const item of items) {
+      const variant = variants.find((candidate: any) => candidate.id === item.variant_id);
+      const product: any = variant ? productsById.get(variant.product_id) : null;
+      const price = Number(product?.price);
+      if (!product || product.is_active !== true || !Number.isFinite(price) || price < 0) {
+        return res.status(400).json({ valid: false, error: 'بعض المنتجات لم تعد متاحة.' });
+      }
+      authoritativeSubtotal += price * item.quantity;
+    }
+    authoritativeSubtotal = Number(authoritativeSubtotal.toFixed(2));
+
+    const { data: coupon, error: couponError } = await supabaseClient
+      .from('coupons')
+      .select('*')
+      .eq('code', code)
+      .maybeSingle();
+
+    if (couponError) {
+      return res.status(503).json({ valid: false, error: 'تعذر التحقق من الكوبون حاليًا.' });
+    }
     if (!coupon) {
-      return res.json({ valid: false, error: 'كود الكوبون غير صحيح' });
+      return res.json({ valid: false, error: 'كود الكوبون غير صحيح.' });
     }
-
-    if (coupon.is_active === false) {
-      return res.json({ valid: false, error: 'هذا الكوبون غير مفعّل حالياً' });
+    if (coupon.is_active !== true) {
+      return res.json({ valid: false, error: 'هذا الكوبون غير مفعّل حاليًا.' });
     }
-
     if (coupon.expires_at && new Date(coupon.expires_at).getTime() < Date.now()) {
-      return res.json({ valid: false, error: 'عذراً، هذا الكوبون منتهي الصلاحية' });
+      return res.json({ valid: false, error: 'عذرًا، هذا الكوبون منتهي الصلاحية.' });
     }
 
-    const maxUsesTotal = coupon.max_uses ?? coupon.usage_limit ?? null;
+    const maxUsesTotal = coupon.max_uses ?? null;
     if (maxUsesTotal !== null && Number(coupon.used_count || 0) >= Number(maxUsesTotal)) {
-      return res.json({ valid: false, error: 'وصل هذا الكوبون للحد الأقصى من مرات الاستخدام' });
+      return res.json({ valid: false, error: 'وصل هذا الكوبون للحد الأقصى من مرات الاستخدام.' });
     }
 
-    if (coupon.min_order_amount && cleanSubtotal < coupon.min_order_amount) {
+    const minimum = Number(coupon.min_order_amount || 0);
+    if (authoritativeSubtotal < minimum) {
       return res.json({
         valid: false,
-        error: `الحد الأدنى لتفعيل هذا الكوبون هو ${coupon.min_order_amount} ج.م`,
+        error: `الحد الأدنى لتفعيل هذا الكوبون هو ${minimum} ج.م`,
       });
     }
 
-    // Check max uses per customer if phone is provided
-    if (coupon.max_uses_per_customer && coupon.max_uses_per_customer > 0 && phone) {
-      const normPhone = normalizePhone(phone);
-      if (normPhone) {
-        const orders = await getAuthoritativeOrders(db, supabaseClient, saveToFile);
-        const customerCouponUses = orders.filter((o) => {
-          const isMatchPhone = normalizePhone(o.phone) === normPhone;
-          const isSameCoupon = o.coupon_code && o.coupon_code.toUpperCase() === cleanCode;
-          const isApplied = Number(o.discount_amount) > 0;
-          const notCancelled = o.status !== 'cancelled';
-          return isMatchPhone && isSameCoupon && isApplied && notCancelled;
-        }).length;
+    if (coupon.max_uses_per_customer && Number(coupon.max_uses_per_customer) > 0 && phone) {
+      const { data: matchingOrders, error: ordersError } = await supabaseClient
+        .from('orders')
+        .select('phone, discount_amount, status')
+        .eq('coupon_code', code)
+        .limit(5000);
 
-        if (customerCouponUses >= Number(coupon.max_uses_per_customer)) {
-          return res.json({
-            valid: false,
-            error: `لقد استنفدت الحد الأقصى المسموح به لاستخدام هذا الكوبون (${coupon.max_uses_per_customer} ${coupon.max_uses_per_customer === 1 ? 'مرة واحدة' : 'مرات'} لكل عميل)`,
-          });
-        }
+      if (ordersError || !matchingOrders || matchingOrders.length >= 5000) {
+        return res.status(503).json({ valid: false, error: 'تعذر التحقق من حد استخدام الكوبون لهذا الرقم.' });
+      }
+
+      const customerCouponUses = matchingOrders.filter((order: any) =>
+        normalizePhone(order.phone) === phone &&
+        Number(order.discount_amount) > 0 &&
+        order.status !== 'cancelled'
+      ).length;
+
+      if (customerCouponUses >= Number(coupon.max_uses_per_customer)) {
+        return res.json({
+          valid: false,
+          error: `لقد استنفدت الحد الأقصى المسموح به لاستخدام هذا الكوبون (${coupon.max_uses_per_customer} مرة لكل عميل).`,
+        });
       }
     }
 
@@ -4984,18 +5032,22 @@ app.post('/api/coupons/validate', async (req: Request, res: Response) => {
       !['percentage', 'fixed'].includes(coupon.discount_type) ||
       (coupon.discount_type === 'percentage' && discountValue > 100)
     ) {
-      return res.json({ valid: false, error: 'إعدادات هذا الكوبون غير صالحة' });
+      return res.status(503).json({ valid: false, error: 'إعدادات هذا الكوبون غير صالحة.' });
     }
 
-    let discount_amount = coupon.discount_type === 'percentage'
-      ? Math.round((cleanSubtotal * discountValue) / 100)
-      : Math.min(discountValue, cleanSubtotal);
+    let discountAmount = coupon.discount_type === 'percentage'
+      ? Number(((authoritativeSubtotal * discountValue) / 100).toFixed(2))
+      : Math.min(discountValue, authoritativeSubtotal);
     if (coupon.max_discount_amount != null) {
-      discount_amount = Math.min(discount_amount, Number(coupon.max_discount_amount));
+      const maximumDiscount = Number(coupon.max_discount_amount);
+      if (!Number.isFinite(maximumDiscount) || maximumDiscount < 0) {
+        return res.status(503).json({ valid: false, error: 'إعدادات هذا الكوبون غير صالحة.' });
+      }
+      discountAmount = Math.min(discountAmount, maximumDiscount);
     }
-    discount_amount = Math.min(Math.max(0, discount_amount), cleanSubtotal);
+    discountAmount = Math.min(Math.max(0, discountAmount), authoritativeSubtotal);
 
-    res.json({
+    return res.json({
       valid: true,
       coupon: {
         id: coupon.id,
@@ -5004,11 +5056,11 @@ app.post('/api/coupons/validate', async (req: Request, res: Response) => {
         discount_value: coupon.discount_value,
         max_uses_per_customer: coupon.max_uses_per_customer,
       },
-      discount_amount,
-      final_total: Math.max(0, cleanSubtotal - discount_amount),
+      discount_amount: discountAmount,
+      final_total: Math.max(0, authoritativeSubtotal - discountAmount),
     });
-  } catch (err: any) {
-    res.status(503).json({ valid: false, error: 'تعذر التحقق من الكوبون حاليًا.' });
+  } catch {
+    return res.status(503).json({ valid: false, error: 'تعذر التحقق من الكوبون حاليًا.' });
   }
 });
 
