@@ -165,7 +165,10 @@ export async function optimizeImageForUpload(file: File): Promise<File> {
  * Upload image to Supabase Storage bucket 'product-images'.
  * Every uploaded image is converted and compressed to WebP before it leaves the device.
  */
-export async function uploadProductImage(file: File): Promise<string> {
+export async function uploadOptimizedImage(
+  file: File,
+  category: 'product' | 'editorial'
+): Promise<string> {
   const optimizedFile = await optimizeImageForUpload(file);
 
   if (!isSupabaseConfigured || !supabase) {
@@ -182,6 +185,7 @@ export async function uploadProductImage(file: File): Promise<string> {
     headers: {
       Authorization: `Bearer ${session.access_token}`,
       'Content-Type': 'image/webp',
+      'X-Upload-Category': category,
     },
     body: optimizedFile,
   });
@@ -192,4 +196,8 @@ export async function uploadProductImage(file: File): Promise<string> {
   }
 
   return result.url;
+}
+
+export async function uploadProductImage(file: File): Promise<string> {
+  return uploadOptimizedImage(file, 'product');
 }
