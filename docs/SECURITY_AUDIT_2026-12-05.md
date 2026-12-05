@@ -228,7 +228,7 @@ No migration has been executed against production.
 - SEO branch validation: **passed**.
 - SEO build validation: **passed**.
 
-The final PR head `cc8334a1e616b53f057de54aa9bed6aacd3a64a2` completed all three GitHub Actions workflows successfully. The read-only quality workflow used frozen-lockfile installation and passed Bun audit, TypeScript, production build, client bundle scan, and static security regression checks. SEO branch validation and SEO build validation also passed.
+The final PR head `6b7c31d6e5cd51b29447b914bb4dd4d367ba022b` completed all three GitHub Actions workflows successfully. The read-only quality workflow used frozen-lockfile installation and passed Bun audit, TypeScript, production build, client bundle scan (30 JS/HTML files), and static security regression checks. SEO branch validation and SEO build validation also passed.
 
 ### Not run / not verified
 - PostgreSQL migration execution or rollback tests.
@@ -258,15 +258,15 @@ No claim is made that these unrun tests passed.
 ## 8. Deployment sequence
 
 1. Review PR #54; keep it unmerged until staging verification is complete.
-2. Create a Supabase staging project/database copy and apply migrations 011–018 in order.
-3. Configure staging `SUPABASE_SERVICE_ROLE_KEY`, `SITE_URL`, and a strong `TELEGRAM_WEBHOOK_SECRET`.
-4. Deploy the PR to a Vercel Preview environment, not Production.
-5. Verify guest checkout with manipulated client prices/subtotals, expired/inactive coupons, max discount, concurrent redemptions, stock races, same-key retries, and invalid idempotency reuse.
-6. Verify admin login/authorization for admin, ordinary authenticated user, removed admin, and expired/revoked token.
-7. Verify rate limits across separate Serverless instances; confirm 429 and Retry-After.
-8. Verify order tracking/receipt token access, public table permissions, comment submissions, Telegram invalid secrets/callbacks, image uploads (wrong signature/SVG/oversize), and security headers.
-9. Only after staging passes, apply the same migrations to production with explicit approval, then deploy the matching application commit.
-10. Re-register Telegram webhook and monitor API errors, checkout results, rate-limit failures, and CSP reports.
+2. Create a Supabase staging project/database copy. Verify the current schema before applying anything; do not replay migrations 001–008 blindly.
+3. Apply existing migrations 009 and 010, then new migrations 011–016 and 019 on staging. Migration 009 is required because the live project lacks coupon/analytics/abandoned-checkout tables and order coupon/source columns.
+4. Configure staging `SUPABASE_SERVICE_ROLE_KEY`, `SITE_URL`, and a strong `TELEGRAM_WEBHOOK_SECRET`.
+5. Deploy the PR to a Vercel Preview environment, not Production. Migration 013 must already be applied because the API rate limiter fails closed without it.
+6. Verify guest checkout with manipulated client prices/subtotals, expired/inactive coupons, max discount, concurrent redemptions, stock races, same-key retries, and invalid idempotency reuse.
+7. Verify admin login/authorization for admin, ordinary authenticated user, removed admin, and expired/revoked token; verify rate limits across separate Serverless instances and confirm 429/Retry-After.
+8. Verify order tracking/receipt tokens, public table permissions, comments, Telegram invalid secrets/callbacks, WebP uploads (wrong signature/SVG/oversize), and security headers.
+9. After the new code is live and smoke-tested, apply migrations 017, 018, and 020 to close direct public table/upload access and revoke the legacy checkout RPC.
+10. Only after staging passes, repeat the phased sequence in production with explicit approval, then re-register Telegram webhook. Enable Supabase Auth leaked-password protection in the dashboard and monitor API errors, checkout results, rate-limit failures, and CSP reports.
 
 ## 9. Final assessment
 
