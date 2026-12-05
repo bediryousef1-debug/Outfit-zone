@@ -26,6 +26,7 @@ const API_BASE = '/api';
 
 // In-memory cache to prevent repeated fetches during navigation and re-renders
 const memoryCache = new Map<string, { data: any; timestamp: number; ttl: number }>();
+let fallbackCheckoutIdempotency: { fingerprint: string; key: string } | null = null;
 
 function getCached<T>(key: string): T | null {
   const entry = memoryCache.get(key);
@@ -1086,7 +1087,15 @@ export const api = {
         );
       }
     } catch {
-      idempotencyKey = crypto.randomUUID();
+      if (fallbackCheckoutIdempotency?.fingerprint === payloadFingerprint) {
+        idempotencyKey = fallbackCheckoutIdempotency.key;
+      } else {
+        idempotencyKey = crypto.randomUUID();
+        fallbackCheckoutIdempotency = {
+          fingerprint: payloadFingerprint,
+          key: idempotencyKey,
+        };
+      }
     }
 
     const res = await fetch(`${API_BASE}/orders`, {
@@ -1115,6 +1124,9 @@ export const api = {
       }
     } catch {
       // The order has already been confirmed by the server.
+    }
+    if (fallbackCheckoutIdempotency?.key === idempotencyKey) {
+      fallbackCheckoutIdempotency = null;
     }
 
     return data;
