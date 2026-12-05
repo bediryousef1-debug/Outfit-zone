@@ -17,17 +17,17 @@ ALTER FUNCTION public.get_guest_order_receipt(TEXT, TEXT)
   SET search_path = pg_catalog, public, pg_temp;
 
 REVOKE ALL ON FUNCTION public.is_admin() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.is_admin() TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.is_admin() TO anon, authenticated, service_role;
 
 REVOKE ALL ON FUNCTION public.create_guest_order(
   TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, JSONB
 ) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.create_guest_order(
   TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, JSONB
-) TO anon, authenticated;
+) TO anon, authenticated, service_role;
 
 REVOKE ALL ON FUNCTION public.get_guest_order_receipt(TEXT, TEXT) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.get_guest_order_receipt(TEXT, TEXT)
-  TO anon, authenticated;
+  TO anon, authenticated, service_role;
 
 COMMIT;
