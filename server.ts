@@ -4775,8 +4775,8 @@ app.post('/api/coupons/validate', async (req: Request, res: Response) => {
       return res.json({ valid: false, error: 'عذراً، هذا الكوبون منتهي الصلاحية' });
     }
 
-    const maxUsesTotal = coupon.usage_limit || coupon.max_uses;
-    if (maxUsesTotal && coupon.used_count >= maxUsesTotal) {
+    const maxUsesTotal = coupon.max_uses ?? coupon.usage_limit ?? null;
+    if (maxUsesTotal !== null && Number(coupon.used_count || 0) >= Number(maxUsesTotal)) {
       return res.json({ valid: false, error: 'وصل هذا الكوبون للحد الأقصى من مرات الاستخدام' });
     }
 
