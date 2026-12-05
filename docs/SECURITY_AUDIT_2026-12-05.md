@@ -183,6 +183,16 @@ The connected production project was inspected with read-only catalog queries an
 - `src/services/api.ts`
 - `src/services/customerManagement.ts`
 - `src/types/index.ts`
+- `supabase/migrations/011_security_definer_search_path.sql`
+- `supabase/migrations/012_atomic_checkout_coupon_idempotency.sql`
+- `supabase/migrations/013_shared_api_rate_limits.sql`
+- `supabase/migrations/014_product_image_storage_constraints.sql`
+- `supabase/migrations/015_public_comment_submission_hardening.sql`
+- `supabase/migrations/016_admin_identity_binding.sql`
+- `supabase/migrations/017_close_direct_public_table_access.sql`
+- `supabase/migrations/018_server_only_product_image_uploads.sql`
+- `supabase/migrations/019_foreign_key_supporting_indexes.sql`
+- `supabase/migrations/020_post_deployment_access_lockdown.sql`
 - `vercel.json`
 
 No new npm dependencies were introduced. Existing Sharp and Vite packages were upgraded to patched compatible versions. The website layout, colors, typography, animations, and storefront design were not intentionally changed.
