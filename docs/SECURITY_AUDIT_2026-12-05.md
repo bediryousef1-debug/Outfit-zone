@@ -33,7 +33,7 @@ The connected production project was inspected with read-only catalog queries an
 ### Live Supabase Security Advisor
 - Anonymous EXECUTE grants were present on `admin_save_product`, `admin_set_order_status`, `create_guest_order`, `generate_order_number`, `get_guest_order_receipt`, and `rls_auto_enable`.
 - `admin_save_product` and `admin_set_order_status` contain internal `is_admin()` checks, but anonymous execution is unnecessary and is revoked by migration 011.
-- `get_guest_order_receipt` is intentionally callable by guests because it requires an unpredictable receipt token before returning full receipt data; without a valid token it returns only limited order confirmation data.
+- `get_guest_order_receipt` was publicly callable but token-gated. This branch routes browser receipt lookups through the shared-rate-limited server API; migration 020 revokes direct anon/authenticated RPC execution while retaining service-role execution.
 - `rls_auto_enable` is an event-trigger function and should not be callable as a public RPC; migration 011 revokes public execution.
 - `set_shipping_rate_updated_at()` had no fixed search path; migration 011 sets one.
 - Supabase Auth leaked-password protection is **disabled**. This is a dashboard Auth setting, not a SQL migration; enable it in Supabase Authentication settings after checking the impact on password changes.
@@ -76,7 +76,8 @@ The connected production project was inspected with read-only catalog queries an
 - Severity: **High**
 - Affected: `server.ts`, previous login attempt map and client-IP helper
 - Root cause: a JavaScript `Map` is not shared across Vercel Serverless instances; the previous code trusted the first client-supplied `X-Forwarded-For` value.
-- Fix in this branch: removed the in-memory login limiter. Migration 013 adds a shared PostgreSQL rate-limit table and atomic RPC. The API uses an HMAC of the trusted Vercel `x-real-ip` value (or socket address outside Vercel), never reads `X-Forwarded-For`, returns HTTP 429 and `Retry-After`, and applies separate IP/account/phone buckets to login, orders, tracking, lookup, checkout-start, coupons, analytics, comments, Telegram, and the general public API.
+- Root cause also included the browser calling Supabase `signInWithPassword` directly, bypassing the server login limiter.
+- Fix in this branch: AdminAuthContext now authenticates through `/api/admin/login` and installs the returned session in sessionStorage. The in-memory login limiter was removed. Migration 013 adds a shared PostgreSQL rate-limit table and atomic RPC. The API uses an HMAC of the trusted Vercel `x-real-ip` value (or socket address outside Vercel), never reads `X-Forwarded-For`, returns HTTP 429 and `Retry-After`, and applies separate IP/account/phone buckets to login, orders, tracking, lookup, checkout-start, coupons, analytics, comments, Telegram, and the general public API.
 - Status: implemented; migration 013 must be applied before deployment. Confirm the Vercel runtime supplies the expected `x-real-ip` header in the deployed environment.
 
 ### OZ-SEC-006 — Admin identity checks relied on email-pattern matching
@@ -214,7 +215,7 @@ The live database is missing the objects added by the repository's existing migr
 | 017_close_direct_public_table_access.sql | Remove direct public coupon reads and analytics/abandoned-checkout writes |
 | 018_server_only_product_image_uploads.sql | Remove direct client upload policy for `site-images` |
 | 019_foreign_key_supporting_indexes.sql | Add indexes for five foreign keys flagged by Supabase performance advisor |
-| 020_post_deployment_access_lockdown.sql | After deployment, revoke legacy checkout RPC and public comment/review inserts |
+| 020_post_deployment_access_lockdown.sql | After deployment, revoke legacy checkout and direct receipt RPCs plus public comment/review inserts |
 
 ### Required rollout order
 
