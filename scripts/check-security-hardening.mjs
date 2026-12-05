@@ -52,6 +52,7 @@ const required = [
   ]],
   ['supabase/migrations/020_post_deployment_access_lockdown.sql', [
     ['legacy checkout RPC revoked after deployment', 'REVOKE ALL ON FUNCTION public.create_guest_order'],
+    ['direct receipt RPC revoked after deployment', 'REVOKE ALL ON FUNCTION public.get_guest_order_receipt'],
     ['anonymous comment insert revoked', 'REVOKE INSERT ON TABLE public.product_comments FROM anon'],
     ['anonymous review insert revoked', 'REVOKE INSERT ON TABLE public.product_reviews FROM anon'],
     ['customer comment policy removed', 'DROP POLICY IF EXISTS "Customers can submit product comments"'],
