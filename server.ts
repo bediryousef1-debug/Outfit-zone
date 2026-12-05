@@ -2824,6 +2824,9 @@ app.get(
 app.post(
   '/api/orders',
   async (req: Request, res: Response) => {
+    if (!(await enforceSharedRateLimit(req, res, 'guest-orders-ip', 6, 600))) return;
+    const submittedPhone = typeof req.body?.customer?.phone === 'string' ? normalizePhone(req.body.customer.phone) : '';
+    if (submittedPhone && !(await enforceSharedRateLimit(req, res, 'guest-orders-phone', 3, 600, submittedPhone))) return;
     try {
       const body = req.body;
       const customer = body?.customer;
@@ -3010,6 +3013,7 @@ app.post(
 app.get(
   '/api/orders/lookup/:orderNumber',
   async (req: Request, res: Response) => {
+    if (!(await enforceSharedRateLimit(req, res, 'order-receipt-lookup', 20, 600))) return;
     const { orderNumber } = req.params;
     const token = (req.query.t as string)?.trim() || null;
 
@@ -4504,6 +4508,7 @@ app.delete(
 // ==============================================================================
 
 app.post('/api/analytics/event', async (req: Request, res: Response) => {
+  if (!(await enforceSharedRateLimit(req, res, 'analytics-events', 60, 60))) return;
   try {
     const { event_type, product_id, product_name, metadata } = req.body;
     if (!event_type) return res.status(400).json({ error: 'event_type is required' });
@@ -4621,6 +4626,7 @@ app.get('/api/admin/analytics', requireAdmin, async (_req: Request, res: Respons
 // ==============================================================================
 
 app.post('/api/checkout/start', async (req: Request, res: Response) => {
+  if (!(await enforceSharedRateLimit(req, res, 'checkout-start', 15, 60))) return;
   try {
     const { session_id, items_count, subtotal, customer_name, phone } = req.body;
     const record = {
@@ -4704,6 +4710,7 @@ app.get('/api/admin/abandoned-checkouts', requireAdmin, async (_req: Request, re
 // ==============================================================================
 
 app.post('/api/coupons/validate', async (req: Request, res: Response) => {
+  if (!(await enforceSharedRateLimit(req, res, 'coupon-validation', 20, 60))) return;
   try {
     const { code, subtotal, phone } = req.body;
     if (!code || typeof code !== 'string') {
@@ -4895,6 +4902,7 @@ app.delete('/api/admin/coupons/:id', requireAdmin, async (req: Request, res: Res
 // Customer Order Tracking
 // ==============================================================================
 app.post('/api/orders/track', async (req: Request, res: Response) => {
+  if (!(await enforceSharedRateLimit(req, res, 'order-tracking', 10, 600))) return;
   try {
     const { order_number, phone } = req.body;
     if (!order_number || !phone) {
@@ -5067,6 +5075,8 @@ app.post(
     if (incoming.length !== expected.length || !crypto.timingSafeEqual(incoming, expected)) {
       return res.status(401).json({ error: 'Unauthorized webhook request.' });
     }
+
+    if (!(await enforceSharedRateLimit(req, res, 'telegram-webhook', 120, 60))) return;
 
     try {
       const update = req.body;
