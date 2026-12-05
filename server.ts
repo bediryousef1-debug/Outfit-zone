@@ -4533,6 +4533,55 @@ app.delete(
 // Product Analytics & Funnel Tracking
 // ==============================================================================
 
+app.post('/api/product-comments', async (req: Request, res: Response) => {
+  if (!(await enforceSharedRateLimit(req, res, 'public-product-comments', 5, 600))) return;
+  try {
+    const body = req.body || {};
+    const productId = typeof body.product_id === 'string' ? body.product_id.trim() : '';
+    const customerName = typeof body.customer_name === 'string' ? body.customer_name.trim() : '';
+    const comment = typeof body.comment === 'string' ? body.comment.trim() : '';
+
+    if (
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(productId) ||
+      customerName.length < 2 || customerName.length > 80 ||
+      comment.length < 2 || comment.length > 1000
+    ) {
+      return res.status(400).json({ success: false, error: 'يرجى مراجعة الاسم والتعليق.' });
+    }
+
+    if (!supabaseClient || !supabaseServiceKey) {
+      return res.status(503).json({ success: false, error: 'خدمة التعليقات غير متاحة حاليًا.' });
+    }
+
+    const { data: product, error: productError } = await supabaseClient
+      .from('products')
+      .select('id')
+      .eq('id', productId)
+      .eq('is_active', true)
+      .maybeSingle();
+
+    if (productError || !product) {
+      return res.status(404).json({ success: false, error: 'المنتج غير متاح.' });
+    }
+
+    const { error } = await supabaseClient.from('product_comments').insert({
+      product_id: productId,
+      customer_name: customerName,
+      comment,
+      status: 'pending',
+    });
+
+    if (error) {
+      console.warn('[Product Comments] Insert failed:', error.code || 'database error');
+      return res.status(503).json({ success: false, error: 'تعذر إرسال التعليق حاليًا.' });
+    }
+
+    return res.status(201).json({ success: true });
+  } catch {
+    return res.status(400).json({ success: false, error: 'تعذر معالجة التعليق.' });
+  }
+});
+
 app.post('/api/analytics/event', async (req: Request, res: Response) => {
   if (!(await enforceSharedRateLimit(req, res, 'analytics-events', 60, 60))) return;
   try {
