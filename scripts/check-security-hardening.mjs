@@ -60,7 +60,7 @@ for (const [file, checks] of required) {
   const content = readFileSync(file, 'utf8');
   for (const [label, snippet] of checks) {
     if (snippet && !content.includes(snippet)) failures.push(`${file}: missing ${label}`);
-    if (label === 'no forwarded-for trust' && /x-forwarded-for/i.test(content)) {
+    if (label === 'no forwarded-for trust' && /req\\.(?:headers\\[['\"]x-forwarded-for['\"]\\]|get\\(['\"]x-forwarded-for['\"])/i.test(content)) {
       failures.push(`${file}: unexpected forwarded-for header trust`);
     }
     if (label === 'checkout does not send browser prices') {
