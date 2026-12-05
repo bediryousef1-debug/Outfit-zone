@@ -165,7 +165,7 @@ The connected production project was inspected with read-only catalog queries an
 - Fix required: enable leaked-password protection in Supabase Authentication settings. This is a dashboard configuration change and was not changed by SQL or this PR.
 - Status: pending operator action.
 
-## 3. Changes made
+## 4. Changes made
 
 - `.env.example`
 - `.github/workflows/quality-check.yml`
