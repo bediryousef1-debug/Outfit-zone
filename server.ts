@@ -2349,6 +2349,7 @@ app.use('/api', async (req: Request, res: Response, next: express.NextFunction) 
 app.post(
   '/api/admin/login',
   async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store, private');
     const { email, password } = req.body || {};
 
     if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password || password.length > 256) {
