@@ -18,6 +18,12 @@ jobs:
         run: bun install
       - name: Apply compatible dependency security updates
         run: bun audit fix
+      - name: Upload security-updated Bun lockfile
+        uses: actions/upload-artifact@v4
+        with:
+          name: bun-lock-security-updated
+          path: bun.lock
+          if-no-files-found: error
       - name: Verify dependency security audit
         run: bun audit
       - name: Show generated lockfile updates
