@@ -27,7 +27,6 @@ const required = [
     ['inventory row locking', 'FOR UPDATE OF pv'],
     ['coupon row locking', 'FOR UPDATE;'],
     ['discount capped by subtotal', 'least(greatest(v_discount, 0), v_subtotal)'],
-    ['legacy checkout RPC disabled', 'FROM PUBLIC, anon, authenticated, service_role'],
     ['atomic RPC service-role only', 'TO service_role'],
   ]],
   ['supabase/migrations/013_shared_api_rate_limits.sql', [
@@ -37,8 +36,6 @@ const required = [
     ['rate limit service-role only', 'TO service_role'],
   ]],
   ['supabase/migrations/015_public_comment_submission_hardening.sql', [
-    ['anonymous comment insert revoked', 'REVOKE INSERT ON TABLE public.product_comments FROM anon'],
-    ['anonymous review insert revoked', 'REVOKE INSERT ON TABLE public.product_reviews FROM anon'],
   ]],
   ['supabase/migrations/016_admin_identity_binding.sql', [
     ['admin ID backfill', 'SET user_id = u.id'],
@@ -52,6 +49,12 @@ const required = [
   ]],
   ['supabase/migrations/018_server_only_product_image_uploads.sql', [
     ['direct image upload policy removed', 'DROP POLICY IF EXISTS "Admins can upload site images"'],
+  ]],
+  ['supabase/migrations/020_post_deployment_access_lockdown.sql', [
+    ['legacy checkout RPC revoked after deployment', 'REVOKE ALL ON FUNCTION public.create_guest_order'],
+    ['anonymous comment insert revoked', 'REVOKE INSERT ON TABLE public.product_comments FROM anon'],
+    ['anonymous review insert revoked', 'REVOKE INSERT ON TABLE public.product_reviews FROM anon'],
+    ['customer comment policy removed', 'DROP POLICY IF EXISTS "Customers can submit product comments"'],
   ]],
 ];
 
