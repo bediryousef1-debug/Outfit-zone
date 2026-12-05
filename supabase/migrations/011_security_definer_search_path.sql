@@ -16,6 +16,16 @@ ALTER FUNCTION public.create_guest_order(
 ALTER FUNCTION public.get_guest_order_receipt(TEXT, TEXT)
   SET search_path = pg_catalog, public, pg_temp;
 
+-- Also harden the other SECURITY DEFINER functions present in the migration history.
+ALTER FUNCTION public.admin_save_product(JSONB, JSONB, JSONB)
+  SET search_path = pg_catalog, public, pg_temp;
+
+ALTER FUNCTION public.admin_set_order_status(UUID, TEXT)
+  SET search_path = pg_catalog, public, pg_temp;
+
+ALTER FUNCTION public.generate_order_number()
+  SET search_path = pg_catalog, public, pg_temp;
+
 REVOKE ALL ON FUNCTION public.is_admin() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.is_admin() TO anon, authenticated, service_role;
 
