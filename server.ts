@@ -5420,6 +5420,9 @@ app.post(
 
     try {
       const secretToken = getTelegramWebhookSecret();
+      if (!secretToken) {
+        return res.status(503).json({ error: 'Webhook secret is not configured.' });
+      }
       const response = await fetch(`https://api.telegram.org/bot${botToken}/setWebhook`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
