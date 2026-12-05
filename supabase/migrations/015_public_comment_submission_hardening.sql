@@ -5,6 +5,12 @@ BEGIN;
 REVOKE INSERT ON TABLE public.product_comments FROM anon;
 REVOKE INSERT ON TABLE public.product_reviews FROM anon;
 
+-- Authenticated non-admin accounts must not bypass the public server-side rate limiter.
+-- Admin insert policies remain in place and continue to authorize verified administrators.
+DROP POLICY IF EXISTS "Customers can submit product_comments" ON public.product_comments;
+DROP POLICY IF EXISTS "Customers can submit product reviews" ON public.product_reviews;
+DROP POLICY IF EXISTS "Customers can submit product comments" ON public.product_comments;
+
 DO $constraints$
 BEGIN
   IF NOT EXISTS (
