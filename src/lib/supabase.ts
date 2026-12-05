@@ -34,8 +34,32 @@ const MAX_IMAGE_BYTES = 900 * 1024;
  * This avoids paid server-side image transformations and keeps originals untouched.
  */
 export async function optimizeImageForUpload(file: File): Promise<File> {
-  if (!file.type.startsWith('image/')) {
-    throw new Error('يرجى اختيار ملف صورة صالح.');
+  const allowedMimeTypes = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif']);
+  if (!allowedMimeTypes.has(file.type) || file.size <= 0 || file.size > 10 * 1024 * 1024) {
+    throw new Error('اختر صورة JPEG أو PNG أو WebP أو AVIF بحجم لا يتجاوز 10 ميجابايت.');
+  }
+
+  // Verify the actual file signature; do not trust the browser-provided MIME type alone.
+  const header = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+  const isJpeg = header[0] === 0xff && header[1] === 0xd8 && header[2] === 0xff;
+  const isPng = header.length >= 8 &&
+    header[0] === 0x89 && header[1] === 0x50 && header[2] === 0x4e && header[3] === 0x47 &&
+    header[4] === 0x0d && header[5] === 0x0a && header[6] === 0x1a && header[7] === 0x0a;
+  const isWebp = header.length >= 12 &&
+    String.fromCharCode(...header.slice(0, 4)) === 'RIFF' &&
+    String.fromCharCode(...header.slice(8, 12)) === 'WEBP';
+  const isAvif = header.length >= 12 &&
+    String.fromCharCode(...header.slice(4, 8)) === 'ftyp' &&
+    ['avif', 'avis'].includes(String.fromCharCode(...header.slice(8, 12)));
+
+  const signatureMatches =
+    (file.type === 'image/jpeg' && isJpeg) ||
+    (file.type === 'image/png' && isPng) ||
+    (file.type === 'image/webp' && isWebp) ||
+    (file.type === 'image/avif' && isAvif);
+
+  if (!signatureMatches) {
+    throw new Error('محتوى الملف لا يطابق نوع الصورة المسموح به.');
   }
 
   const objectUrl = URL.createObjectURL(file);
@@ -112,62 +136,28 @@ export async function optimizeImageForUpload(file: File): Promise<File> {
 export async function uploadProductImage(file: File): Promise<string> {
   const optimizedFile = await optimizeImageForUpload(file);
 
-  if (isSupabaseConfigured && supabase) {
-    const fileName = `${Date.now()}_${Math.random().toString(36).substring(2, 9)}.webp`;
-    const filePath = `products/${fileName}`;
-
-    try {
-      const { error: uploadError } = await supabase.storage
-        .from('product-images')
-        .upload(filePath, optimizedFile, {
-          cacheControl: '31536000',
-          contentType: 'image/webp',
-          upsert: false,
-        });
-
-      if (!uploadError) {
-        const { data } = supabase.storage.from('product-images').getPublicUrl(filePath);
-        if (data?.publicUrl) {
-          return data.publicUrl;
-        }
-      } else {
-        console.warn('Supabase image upload failed:', uploadError.message);
-      }
-    } catch (error) {
-      console.warn('Supabase image upload failed:', error);
-    }
+  if (!isSupabaseConfigured || !supabase) {
+    throw new Error('خدمة تخزين الصور غير متاحة حاليًا.');
   }
 
-  // Fallback to the existing server upload route, still sending only the optimized WebP file.
-  try {
-    const token = localStorage.getItem('oz_admin_token') || '';
-    const formData = new FormData();
-    formData.append('file', optimizedFile, optimizedFile.name);
-
-    const res = await fetch('/api/admin/upload', {
-      method: 'POST',
-      headers: {
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: formData,
+  const filePath = `products/${crypto.randomUUID()}.webp`;
+  const { error: uploadError } = await supabase.storage
+    .from('product-images')
+    .upload(filePath, optimizedFile, {
+      cacheControl: '31536000',
+      contentType: 'image/webp',
+      upsert: false,
     });
 
-    if (res.ok) {
-      const json = await res.json();
-      if (json?.url) {
-        return json.url;
-      }
-      throw new Error('لم يتم استلام رابط صالح للصورة بعد الرفع.');
-    }
-
-    const response = await res.json().catch(() => ({}));
-    throw new Error(response?.error || 'فشل رفع الصورة إلى التخزين.');
-  } catch (error) {
-    if (error instanceof Error && error.message !== 'Failed to fetch') {
-      throw error;
-    }
+  if (uploadError) {
+    console.warn('Supabase image upload failed:', uploadError.message);
+    throw new Error('فشل رفع الصورة. تأكد من صلاحيات الأدمن وحاول مرة أخرى.');
   }
 
-  // Never silently store a large base64 data URL in product or CMS records.
-  throw new Error('تعذر رفع الصورة إلى التخزين. تأكد من اتصال الإنترنت وصلاحيات الأدمن ثم حاول مرة أخرى.');
+  const { data } = supabase.storage.from('product-images').getPublicUrl(filePath);
+  if (!data?.publicUrl) {
+    throw new Error('لم يتم استلام رابط صالح للصورة بعد الرفع.');
+  }
+
+  return data.publicUrl;
 }
