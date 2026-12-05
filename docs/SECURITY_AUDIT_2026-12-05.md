@@ -12,7 +12,34 @@ Date: 2026-12-05
 
 The work was performed in the existing repository and existing architecture. No production deployment was triggered. No production database migration was executed. No destructive SQL or production inventory/customer test was run.
 
-## 2. Prioritized findings
+## 2. Read-only audit of the live Supabase project
+
+The connected production project was inspected with read-only catalog queries and Supabase Security/Performance Advisors. No SQL write, migration, or data mutation was performed.
+
+### Live schema drift confirmed
+- The live database contains the core storefront/order tables, but does **not** contain `public.coupons`, `public.analytics_events`, or `public.abandoned_checkouts`.
+- Live `public.orders` is missing `order_source`, `coupon_code`, and `discount_amount`, which are introduced by the repository's existing migration 009.
+- The live migration tracking table lists only two custom migrations. This does not prove that every earlier schema file is absent, but it does mean the repository's numbered migration history is not fully represented.
+- The server code previously fell back to process-local data when some of these tables were missing. This branch now fails closed for coupon administration, analytics persistence, and abandoned-checkout persistence instead of pretending memory-only writes are durable.
+- **Migration 009 is a prerequisite** for the atomic checkout migration and the existing coupon/analytics/abandoned-checkout functionality. Do not apply migration 012 before 009.
+
+### Live RLS and Storage observations
+- RLS is enabled on the inspected public application tables.
+- `public.customers` has RLS enabled and no policies; direct anon/authenticated access is therefore denied. Server-side service-role access remains the intended path.
+- The actual public image bucket is `site-images`, not `product-images`. It was public-read, had no upload size limit and no MIME allowlist, and contained existing WebP and JPEG objects. The new migration targets the real bucket and limits future uploads to WebP; existing objects remain readable.
+- Public insert policies existed for product comments and reviews. These allow direct Supabase writes that bypass Vercel rate limiting; their removal is deferred until after the server submission endpoint is deployed.
+- Existing policies intentionally allow public reads of active storefront content and admin management. The Supabase performance advisor also reports multiple permissive read policies; these are not automatically access-control vulnerabilities.
+
+### Live Supabase Security Advisor
+- Anonymous EXECUTE grants were present on `admin_save_product`, `admin_set_order_status`, `create_guest_order`, `generate_order_number`, `get_guest_order_receipt`, and `rls_auto_enable`.
+- `admin_save_product` and `admin_set_order_status` contain internal `is_admin()` checks, but anonymous execution is unnecessary and is revoked by migration 011.
+- `get_guest_order_receipt` is intentionally callable by guests because it requires an unpredictable receipt token before returning full receipt data; without a valid token it returns only limited order confirmation data.
+- `rls_auto_enable` is an event-trigger function and should not be callable as a public RPC; migration 011 revokes public execution.
+- `set_shipping_rate_updated_at()` had no fixed search path; migration 011 sets one.
+- Supabase Auth leaked-password protection is **disabled**. This is a dashboard Auth setting, not a SQL migration; enable it in Supabase Authentication settings after checking the impact on password changes.
+- Performance advisor reported five unindexed foreign keys; migration 019 adds supporting indexes. It also reported unused indexes; they are intentionally not removed without workload evidence.
+
+## 3. Prioritized findings
 
 ### OZ-SEC-001 — Customer personal data and receipt tokens committed to a public repository
 - Severity: **Critical**
@@ -68,9 +95,9 @@ The work was performed in the existing repository and existing architecture. No 
 
 ### OZ-SEC-008 — Product image uploads trusted browser MIME metadata
 - Severity: **Medium**
-- Affected: `src/lib/supabase.ts`, `server.ts`, Storage policies
+- Affected: `src/lib/supabase.ts`, `src/services/api.ts`, `server.ts`, Storage policies
 - Root cause: the previous browser upload path relied on the declared MIME type and had an obsolete fallback endpoint.
-- Fix in this branch: images are signature-checked in the browser, SVG/GIF and unsupported formats are rejected, input size and decoded dimensions are bounded, and the image is re-encoded as WebP. Uploads now pass through an authenticated server endpoint that verifies RIFF/WEBP bytes and Sharp metadata before using the server-only Storage client. Storage is restricted to WebP and 1 MB; migration 018 removes direct client upload permission while retaining public reads and existing admin cleanup policy.
+- Fix in this branch: images are signature-checked in the browser, SVG/GIF and unsupported formats are rejected, input size and decoded dimensions are bounded, and the image is re-encoded as WebP. Product and editorial uploads now pass through an authenticated server endpoint that verifies RIFF/WEBP bytes and Sharp metadata before using the server-only client. The endpoint writes to the actual `site-images` bucket using fixed `products/` or `editorial/` prefixes. Storage is restricted to WebP and 1 MB; migration 018 removes direct client upload permission while retaining public reads and existing admin cleanup policy.
 - Status: implemented; migrations 014 and 018 pending. Storage behavior has not been tested against staging.
 
 ### OZ-SEC-009 — Telegram webhook fallback secret and unrestricted destination
@@ -122,6 +149,22 @@ The work was performed in the existing repository and existing architecture. No 
 - Root cause: the previous create path supplied a non-UUID custom ID and wrote fields that did not match the database schema; database failures could fall back to ephemeral memory.
 - Fix: the server now lets PostgreSQL generate coupon IDs, validates coupon values and limits, uses schema field names, and returns safe errors rather than reporting success for an in-memory-only change.
 
+
+### OZ-SEC-017 — Live database schema is behind the application migration contract
+- Severity: **High**
+- Affected: `supabase/migrations/009_order_enhancements_coupons_analytics.sql`, `server.ts`, orders/coupons/analytics persistence
+- Root cause: live catalog inspection found no `coupons`, `analytics_events`, or `abandoned_checkouts` tables and no `orders.order_source`, `orders.coupon_code`, or `orders.discount_amount` columns.
+- Impact: code that expects these tables/columns can fail or fall back to ephemeral process memory, so coupon definitions, analytics, abandoned checkouts, and coupon metadata are not reliably durable.
+- Fix: existing migration 009 is now explicitly included as a prerequisite in the deployment sequence. This branch's server endpoints fail closed rather than reporting success for memory-only persistence.
+- Status: **Not fixed in production.** Migration 009 must be reviewed and applied to staging, then production with approval. Do not blindly replay migrations 001–008; the live schema already contains their core tables and functions.
+
+### OZ-SEC-018 — Supabase leaked-password protection disabled
+- Severity: **Medium**
+- Affected: Supabase Auth project configuration
+- Root cause: live Supabase Security Advisor reports leaked-password protection disabled.
+- Fix required: enable leaked-password protection in Supabase Authentication settings. This is a dashboard configuration change and was not changed by SQL or this PR.
+- Status: pending operator action.
+
 ## 3. Changes made
 
 - `.env.example`
@@ -144,24 +187,37 @@ The work was performed in the existing repository and existing architecture. No 
 
 No new npm dependencies were introduced. Existing Sharp and Vite packages were upgraded to patched compatible versions. The website layout, colors, typography, animations, and storefront design were not intentionally changed.
 
-## 4. Database migrations prepared — NOT applied
+## 5. Database migrations — NOT applied
 
-Apply in numeric order to a staging database first. These migrations have **not** been applied to production or staging.
+The live database is missing the objects added by the repository's existing migration 009. Migrations have **not** been applied to staging or production.
 
 | Migration | Purpose |
 |---|---|
-| 011_security_definer_search_path.sql | Restrict SECURITY DEFINER search paths and explicit RPC grants |
-| 012_atomic_checkout_coupon_idempotency.sql | Atomic checkout/coupon transaction, idempotency fields/index, coupon caps, disable legacy public checkout RPC |
+| 009_order_enhancements_coupons_analytics.sql (existing) | Create coupons, analytics_events, abandoned_checkouts and add order coupon/source columns; required by current app contract |
+| 010_harden_function_permissions.sql (existing) | Existing function permission hardening; verify against live grants before applying |
+| 011_security_definer_search_path.sql | Fix mutable search paths, revoke unnecessary anon grants, retain legacy checkout temporarily during rollout |
+| 012_atomic_checkout_coupon_idempotency.sql | Atomic checkout/coupon transaction, idempotency fields/index, coupon caps; legacy RPC revocation deferred |
 | 013_shared_api_rate_limits.sql | Shared PostgreSQL rate-limit storage and atomic RPC |
-| 014_product_image_storage_constraints.sql | 1 MB WebP Storage bucket limits |
-| 015_public_comment_submission_hardening.sql | Remove direct public comment/review inserts and bound text lengths |
+| 014_product_image_storage_constraints.sql | Restrict the real `site-images` bucket to 1 MB WebP uploads |
+| 015_public_comment_submission_hardening.sql | Add bounded comment/review length constraints; direct write revocation deferred |
 | 016_admin_identity_binding.sql | Backfill admin Auth user IDs and bind is_admin() to auth.uid() |
 | 017_close_direct_public_table_access.sql | Remove direct public coupon reads and analytics/abandoned-checkout writes |
-| 018_server_only_product_image_uploads.sql | Remove direct client upload policy; uploads use authenticated server validator |
+| 018_server_only_product_image_uploads.sql | Remove direct client upload policy for `site-images` |
+| 019_foreign_key_supporting_indexes.sql | Add indexes for five foreign keys flagged by Supabase performance advisor |
+| 020_post_deployment_access_lockdown.sql | After deployment, revoke legacy checkout RPC and public comment/review inserts |
 
-Important deployment dependency: the global API limiter fails closed if the rate-limit RPC or server service-role configuration is missing. Apply and verify migration 013 before deploying this code. Apply all migrations in order on staging and test every affected storefront/admin flow before production.
+### Required rollout order
 
-## 5. Test and verification results
+1. On staging, inspect the live schema and apply 009, 010, 011, 012, 013, 014, 015, 016, and 019 in order. Do not blindly replay 001–008.
+2. Verify the new atomic checkout RPC, rate-limit RPC, storage bucket settings, admin identity checks, and all affected storefront/admin functions on staging.
+3. Apply the pre-deployment set to production only with explicit approval. Migration 013 must exist before the new server code is deployed because the API limiter fails closed without it.
+4. Deploy the matching application commit. Migrations 011/012 deliberately keep the legacy checkout RPC available during this transition.
+5. After the new code is live and smoke-tested, apply 017, 018, and 020. These remove direct table/upload paths and revoke the legacy checkout RPC; applying them before the code deployment would temporarily break existing client flows.
+6. Enable Supabase Auth leaked-password protection in the dashboard.
+
+No migration has been executed against production.
+
+## 6. Test and verification results
 
 ### Passed in GitHub Actions on the tested PR head
 - Bun dependency audit: **passed**, no vulnerabilities found (250 packages).
@@ -187,7 +243,7 @@ The final PR head `cc8334a1e616b53f057de54aa9bed6aacd3a64a2` completed all three
 
 No claim is made that these unrun tests passed.
 
-## 6. Remaining risks and required operator actions
+## 7. Remaining risks and required operator actions
 
 1. **Public Git exposure remains urgent.** The order snapshot deletion is only in this PR; `main` still contains the file until merge, and Git history/forks remain. Invalidate the exposed tokens. History rewriting requires explicit approval.
 2. Do not deploy server code until migrations 011–018 are reviewed and applied to staging, then production in a controlled maintenance window.
@@ -199,7 +255,7 @@ No claim is made that these unrun tests passed.
 8. The Vercel-provided `x-real-ip` behavior must be verified on the deployed project. If a proxy sits in front of Vercel, verify the actual trusted IP chain.
 9. Confirm no external integrations outside this repository call the legacy `create_guest_order` RPC, directly read coupons, write analytics/abandoned checkouts, submit comments directly, or upload directly to the product-images bucket before applying permission-revocation migrations.
 
-## 7. Deployment sequence
+## 8. Deployment sequence
 
 1. Review PR #54; keep it unmerged until staging verification is complete.
 2. Create a Supabase staging project/database copy and apply migrations 011–018 in order.
@@ -212,7 +268,7 @@ No claim is made that these unrun tests passed.
 9. Only after staging passes, apply the same migrations to production with explicit approval, then deploy the matching application commit.
 10. Re-register Telegram webhook and monitor API errors, checkout results, rate-limit failures, and CSP reports.
 
-## 8. Final assessment
+## 9. Final assessment
 
 The branch materially improves checkout integrity, coupon concurrency, serverless rate limiting, admin identity verification, public data access, upload validation, token persistence, dependency security, and baseline HTTP protections.
 
