@@ -3511,43 +3511,18 @@ export const api = {
   ): Promise<{
     success: boolean;
   }> {
-    if (
-      isSupabaseConfigured &&
-      supabase
-    ) {
-      const {
-        error,
-      } =
-        await supabase
-          .from(
-            'product_comments'
-          )
-          .insert({
-            product_id:
-              data.product_id,
-            customer_name:
-              data.customer_name.trim(),
-            comment:
-              data.comment.trim(),
-            status:
-              'pending',
-          });
+    const response = await fetch(`${API_BASE}/product-comments`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    const result = await response.json().catch(() => ({}));
 
-      if (error) {
-        throw new Error(
-          error.message ||
-            'تعذر إرسال التعليق'
-        );
-      }
-
-      return {
-        success: true,
-      };
+    if (!response.ok || !result.success) {
+      throw new Error(result.error || 'تعذر إرسال التعليق');
     }
 
-    throw new Error(
-      'قاعدة بيانات Supabase غير متصلة.'
-    );
+    return { success: true };
   },
 
   // 22.1 Admin: Get All Product Comments
