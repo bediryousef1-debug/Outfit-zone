@@ -1116,28 +1116,12 @@ app.get(
           });
         }
 
-        const {
-          data: adminRecord,
-          error: adminError,
-        } =
-          await supabaseClient
-            .from('admin_users')
-            .select('id, email')
-            .ilike(
-              'email',
-              user.email
-            )
-            .maybeSingle();
+        const { record: adminRecord, failed: adminLookupFailed } =
+          await findAdminRecordForAuthUser(user.id, user.email);
 
-        if (adminError) {
-          console.error(
-            '[Shipping Rates Admin Auth] Supabase error:',
-            adminError
-          );
-
-          return res.status(500).json({
-            error:
-              'تعذر التحقق من صلاحيات الأدمن.',
+        if (adminLookupFailed) {
+          return res.status(503).json({
+            error: 'تعذر التحقق من صلاحيات الأدمن.',
           });
         }
 
@@ -2500,28 +2484,12 @@ app.get(
           });
         }
 
-        const {
-          data: adminRecord,
-          error: adminError,
-        } =
-          await supabaseClient
-            .from('admin_users')
-            .select('id, email')
-            .ilike(
-              'email',
-              user.email
-            )
-            .maybeSingle();
+        const { record: adminRecord, failed: adminLookupFailed } =
+          await findAdminRecordForAuthUser(user.id, user.email);
 
-        if (adminError) {
-          console.error(
-            '[Products Admin Auth] Supabase error:',
-            adminError
-          );
-
-          return res.status(500).json({
-            error:
-              'تعذر التحقق من صلاحيات الأدمن.',
+        if (adminLookupFailed) {
+          return res.status(503).json({
+            error: 'تعذر التحقق من صلاحيات الأدمن.',
           });
         }
 
@@ -3035,15 +3003,12 @@ app.get(
       try {
         const bearerToken = authHeader.slice(7).trim();
         const { data: userData } = await supabaseClient.auth.getUser(bearerToken);
-        if (userData?.user?.email) {
-          const { data: adminRecord } = await supabaseClient
-            .from('admin_users')
-            .select('id')
-            .ilike('email', userData.user.email)
-            .maybeSingle();
-          if (adminRecord) {
-            isCallerAdmin = true;
-          }
+        if (userData?.user?.id) {
+          const { record: adminRecord, failed } = await findAdminRecordForAuthUser(
+            userData.user.id,
+            userData.user.email
+          );
+          isCallerAdmin = !failed && Boolean(adminRecord);
         }
       } catch {
         // Not admin
