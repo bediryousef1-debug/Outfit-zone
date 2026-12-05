@@ -13,7 +13,4 @@ REVOKE INSERT ON TABLE public.product_reviews FROM anon;
 DROP POLICY IF EXISTS "Customers can submit product comments" ON public.product_comments;
 DROP POLICY IF EXISTS "Customers can submit product reviews" ON public.product_reviews;
 
--- Product and editorial uploads must use the authenticated server-side WebP validator.
-DROP POLICY IF EXISTS "Admins can upload site images" ON storage.objects;
-
 COMMIT;
