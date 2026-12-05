@@ -2413,6 +2413,7 @@ app.post(
         authorized: true,
         email: adminRecord.email,
         token: authData.session.access_token,
+        refresh_token: authData.session.refresh_token,
       });
     } catch (err: any) {
       console.error('[Admin Login] Unexpected error:', err);
