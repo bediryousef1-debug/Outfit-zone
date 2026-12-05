@@ -29,7 +29,7 @@ ALTER FUNCTION public.set_shipping_rate_updated_at()
   SET search_path = pg_catalog, public, pg_temp;
 
 REVOKE ALL ON FUNCTION public.is_admin() FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.is_admin() TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.is_admin() TO authenticated;
 
 -- Legacy checkout is replaced by the service-role-only atomic RPC in migration 012.
 REVOKE ALL ON FUNCTION public.create_guest_order(
@@ -44,11 +44,11 @@ GRANT EXECUTE ON FUNCTION public.get_guest_order_receipt(TEXT, TEXT)
 -- These functions contain their own is_admin() authorization checks.
 REVOKE ALL ON FUNCTION public.admin_save_product(JSONB, JSONB, JSONB) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.admin_save_product(JSONB, JSONB, JSONB)
-  TO authenticated, service_role;
+  TO authenticated;
 
 REVOKE ALL ON FUNCTION public.admin_set_order_status(UUID, TEXT) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.admin_set_order_status(UUID, TEXT)
-  TO authenticated, service_role;
+  TO authenticated;
 
 -- Order-number generation is an internal helper called by the atomic checkout function.
 REVOKE ALL ON FUNCTION public.generate_order_number() FROM PUBLIC, anon, authenticated, service_role;
