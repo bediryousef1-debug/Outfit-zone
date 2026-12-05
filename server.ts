@@ -4685,23 +4685,65 @@ app.post('/api/checkout/start', async (req: Request, res: Response) => {
   try {
     const body = req.body || {};
     const sessionId = body.session_id == null ? null : String(body.session_id);
-    const itemsCount = Number(body.items_count);
-    const subtotalValue = Number(body.subtotal);
+    const items = body.items;
 
     if (
       (sessionId !== null && !/^[A-Za-z0-9._:-]{1,128}$/.test(sessionId)) ||
-      !Number.isInteger(itemsCount) || itemsCount < 1 || itemsCount > 3000 ||
-      !Number.isFinite(subtotalValue) || subtotalValue < 0 || subtotalValue > 10000000
+      !Array.isArray(items) || items.length < 1 || items.length > 30 ||
+      items.some((item: any) =>
+        !item || typeof item !== 'object' ||
+        typeof item.variant_id !== 'string' ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(item.variant_id) ||
+        !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 99
+      ) ||
+      new Set(items.map((item: any) => item.variant_id.toLowerCase())).size !== items.length
     ) {
       return res.status(400).json({ success: false, error: 'بيانات بدء إتمام الطلب غير صالحة.' });
+    }
+
+    if (!supabaseClient || !supabaseServiceKey) {
+      return res.status(503).json({ success: false });
+    }
+
+    const variantIds = items.map((item: any) => item.variant_id);
+    const { data: variants, error: variantsError } = await supabaseClient
+      .from('product_variants')
+      .select('id, product_id')
+      .in('id', variantIds);
+
+    if (variantsError || !variants || variants.length !== variantIds.length) {
+      return res.status(400).json({ success: false, error: 'بعض المنتجات لم تعد متاحة.' });
+    }
+
+    const productIds = [...new Set(variants.map((variant: any) => variant.product_id))];
+    const { data: products, error: productsError } = await supabaseClient
+      .from('products')
+      .select('id, price, is_active')
+      .in('id', productIds);
+
+    if (productsError || !products || products.length !== productIds.length) {
+      return res.status(503).json({ success: false });
+    }
+
+    const productsById = new Map(products.map((product: any) => [product.id, product]));
+    let subtotal = 0;
+    let itemsCount = 0;
+    for (const item of items) {
+      const variant = variants.find((candidate: any) => candidate.id === item.variant_id);
+      const product: any = variant ? productsById.get(variant.product_id) : null;
+      const price = Number(product?.price);
+      if (!product || product.is_active !== true || !Number.isFinite(price) || price < 0) {
+        return res.status(400).json({ success: false, error: 'بعض المنتجات لم تعد متاحة.' });
+      }
+      subtotal += price * item.quantity;
+      itemsCount += item.quantity;
     }
 
     const record = {
       id: crypto.randomUUID(),
       session_id: sessionId,
       items_count: itemsCount,
-      subtotal: subtotalValue,
-      // Do not collect customer PII before an order is submitted.
+      subtotal: Number(subtotal.toFixed(2)),
       customer_name: null,
       phone: null,
       status: 'abandoned',
@@ -4709,36 +4751,27 @@ app.post('/api/checkout/start', async (req: Request, res: Response) => {
       updated_at: new Date().toISOString(),
     };
 
-    if (supabaseClient) {
-      const { data, error } = await supabaseClient
-        .from('abandoned_checkouts')
-        .insert([{
-          session_id: record.session_id,
-          items_count: record.items_count,
-          subtotal: record.subtotal,
-          customer_name: null,
-          phone: null,
-          status: record.status,
-          created_at: record.created_at,
-          updated_at: record.updated_at,
-        }])
-        .select('id')
-        .single();
+    const { data, error } = await supabaseClient
+      .from('abandoned_checkouts')
+      .insert([{
+        session_id: record.session_id,
+        items_count: record.items_count,
+        subtotal: record.subtotal,
+        customer_name: null,
+        phone: null,
+        status: record.status,
+        created_at: record.created_at,
+        updated_at: record.updated_at,
+      }])
+      .select('id')
+      .single();
 
-      if (error || !data) {
-        console.warn('[Checkout] Abandoned checkout insert failed:', error?.code || 'database error');
-        return res.status(503).json({ success: false });
-      }
-      record.id = data.id;
-    } else if (!process.env.VERCEL) {
-      db.abandoned_checkouts.unshift(record);
-      if (db.abandoned_checkouts.length > 500) {
-        db.abandoned_checkouts = db.abandoned_checkouts.slice(0, 500);
-      }
-      saveToFile('abandoned_checkouts.json', db.abandoned_checkouts);
+    if (error || !data) {
+      console.warn('[Checkout] Abandoned checkout insert failed:', error?.code || 'database error');
+      return res.status(503).json({ success: false });
     }
 
-    return res.json({ success: true, id: record.id });
+    return res.json({ success: true, id: data.id });
   } catch {
     return res.status(400).json({ success: false });
   }
