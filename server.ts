@@ -4744,7 +4744,16 @@ app.post('/api/coupons/validate', async (req: Request, res: Response) => {
     }
 
     const cleanCode = code.trim().toUpperCase();
-    const cleanSubtotal = Number(subtotal) || 0;
+    const cleanSubtotal = Number(subtotal);
+    if (
+      cleanCode.length > 64 ||
+      !/^[A-Z0-9_-]+$/.test(cleanCode) ||
+      !Number.isFinite(cleanSubtotal) ||
+      cleanSubtotal < 0 ||
+      cleanSubtotal > 10000000
+    ) {
+      return res.json({ valid: false, error: 'بيانات التحقق من الكوبون غير صالحة' });
+    }
 
     let coupon = db.coupons.find((c: any) => c.code && c.code.toUpperCase() === cleanCode);
     if (supabaseClient) {
@@ -4800,12 +4809,23 @@ app.post('/api/coupons/validate', async (req: Request, res: Response) => {
       }
     }
 
-    let discount_amount = 0;
-    if (coupon.discount_type === 'percentage') {
-      discount_amount = Math.round((cleanSubtotal * Number(coupon.discount_value)) / 100);
-    } else {
-      discount_amount = Math.min(Number(coupon.discount_value), cleanSubtotal);
+    const discountValue = Number(coupon.discount_value);
+    if (
+      !Number.isFinite(discountValue) ||
+      discountValue <= 0 ||
+      !['percentage', 'fixed'].includes(coupon.discount_type) ||
+      (coupon.discount_type === 'percentage' && discountValue > 100)
+    ) {
+      return res.json({ valid: false, error: 'إعدادات هذا الكوبون غير صالحة' });
     }
+
+    let discount_amount = coupon.discount_type === 'percentage'
+      ? Math.round((cleanSubtotal * discountValue) / 100)
+      : Math.min(discountValue, cleanSubtotal);
+    if (coupon.max_discount_amount != null) {
+      discount_amount = Math.min(discount_amount, Number(coupon.max_discount_amount));
+    }
+    discount_amount = Math.min(Math.max(0, discount_amount), cleanSubtotal);
 
     res.json({
       valid: true,
