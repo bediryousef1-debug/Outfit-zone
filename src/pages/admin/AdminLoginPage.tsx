@@ -80,7 +80,7 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({
             <p className="text-xs text-neutral-400">
               {mode === 'login'
                 ? 'لوحة التحكم المركزية لإدارة الموديلات والمخزون ومحتوى المتجر'
-                : 'إنشاء حساب أدمن جديد باستخدام كود دعوة خاص'}
+                : 'ترقية حسابك الحالي أو إنشاء حساب جديد باستخدام كود الدعوة'}
             </p>
           </div>
         </div>
@@ -115,14 +115,13 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({
 
           <div>
             <label className="block text-xs font-semibold text-neutral-300 mb-1.5">
-              كلمة المرور {mode === 'signup' && '(10 أحرف على الأقل)'}
+              كلمة المرور {mode === 'signup' && '(كلمة مرور حسابك الحالي)'}
             </label>
             <div className="relative">
               <input
                 type="password"
                 required
-                minLength={mode === 'signup' ? 10 : undefined}
-                autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••••"
@@ -154,7 +153,7 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({
                 <KeyRound className="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
               <p className="text-[11px] text-neutral-500 mt-1.5">
-                هذا الكود مطلوب لإنشاء حساب أدمن، ولا يمنح الصلاحية إلا بعد التحقق منه على السيرفر.
+                أدخل كلمة مرور حسابك الحالي لترقيته، أو أنشئ حساباً جديداً. لا تُمنح الصلاحية إلا بعد التحقق من كود الدعوة على السيرفر.
               </p>
             </div>
           )}
@@ -181,7 +180,7 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({
             className="text-xs text-neutral-300 hover:text-white transition-colors inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             <UserPlus className="w-3.5 h-3.5" />
-            {mode === 'login' ? 'إنشاء حساب أدمن بكود دعوة' : 'لديك حساب؟ تسجيل الدخول'}
+            {mode === 'login' ? 'ترقية حساب / إنشاء أدمن بكود دعوة' : 'لديك حساب؟ تسجيل الدخول'}
           </button>
         </div>
 
