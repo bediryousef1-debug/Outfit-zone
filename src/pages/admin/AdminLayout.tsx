@@ -79,6 +79,18 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
             </span>
           </div>
 
+          {/* Mobile Logout - always visible in the top bar */}
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="sm:hidden inline-flex items-center justify-center gap-1.5 h-9 px-2.5 rounded-lg bg-red-950/50 border border-red-800/60 text-red-200 font-semibold text-xs shrink-0"
+            title="تسجيل الخروج"
+            aria-label="تسجيل الخروج"
+          >
+            <LogOut className="w-4 h-4 shrink-0" />
+            <span>خروج</span>
+          </button>
+
           {/* Desktop User Actions */}
           <div className="hidden sm:flex items-center gap-2 lg:gap-3 text-xs shrink-0">
 
