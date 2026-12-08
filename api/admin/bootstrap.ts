@@ -66,8 +66,8 @@ export default async function handler(req: BootstrapRequest, res: BootstrapRespo
   if (!email || email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
     return res.status(400).json({ error: 'أدخل بريد إلكتروني صحيح.' });
   }
-  if (password.length < 10 || password.length > 128) {
-    return res.status(400).json({ error: 'كلمة المرور يجب أن تكون 10 أحرف على الأقل.' });
+  if (!password || password.length > 128) {
+    return res.status(400).json({ error: 'أدخل كلمة المرور الحالية.' });
   }
   if (!inviteSecret || inviteSecret.length > 512 || !safeSecretMatch(inviteSecret, expectedSecret)) {
     return res.status(403).json({ error: 'كود الدعوة غير صحيح.' });
@@ -104,6 +104,9 @@ export default async function handler(req: BootstrapRequest, res: BootstrapRespo
       userId = existingUser.id;
       userEmail = existingUser.email || email;
     } else {
+      if (password.length < 10) {
+        return res.status(400).json({ error: 'لإنشاء حساب جديد، كلمة المرور يجب أن تكون 10 أحرف على الأقل.' });
+      }
       const { data, error } = await adminClient.auth.admin.createUser({
         email,
         password,
