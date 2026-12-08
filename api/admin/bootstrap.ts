@@ -49,8 +49,9 @@ export default async function handler(req: BootstrapRequest, res: BootstrapRespo
   const expectedSecret = process.env.ADMIN_BOOTSTRAP_SECRET || '';
   const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '';
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+  const anonKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_PUBLISHABLE_KEY || '';
 
-  if (expectedSecret.length < 32 || !supabaseUrl || !serviceRoleKey) {
+  if (expectedSecret.length < 32 || !supabaseUrl || !serviceRoleKey || !anonKey) {
     console.error('[Admin Bootstrap] Required server environment is not configured.');
     return res.status(503).json({ error: 'إنشاء حساب الأدمن غير مُفعّل حالياً. راجع إعدادات السيرفر.' });
   }
@@ -78,39 +79,65 @@ export default async function handler(req: BootstrapRequest, res: BootstrapRespo
 
   let createdUserId: string | null = null;
   try {
-    const { data, error } = await adminClient.auth.admin.createUser({
-      email,
-      password,
-      email_confirm: true,
-    });
-
-    if (error || !data.user) {
-      const duplicate = /already|registered|exists/i.test(error?.message || '');
-      return res.status(duplicate ? 409 : 400).json({
-        error: duplicate
-          ? 'هذا البريد مسجل بالفعل. استخدم بريداً آخر.'
-          : 'تعذر إنشاء الحساب. راجع البيانات وحاول مرة أخرى.',
-      });
+    // Find an existing Auth account first. Never promote by email alone:
+    // verify the submitted password against Supabase Auth before granting admin.
+    let existingUser: { id: string; email?: string } | null = null;
+    for (let page = 1; page <= 20; page += 1) {
+      const { data, error } = await adminClient.auth.admin.listUsers({ page, perPage: 1000 });
+      if (error) throw error;
+      existingUser = data.users.find((user) => user.email?.toLowerCase() === email) || null;
+      if (existingUser || data.users.length < 1000) break;
     }
 
-    createdUserId = data.user.id;
+    let userId: string;
+    let userEmail: string;
+    let createdNewAccount = false;
+
+    if (existingUser) {
+      const verifier = createClient(supabaseUrl, anonKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const { data: verified, error: verifyError } = await verifier.auth.signInWithPassword({ email, password });
+      if (verifyError || !verified.user || verified.user.id !== existingUser.id) {
+        return res.status(401).json({ error: 'كلمة المرور غير صحيحة لهذا الحساب.' });
+      }
+      userId = existingUser.id;
+      userEmail = existingUser.email || email;
+    } else {
+      const { data, error } = await adminClient.auth.admin.createUser({
+        email,
+        password,
+        email_confirm: true,
+      });
+      if (error || !data.user) {
+        return res.status(400).json({ error: 'تعذر إنشاء الحساب. راجع البيانات وحاول مرة أخرى.' });
+      }
+      userId = data.user.id;
+      userEmail = data.user.email || email;
+      createdUserId = userId;
+      createdNewAccount = true;
+    }
+
     const { error: insertError } = await adminClient
       .from('admin_users')
-      .insert({ user_id: data.user.id, email: data.user.email });
+      .upsert({ user_id: userId, email: userEmail }, { onConflict: 'user_id', ignoreDuplicates: true });
 
     if (insertError) {
-      await adminClient.auth.admin.deleteUser(data.user.id);
+      if (createdNewAccount) await adminClient.auth.admin.deleteUser(userId);
       createdUserId = null;
       console.error('[Admin Bootstrap] Could not grant admin role:', insertError.message);
-      return res.status(500).json({ error: 'تم رفض إنشاء صلاحية الأدمن. لم يتم الاحتفاظ بالحساب.' });
+      return res.status(500).json({ error: 'تعذر منح صلاحية الأدمن. لم يتم تغيير الحساب.' });
     }
 
-    return res.status(201).json({ success: true, message: 'تم إنشاء حساب الأدمن بنجاح.' });
+    return res.status(200).json({
+      success: true,
+      message: existingUser ? 'تم ترقية حسابك الحالي إلى أدمن بنجاح.' : 'تم إنشاء حساب الأدمن بنجاح.',
+    });
   } catch (error) {
     if (createdUserId) {
       await adminClient.auth.admin.deleteUser(createdUserId).catch(() => undefined);
     }
     console.error('[Admin Bootstrap] Unexpected error:', error);
-    return res.status(500).json({ error: 'حدث خطأ أثناء إنشاء الحساب. حاول مرة أخرى.' });
+    return res.status(500).json({ error: 'حدث خطأ أثناء تجهيز حساب الأدمن. حاول مرة أخرى.' });
   }
 }
