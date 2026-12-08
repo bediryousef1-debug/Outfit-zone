@@ -95,7 +95,7 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({
 
           <button
             type="submit"
-            disabled={busy}
+            disabled={isLoading}
             className="w-full py-3 px-4 rounded-xl bg-white hover:bg-neutral-200 text-black font-extrabold text-sm transition-all shadow-md disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer mt-2"
           >
             {isLoading ? 'جاري التحقق...' : 'تسجيل الدخول'}
