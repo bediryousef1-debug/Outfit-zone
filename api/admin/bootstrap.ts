@@ -1,6 +1,18 @@
-import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createClient } from '@supabase/supabase-js';
 import { timingSafeEqual } from 'node:crypto';
+
+type BootstrapRequest = {
+  method?: string;
+  headers: Record<string, string | string[] | undefined>;
+  socket: { remoteAddress?: string };
+  body?: unknown;
+};
+
+type BootstrapResponse = {
+  setHeader: (name: string, value: string) => void;
+  status: (code: number) => BootstrapResponse;
+  json: (body: Record<string, unknown>) => void;
+};
 
 const attempts = new Map<string, { count: number; resetAt: number }>();
 const WINDOW_MS = 15 * 60 * 1000;
@@ -12,7 +24,7 @@ function safeSecretMatch(provided: string, expected: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
+export default async function handler(req: BootstrapRequest, res: BootstrapResponse) {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
 
@@ -21,8 +33,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(405).json({ error: 'Method not allowed.' });
   }
 
-  const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown')
-    .split(',')[0].trim();
+  const forwardedFor = req.headers['x-forwarded-for'];
+  const ip = String(forwardedFor || req.socket.remoteAddress || 'unknown').split(',')[0].trim();
   const now = Date.now();
   const current = attempts.get(ip);
   if (current && current.resetAt > now && current.count >= MAX_ATTEMPTS) {
@@ -44,13 +56,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   const body = typeof req.body === 'string' ? (() => {
-    try { return JSON.parse(req.body); } catch { return {}; }
-  })() : (req.body || {});
+    try { return JSON.parse(req.body) as Record<string, unknown>; } catch { return {}; }
+  })() : ((req.body || {}) as Record<string, unknown>);
   const email = String(body.email || '').trim().toLowerCase();
   const password = String(body.password || '');
   const inviteSecret = String(body.inviteSecret || '');
 
-  if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (!email || email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
     return res.status(400).json({ error: 'أدخل بريد إلكتروني صحيح.' });
   }
   if (password.length < 10 || password.length > 128) {
