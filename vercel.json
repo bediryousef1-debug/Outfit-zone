@@ -5,12 +5,10 @@
       "src": "server.ts",
       "use": "@vercel/node",
       "config": {
-        "includeFiles": ["dist/**"]
+        "includeFiles": [
+          "dist/**"
+        ]
       }
-    },
-    {
-      "src": "api/admin/bootstrap.ts",
-      "use": "@vercel/node"
     },
     {
       "src": "package.json",
@@ -21,10 +19,6 @@
     }
   ],
   "routes": [
-    {
-      "src": "/api/admin/bootstrap",
-      "dest": "api/admin/bootstrap.ts"
-    },
     {
       "src": "/sitemap\\.xml",
       "dest": "server.ts"
