@@ -43,6 +43,7 @@ const AdminContentPage = React.lazy(() => import('./pages/admin/AdminContentPage
 const AdminContactPage = React.lazy(() => import('./pages/admin/AdminContactPage').then(m => ({ default: m.AdminContactPage })));
 const AdminHeroSliderPage = React.lazy(() => import('./pages/admin/AdminHeroSliderPage').then(m => ({ default: m.AdminHeroSliderPage })));
 const AdminSettingsPage = React.lazy(() => import('./pages/admin/AdminSettingsPage').then(m => ({ default: m.AdminSettingsPage })));
+const AdminUsersPage = React.lazy(() => import('./pages/admin/AdminUsersPage').then(m => ({ default: m.AdminUsersPage })));
 
 function AdminLoadingSpinner() {
   return (
@@ -578,6 +579,8 @@ function AppContent() {
       activeTab = 'hero-slider';
     } else if (pathname.startsWith('/admin/settings')) {
       activeTab = 'settings';
+    } else if (pathname.startsWith('/admin/users')) {
+      activeTab = 'users';
     }
 
     // Parse edit product / view order IDs
@@ -605,6 +608,7 @@ function AppContent() {
             if (tab === 'contact') navigate('/admin/contact');
             if (tab === 'hero-slider') navigate('/admin/hero-slider');
             if (tab === 'settings') navigate('/admin/settings');
+            if (tab === 'users') navigate('/admin/users');
           }}
           onExitAdmin={() => navigate('/')}
         >
@@ -685,6 +689,9 @@ function AppContent() {
 
           {/* /admin/settings */}
           {activeTab === 'settings' && <AdminSettingsPage />}
+
+          {/* /admin/users */}
+          {activeTab === 'users' && <AdminUsersPage />}
         </AdminLayout>
       </React.Suspense>
     );
