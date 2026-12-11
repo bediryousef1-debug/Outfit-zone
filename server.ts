@@ -999,8 +999,8 @@ async function requireAdmin(
       });
     }
 
-    (req as any).adminUser =
-      adminRecord;
+    (req as any).adminUser = adminRecord;
+    (req as any).authUser = user;
 
     return next();
   } catch (error) {
@@ -1017,6 +1017,96 @@ async function requireAdmin(
 }
 
 // ==============================================================================
+
+/* Admin account and role management. Service-role access stays server-side. */
+app.get('/api/admin/users', requireAdmin, async (_req: Request, res: Response) => {
+  if (!supabaseServiceKey || !supabaseClient) {
+    return res.status(503).json({ error: 'إدارة المستخدمين تتطلب ضبط SUPABASE_SERVICE_ROLE_KEY في بيئة السيرفر.' });
+  }
+  try {
+    const [{ data: adminRows, error: adminsError }, users] = await Promise.all([
+      supabaseClient.from('admin_users').select('id, email, user_id, created_at'),
+      (async () => {
+        const all: any[] = [];
+        for (let page = 1; page <= 100; page++) {
+          const { data, error } = await supabaseClient!.auth.admin.listUsers({ page, perPage: 1000 });
+          if (error) throw error;
+          all.push(...(data.users || []));
+          if (!data.users || data.users.length < 1000) break;
+        }
+        return all;
+      })(),
+    ]);
+    if (adminsError) throw adminsError;
+    const adminIds = new Set((adminRows || []).map((row: any) => row.user_id).filter(Boolean));
+    const adminEmails = new Set((adminRows || []).map((row: any) => String(row.email || '').toLowerCase()));
+    const accounts = users.map((user: any) => ({
+      id: user.id,
+      email: user.email || '',
+      created_at: user.created_at,
+      role: adminIds.has(user.id) || adminEmails.has(String(user.email || '').toLowerCase()) ? 'admin' : 'user',
+    })).sort((a: any, b: any) => a.role !== b.role ? (a.role === 'admin' ? -1 : 1) : a.email.localeCompare(b.email));
+    return res.json({ users: accounts, total: accounts.length, admins: accounts.filter((account: any) => account.role === 'admin').length });
+  } catch (error: any) {
+    console.error('[Admin Users] Failed to list accounts:', error?.message || error);
+    return res.status(500).json({ error: 'تعذر تحميل حسابات المستخدمين.' });
+  }
+});
+
+app.post('/api/admin/users/admin', requireAdmin, async (req: Request, res: Response) => {
+  if (!supabaseServiceKey || !supabaseClient) {
+    return res.status(503).json({ error: 'إدارة الصلاحيات تتطلب ضبط SUPABASE_SERVICE_ROLE_KEY في بيئة السيرفر.' });
+  }
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    return res.status(400).json({ error: 'أدخل بريدًا إلكترونيًا صحيحًا.' });
+  }
+  try {
+    let targetUser: any = null;
+    for (let page = 1; page <= 100 && !targetUser; page++) {
+      const { data, error } = await supabaseClient.auth.admin.listUsers({ page, perPage: 1000 });
+      if (error) throw error;
+      targetUser = (data.users || []).find((user: any) => String(user.email || '').toLowerCase() === email) || null;
+      if (!data.users || data.users.length < 1000) break;
+    }
+    if (!targetUser) return res.status(404).json({ error: 'لا يوجد حساب مسجل بهذا البريد. يجب أن ينشئ المستخدم حسابًا أولاً.' });
+    const { data: existing, error: existingError } = await supabaseClient.from('admin_users').select('id').eq('user_id', targetUser.id).maybeSingle();
+    if (existingError) throw existingError;
+    if (existing) return res.status(409).json({ error: 'هذا الحساب أدمن بالفعل.' });
+    const { error: insertError } = await supabaseClient.from('admin_users').insert({ email: targetUser.email, user_id: targetUser.id });
+    if (insertError) throw insertError;
+    return res.json({ success: true, message: 'تمت إضافة صلاحية الأدمن بنجاح.' });
+  } catch (error: any) {
+    console.error('[Admin Users] Failed to grant admin:', error?.message || error);
+    return res.status(500).json({ error: 'تعذر إضافة صلاحية الأدمن.' });
+  }
+});
+
+app.delete('/api/admin/users/:userId/admin', requireAdmin, async (req: Request, res: Response) => {
+  if (!supabaseServiceKey || !supabaseClient) {
+    return res.status(503).json({ error: 'إدارة الصلاحيات تتطلب ضبط SUPABASE_SERVICE_ROLE_KEY في بيئة السيرفر.' });
+  }
+  const userId = String(req.params.userId || '');
+  const currentUserId = String((req as any).authUser?.id || '');
+  if (!userId) return res.status(400).json({ error: 'معرّف الحساب غير صالح.' });
+  if (userId === currentUserId) return res.status(400).json({ error: 'لا يمكنك إزالة صلاحية الأدمن من حسابك الحالي.' });
+  try {
+    const { data: targetUserData, error: targetError } = await supabaseClient.auth.admin.getUserById(userId);
+    if (targetError || !targetUserData?.user) return res.status(404).json({ error: 'الحساب غير موجود.' });
+    const { data: adminRows, error: listError } = await supabaseClient.from('admin_users').select('id, user_id, email');
+    if (listError) throw listError;
+    const target = (adminRows || []).find((row: any) => row.user_id === userId || String(row.email || '').toLowerCase() === String(targetUserData.user.email || '').toLowerCase());
+    if (!target) return res.status(404).json({ error: 'هذا الحساب ليس أدمن.' });
+    if ((adminRows || []).length <= 1) return res.status(400).json({ error: 'لا يمكن إزالة آخر أدمن في الموقع.' });
+    const { error: deleteError } = await supabaseClient.from('admin_users').delete().eq('id', target.id);
+    if (deleteError) throw deleteError;
+    return res.json({ success: true, message: 'تمت إزالة صلاحية الأدمن. الحساب نفسه لم يُحذف.' });
+  } catch (error: any) {
+    console.error('[Admin Users] Failed to revoke admin:', error?.message || error);
+    return res.status(500).json({ error: 'تعذر إزالة صلاحية الأدمن.' });
+  }
+});
+
 // API Endpoints
 // ==============================================================================
 
