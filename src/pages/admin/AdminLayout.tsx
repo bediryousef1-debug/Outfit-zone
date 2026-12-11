@@ -11,6 +11,7 @@ import {
   Share2,
   Images,
   Ticket,
+  Users,
 } from 'lucide-react';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { OutfitZoneLogo } from '../../components/common/OutfitZoneLogo';
@@ -24,7 +25,8 @@ export type AdminTab =
   | 'content'
   | 'contact'
   | 'hero-slider'
-  | 'settings';
+  | 'settings'
+  | 'users';
 
 
 interface AdminLayoutProps {
@@ -58,6 +60,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
     { id: 'contact', label: 'التواصل والسوشيال', icon: Share2 },
     { id: 'hero-slider', label: 'Hero Slider', icon: Images },
     { id: 'settings', label: 'الإعدادات العامة', icon: Settings },
+    { id: 'users', label: 'المستخدمون والصلاحيات', icon: Users },
   ];
 
   return (
