@@ -1058,7 +1058,7 @@ app.post('/api/admin/users/admin', requireAdmin, async (req: Request, res: Respo
     return res.status(503).json({ error: 'إدارة الصلاحيات تتطلب ضبط SUPABASE_SERVICE_ROLE_KEY في بيئة السيرفر.' });
   }
   const email = String(req.body?.email || '').trim().toLowerCase();
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return res.status(400).json({ error: 'أدخل بريدًا إلكترونيًا صحيحًا.' });
   }
   try {
@@ -1761,7 +1761,7 @@ app.get(['/', '/products', '/about', '/contact'], async (req: Request, res: Resp
     }
     const setMeta = (attribute: string, key: string, value: string) => {
       const tag = '<meta ' + attribute + '="' + key + '" content="' + escapeHtml(value) + '" />';
-      const pattern = new RegExp('<meta\\s+' + attribute + '="' + key + '"[^>]*>', 'i');
+      const pattern = new RegExp('<meta\s+' + attribute + '="' + key + '"[^>]*>', 'i');
       if (pattern.test(html)) html = html.replace(pattern, tag);
       else html = html.replace('</head>', '    ' + tag + '\n  </head>');
     };
