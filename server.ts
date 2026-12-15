@@ -1040,13 +1040,65 @@ app.get('/api/admin/users', requireAdmin, async (_req: Request, res: Response) =
     if (adminsError) throw adminsError;
     const adminIds = new Set((adminRows || []).map((row: any) => row.user_id).filter(Boolean));
     const adminEmails = new Set((adminRows || []).map((row: any) => String(row.email || '').toLowerCase()));
-    const accounts = users.map((user: any) => ({
-      id: user.id,
-      email: user.email || '',
-      created_at: user.created_at,
-      role: adminIds.has(user.id) || adminEmails.has(String(user.email || '').toLowerCase()) ? 'admin' : 'user',
-    })).sort((a: any, b: any) => a.role !== b.role ? (a.role === 'admin' ? -1 : 1) : a.email.localeCompare(b.email));
-    return res.json({ users: accounts, total: accounts.length, admins: accounts.filter((account: any) => account.role === 'admin').length });
+
+    // Order history per phone, so the list can show orders and spend without N queries.
+    const normalizePhone = (value: unknown): string => {
+      let digits = String(value ?? '').replace(/\D/g, '');
+      if (digits.startsWith('20')) digits = digits.slice(2);
+      else if (digits.startsWith('0')) digits = digits.slice(1);
+      return digits;
+    };
+
+    const orderStats = new Map<string, { count: number; spent: number; last: string | null }>();
+    try {
+      const { data: orderRows } = await supabaseClient
+        .from('orders')
+        .select('phone, total, status, created_at')
+        .limit(20000);
+      for (const order of orderRows || []) {
+        const key = normalizePhone((order as any).phone);
+        if (!key) continue;
+        const entry = orderStats.get(key) || { count: 0, spent: 0, last: null };
+        entry.count += 1;
+        if (String((order as any).status || '') !== 'cancelled') {
+          entry.spent += Number((order as any).total) || 0;
+        }
+        const created = String((order as any).created_at || '');
+        if (created && (!entry.last || created > entry.last)) entry.last = created;
+        orderStats.set(key, entry);
+      }
+    } catch (orderError: any) {
+      console.warn('[Admin Users] Order stats unavailable:', orderError?.message || orderError);
+    }
+
+    const accounts = users.map((user: any) => {
+      const metadata = user.user_metadata || {};
+      const phone = String(metadata.phone || user.phone || '').trim();
+      const stats = orderStats.get(normalizePhone(phone));
+      return {
+        id: user.id,
+        email: user.email || '',
+        name: String(metadata.full_name || metadata.name || '').trim(),
+        phone,
+        created_at: user.created_at,
+        last_sign_in_at: user.last_sign_in_at || null,
+        email_confirmed: Boolean(user.email_confirmed_at || user.confirmed_at),
+        role: adminIds.has(user.id) || adminEmails.has(String(user.email || '').toLowerCase()) ? 'admin' : 'user',
+        order_count: stats ? stats.count : 0,
+        total_spent: stats ? Math.round(stats.spent * 100) / 100 : 0,
+        last_order_at: stats ? stats.last : null,
+        // No wallet or suspension column exists in the schema yet; both are reported as unknown rather than invented.
+        balance: null as number | null,
+        status: 'active' as const,
+      };
+    }).sort((a: any, b: any) => a.role !== b.role ? (a.role === 'admin' ? -1 : 1) : a.email.localeCompare(b.email));
+
+    return res.json({
+      users: accounts,
+      total: accounts.length,
+      admins: accounts.filter((account: any) => account.role === 'admin').length,
+      withOrders: accounts.filter((account: any) => account.order_count > 0).length,
+    });
   } catch (error: any) {
     console.error('[Admin Users] Failed to list accounts:', error?.message || error);
     return res.status(500).json({ error: 'تعذر تحميل حسابات المستخدمين.' });
@@ -4886,6 +4938,76 @@ app.post('/api/analytics/event', async (req: Request, res: Response) => {
     res.json({ success: true });
   } catch {
     res.json({ success: false });
+  }
+});
+
+app.get('/api/admin/overview', requireAdmin, async (_req: Request, res: Response) => {
+  if (!supabaseClient) {
+    return res.status(503).json({ error: 'لوحة المؤشرات تحتاج اتصال قاعدة البيانات.' });
+  }
+  try {
+    const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+
+    const [ordersResult, itemsResult, usersResult] = await Promise.all([
+      supabaseClient.from('orders').select('id, order_number, status, total, created_at, customer_name').order('created_at', { ascending: false }).limit(5000),
+      supabaseClient.from('order_items').select('product_name_snapshot, quantity, line_total').limit(20000),
+      (async () => {
+        const all: any[] = [];
+        for (let page = 1; page <= 20; page++) {
+          const { data, error } = await supabaseClient!.auth.admin.listUsers({ page, perPage: 1000 });
+          if (error) throw error;
+          all.push(...(data.users || []));
+          if (!data.users || data.users.length < 1000) break;
+        }
+        return all;
+      })(),
+    ]);
+
+    const orders = ordersResult.data || [];
+    const items = itemsResult.data || [];
+
+    const byStatus: Record<string, number> = {};
+    let revenue = 0;
+    for (const order of orders as any[]) {
+      const status = String(order.status || 'unknown');
+      byStatus[status] = (byStatus[status] || 0) + 1;
+      if (status === 'delivered') revenue += Number(order.total) || 0;
+    }
+
+    const productTotals = new Map<string, { units: number; revenue: number }>();
+    for (const item of items as any[]) {
+      const name = String(item.product_name_snapshot || 'غير معروف');
+      const entry = productTotals.get(name) || { units: 0, revenue: 0 };
+      entry.units += Number(item.quantity) || 0;
+      entry.revenue += Number(item.line_total) || 0;
+      productTotals.set(name, entry);
+    }
+    const topProducts = [...productTotals.entries()]
+      .map(([name, stats]) => ({ name, ...stats }))
+      .sort((a, b) => b.units - a.units)
+      .slice(0, 5);
+
+    const users = usersResult;
+    const newUsers = users.filter((user: any) => String(user.created_at || '') >= weekAgo).length;
+
+    return res.json({
+      users: { total: users.length, newThisWeek: newUsers },
+      orders: { total: orders.length, byStatus },
+      revenueDelivered: Math.round(revenue * 100) / 100,
+      topProducts,
+      latestOrders: (orders as any[]).slice(0, 8).map((order) => ({
+        order_number: order.order_number,
+        customer_name: order.customer_name,
+        status: order.status,
+        total: order.total,
+        created_at: order.created_at,
+      })),
+      // No wallet or withdrawal table exists in this schema, so this is reported as unavailable rather than faked.
+      pendingWithdrawals: null,
+    });
+  } catch (error: any) {
+    console.error('[Admin Overview] Failed:', error?.message || error);
+    return res.status(500).json({ error: 'تعذر تحميل مؤشرات لوحة التحكم.' });
   }
 });
 

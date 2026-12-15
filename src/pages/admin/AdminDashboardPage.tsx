@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { AdminOverviewPanel } from './AdminOverviewPanel';
 import {
   ShoppingBag,
   TrendingUp,
@@ -428,6 +429,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
 
   return (
     <div className="space-y-8">
+      <AdminOverviewPanel />
       {/* Header & Quick Action */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>

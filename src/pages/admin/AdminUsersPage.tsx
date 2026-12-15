@@ -5,14 +5,26 @@ import { supabase } from '../../lib/supabase';
 type Account = {
   id: string;
   email: string;
+  name?: string;
+  phone?: string;
   created_at: string;
+  last_sign_in_at?: string | null;
+  email_confirmed?: boolean;
   role: 'admin' | 'user';
+  order_count?: number;
+  total_spent?: number;
+  last_order_at?: string | null;
+  balance?: number | null;
+  status?: string;
 };
+
+type Filter = 'all' | 'admin' | 'buyers';
 
 export const AdminUsersPage: React.FC = () => {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [email, setEmail] = useState('');
   const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState<Filter>('all');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -58,8 +70,15 @@ export const AdminUsersPage: React.FC = () => {
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
-    return term ? accounts.filter((account) => account.email.toLowerCase().includes(term)) : accounts;
-  }, [accounts, search]);
+    return accounts.filter((account) => {
+      if (filter === 'admin' && account.role !== 'admin') return false;
+      if (filter === 'buyers' && !(account.order_count && account.order_count > 0)) return false;
+      if (!term) return true;
+      return [account.email, account.name, account.phone]
+        .filter(Boolean)
+        .some((value) => String(value).toLowerCase().includes(term));
+    });
+  }, [accounts, search, filter]);
 
   const addAdmin = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -122,8 +141,8 @@ export const AdminUsersPage: React.FC = () => {
           <div className="mt-2 text-2xl font-bold text-white">{admins}</div>
         </div>
         <div className="rounded-xl border border-neutral-800 bg-neutral-900/70 p-4">
-          <div className="flex items-center gap-2 text-sm text-neutral-400"><UserRound className="h-4 w-4" /> المستخدمون العاديون</div>
-          <div className="mt-2 text-2xl font-bold text-white">{accounts.length - admins}</div>
+          <div className="flex items-center gap-2 text-sm text-neutral-400"><UserRound className="h-4 w-4" /> عندهم طلبات</div>
+          <div className="mt-2 text-2xl font-bold text-white">{accounts.filter((account) => (account.order_count ?? 0) > 0).length}</div>
         </div>
       </div>
 
@@ -152,9 +171,17 @@ export const AdminUsersPage: React.FC = () => {
           </div>
           <div className="relative w-full sm:max-w-xs">
             <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-500" />
-            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="بحث بالبريد الإلكتروني"
+            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="بحث بالبريد أو الاسم أو الهاتف"
               className="w-full rounded-lg border border-neutral-700 bg-black/40 py-2 pr-9 pl-3 text-sm text-white outline-none focus:border-neutral-400" />
           </div>
+        </div>
+        <div className="flex flex-wrap gap-2 border-b border-neutral-800 px-4 py-3">
+          {([['all', 'الكل'], ['admin', 'الأدمن'], ['buyers', 'عندهم طلبات']] as [Filter, string][]).map(([key, label]) => (
+            <button key={key} type="button" onClick={() => setFilter(key)}
+              className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${filter === key ? 'border-white bg-white text-black' : 'border-neutral-700 bg-neutral-900 text-neutral-300 hover:bg-neutral-800'}`}>
+              {label}
+            </button>
+          ))}
         </div>
         {loading ? (
           <div className="p-8 text-center text-sm text-neutral-400">جارٍ تحميل الحسابات...</div>
@@ -165,8 +192,18 @@ export const AdminUsersPage: React.FC = () => {
             {filtered.map((account) => (
               <div key={account.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
-                  <div dir="ltr" className="break-all text-left text-sm font-medium text-white">{account.email || 'بدون بريد إلكتروني'}</div>
-                  <div className="mt-1 text-xs text-neutral-500">تاريخ التسجيل: {account.created_at ? new Date(account.created_at).toLocaleDateString('ar-EG') : 'غير متاح'}</div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span dir="ltr" className="break-all text-left text-sm font-medium text-white">{account.email || 'بدون بريد إلكتروني'}</span>
+                    {account.name && <span className="text-sm text-neutral-300">· {account.name}</span>}
+                  </div>
+                  <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-neutral-500">
+                    <span>تاريخ التسجيل: {account.created_at ? new Date(account.created_at).toLocaleDateString('ar-EG') : 'غير متاح'}</span>
+                    {account.phone && <span dir="ltr">{account.phone}</span>}
+                    <span>الطلبات: {account.order_count ?? 0}</span>
+                    <span>إجمالي الشراء: {(account.total_spent ?? 0).toLocaleString('ar-EG')} جنيه</span>
+                    {account.last_order_at && <span>آخر طلب: {new Date(account.last_order_at).toLocaleDateString('ar-EG')}</span>}
+                    <span>الرصيد: غير متاح</span>
+                  </div>
                 </div>
                 <div className="flex items-center justify-between gap-3 sm:justify-end">
                   <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${account.role === 'admin' ? 'bg-amber-950/60 text-amber-200' : 'bg-neutral-800 text-neutral-300'}`}>
