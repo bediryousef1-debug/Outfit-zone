@@ -318,7 +318,7 @@ export const AdminHeroSliderPage: React.FC<AdminHeroSliderPageProps> = () => {
     setIsSaving(true);
 
     try {
-      const imageUrl = await uploadProductImage(file);
+      const imageUrl = await uploadProductImage(file, 'hero');
       updateField('image_url', imageUrl);
       showSuccess('تم رفع الصورة بنجاح.');
     } catch (err: any) {

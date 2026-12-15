@@ -114,29 +114,31 @@ export async function optimizeImageForUpload(file: File): Promise<OptimizedUploa
  * Upload every admin image through the same pipeline.
  * Returns the 1200px URL; the 640px sibling lives at the same path with `-640.webp`.
  */
-export async function uploadProductImage(file: File): Promise<string> {
+export type UploadSurface = 'products' | 'hero' | 'categories' | 'editorial';
+
+export async function uploadProductImage(file: File, surface: UploadSurface = 'products'): Promise<string> {
   const { main, thumb } = await optimizeImageForUpload(file);
 
   if (isSupabaseConfigured && supabase) {
     const stamp = `${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
-    const mainPath = `products/${stamp}-1200.webp`;
-    const thumbPath = `products/${stamp}-640.webp`;
+    const mainPath = `${surface}/${stamp}-1200.webp`;
+    const thumbPath = `${surface}/${stamp}-640.webp`;
 
     try {
       const { error: mainError } = await supabase.storage
-        .from('product-images')
+        .from('site-images')
         .upload(mainPath, main, { cacheControl: '31536000', contentType: 'image/webp', upsert: false });
       if (mainError) throw mainError;
 
       const { error: thumbError } = await supabase.storage
-        .from('product-images')
+        .from('site-images')
         .upload(thumbPath, thumb, { cacheControl: '31536000', contentType: 'image/webp', upsert: false });
       if (thumbError) {
-        await supabase.storage.from('product-images').remove([mainPath]);
+        await supabase.storage.from('site-images').remove([mainPath]);
         throw thumbError;
       }
 
-      const { data } = supabase.storage.from('product-images').getPublicUrl(mainPath);
+      const { data } = supabase.storage.from('site-images').getPublicUrl(mainPath);
       if (data?.publicUrl) {
         return data.publicUrl;
       }
