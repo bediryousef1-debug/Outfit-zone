@@ -54,6 +54,11 @@ export function resolveImageUrl(url?: string | null): string {
 export function getResponsiveImageSrcSet(url?: string | null): string | undefined {
   if (!url || url.startsWith('data:')) return undefined;
 
+  // Uploaded images: the admin pipeline writes a 640px sibling next to every 1200px file.
+  if (/-1200\.webp(\?|$)/.test(url)) {
+    return `${url.replace(/-1200(\.webp)/, '-640$1')} 640w, ${url} 1200w`;
+  }
+
   let imagePath = url;
   if (url.startsWith('http://') || url.startsWith('https://')) {
     try {
