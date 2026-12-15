@@ -16,6 +16,9 @@ const titles: Record<Mode, string> = {
   reset: 'كلمة مرور جديدة',
 };
 
+// Arabic messages replace the browser's own English validation bubbles on this form.
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 const fieldClass =
   'w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-sm text-neutral-900 outline-none focus:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-950 dark:text-white';
 
@@ -51,7 +54,20 @@ export const AccountAuthPage: React.FC<Props> = ({ mode, onNavigate }) => {
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    setBusy(true); setError(''); setDone('');
+    setError(''); setDone('');
+
+    // Validate here, in Arabic, instead of letting the browser show its own
+    // English bubble (the form is noValidate).
+    const cleanEmail = email.trim();
+    if (mode !== 'reset') {
+      if (!cleanEmail) return setError('اكتب البريد الإلكتروني.');
+      if (!emailPattern.test(cleanEmail)) return setError('اكتب بريد إلكتروني صحيح، مثال name@example.com.');
+    }
+    if (mode === 'register' && !fullName.trim()) return setError('اكتب الاسم بالكامل.');
+    if (mode !== 'forgot' && !password) return setError('اكتب كلمة المرور.');
+    if ((mode === 'register' || mode === 'reset') && !confirm) return setError('اكتب تأكيد كلمة المرور.');
+
+    setBusy(true);
     try {
       if (mode === 'login') {
         await signIn(email, password);
@@ -87,7 +103,7 @@ export const AccountAuthPage: React.FC<Props> = ({ mode, onNavigate }) => {
         الحساب بيخليك تتابع طلباتك وتشوف سجلك. الشراء كضيف شغال زي ما هو ومش محتاج حساب.
       </p>
 
-      <form onSubmit={submit} className="mt-6 space-y-3">
+      <form onSubmit={submit} noValidate className="mt-6 space-y-3">
         {mode === 'register' && (
           <>
             <input required value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="الاسم بالكامل" className={fieldClass} />
