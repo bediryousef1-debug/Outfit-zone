@@ -5463,7 +5463,8 @@ app.post('/api/orders/track', async (req: Request, res: Response) => {
       },
     });
   } catch (err: any) {
-    return res.status(500).json({ error: err.message || 'حدث خطأ أثناء تتبع الطلب' });
+    console.error('[Order Tracking] Unexpected failure:', err?.message || err);
+    return res.status(500).json({ error: 'تعذر تتبع الطلب حاليًا. حاول مرة أخرى بعد قليل.' });
   }
 });
 
