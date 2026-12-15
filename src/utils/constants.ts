@@ -436,7 +436,7 @@ export function formatPrice(amount: number, lang: 'ar' | 'en' = 'ar'): string {
   if (lang === 'en') {
     return `${amount.toLocaleString('en-US')} EGP`;
   }
-  return `${amount.toLocaleString('ar-EG')} جنيه`;
+  return `${amount.toLocaleString('en-US')} جنيه`;
 }
 
 export function formatPriceEn(amount: number): string {

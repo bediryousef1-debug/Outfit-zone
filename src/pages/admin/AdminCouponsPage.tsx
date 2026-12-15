@@ -307,7 +307,7 @@ export const AdminCouponsPage: React.FC = () => {
                       <td className="p-4 text-neutral-400">
                         {c.expires_at ? (
                           <span className={isExpired ? 'text-rose-400 font-medium' : ''}>
-                            {new Date(c.expires_at).toLocaleDateString('ar-EG', {
+                            {new Date(c.expires_at).toLocaleDateString('ar-EG-u-nu-latn', {
                               year: 'numeric',
                               month: 'short',
                               day: 'numeric',
