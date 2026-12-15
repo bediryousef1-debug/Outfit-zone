@@ -1101,7 +1101,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                     </p>
 
                     <p className="text-[10px] text-neutral-600 mt-2">
-                      {new Date(review.created_at).toLocaleString('ar-EG')}
+                      {new Date(review.created_at).toLocaleString('ar-EG-u-nu-latn')}
                     </p>
                   </div>
 

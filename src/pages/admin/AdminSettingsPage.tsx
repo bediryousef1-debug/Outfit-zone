@@ -1099,7 +1099,7 @@ export const AdminSettingsPage: React.FC = () => {
                       <p className="text-[10px] text-neutral-600 mt-3">
                         {new Date(
                           review.created_at
-                        ).toLocaleString('ar-EG')}
+                        ).toLocaleString('ar-EG-u-nu-latn')}
                       </p>
                     </div>
 
@@ -1207,7 +1207,7 @@ export const AdminSettingsPage: React.FC = () => {
                       <p className="text-[10px] text-neutral-600 mt-3">
                         {new Date(
                           comment.created_at
-                        ).toLocaleString('ar-EG')}
+                        ).toLocaleString('ar-EG-u-nu-latn')}
                       </p>
                     </div>
 

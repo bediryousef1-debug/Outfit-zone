@@ -171,7 +171,7 @@ export const AdminUsersPage: React.FC = () => {
               <div key={account.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
                   <div dir="ltr" className="break-all text-left text-sm font-medium text-white">{account.email || 'بدون بريد إلكتروني'}</div>
-                  <div className="mt-1 text-xs text-neutral-500">تاريخ التسجيل: {account.created_at ? new Date(account.created_at).toLocaleDateString('ar-EG') : 'غير متاح'}</div>
+                  <div className="mt-1 text-xs text-neutral-500">تاريخ التسجيل: {account.created_at ? new Date(account.created_at).toLocaleDateString('ar-EG-u-nu-latn') : 'غير متاح'}</div>
                 </div>
                 <div className="flex items-center justify-between gap-3 sm:justify-end">
                   <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${account.role === 'admin' ? 'bg-amber-950/60 text-amber-200' : 'bg-neutral-800 text-neutral-300'}`}>

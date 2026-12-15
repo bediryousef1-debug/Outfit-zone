@@ -472,7 +472,7 @@ export const AdminOrdersPage: React.FC<AdminOrdersPageProps> = ({ onSelectOrder 
 
                       <td className="py-3 px-4 text-neutral-500 font-mono text-[11px]">
                         {new Date(order.created_at).toLocaleDateString(
-                          'ar-EG'
+                          'ar-EG-u-nu-latn'
                         )}
                       </td>
 

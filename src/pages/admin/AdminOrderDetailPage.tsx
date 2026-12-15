@@ -243,7 +243,7 @@ export const AdminOrderDetailPage: React.FC<AdminOrderDetailPageProps> = ({ orde
 
           <div className="p-4 rounded-xl bg-neutral-900/50 border border-neutral-800 text-xs text-neutral-400 space-y-1">
             <p>
-              <strong>تاريخ الطلب:</strong> {new Date(order.created_at).toLocaleString('ar-EG')}
+              <strong>تاريخ الطلب:</strong> {new Date(order.created_at).toLocaleString('ar-EG-u-nu-latn')}
             </p>
             <p>
               <strong>طريقة الدفع:</strong> كاش عند الاستلام (COD)
