@@ -31,7 +31,7 @@ export const AdminSettingsPage: React.FC = () => {
   const { settings, refreshData } = useStore();
 
   const [storeName, setStoreName] = useState('Outfit Zone');
-  const [whatsappNumber, setWhatsappNumber] = useState('201012345678');
+  const [whatsappNumber, setWhatsappNumber] = useState('201008464188');
   const [phoneNumber, setPhoneNumber] = useState('01012345678');
   const [shippingFee, setShippingFee] = useState('65');
   const [inspectionAvailable, setInspectionAvailable] = useState(true);

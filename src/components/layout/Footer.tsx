@@ -306,48 +306,53 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
 
             <ul className="space-y-2 text-xs">
               <li>
-                <button
-                  onClick={() => onNavigate('/')}
+                <a
+                  href="/"
+                  onClick={(event) => { event.preventDefault(); onNavigate('/'); }}
                   className="hover:text-white transition-colors text-right cursor-pointer"
-                >
+                  >
                   {t('nav.home', 'الصفحة الرئيسية')}
-                </button>
+                </a>
               </li>
 
               <li>
-                <button
-                  onClick={() => onNavigate('/products')}
+                <a
+                  href="/products"
+                  onClick={(event) => { event.preventDefault(); onNavigate('/products'); }}
                   className="hover:text-white transition-colors text-right cursor-pointer"
-                >
+                  >
                   {t('footer.all_products', 'جميع المنتجات')}
-                </button>
+                </a>
               </li>
 
               <li>
-                <button
-                  onClick={() => onNavigate('/about')}
+                <a
+                  href="/about"
+                  onClick={(event) => { event.preventDefault(); onNavigate('/about'); }}
                   className="hover:text-white transition-colors text-right cursor-pointer"
-                >
+                  >
                   {t('footer.about_brand', 'قصة البراند')}
-                </button>
+                </a>
               </li>
 
               <li>
-                <button
-                  onClick={() => onNavigate('/contact')}
+                <a
+                  href="/contact"
+                  onClick={(event) => { event.preventDefault(); onNavigate('/contact'); }}
                   className="hover:text-white transition-colors text-right cursor-pointer"
-                >
+                  >
                   {t('nav.contact', 'تواصل معنا')}
-                </button>
+                </a>
               </li>
 
               <li>
-                <button
-                  onClick={() => onNavigate('/track')}
+                <a
+                  href="/track"
+                  onClick={(event) => { event.preventDefault(); onNavigate('/track'); }}
                   className="hover:text-white transition-colors text-right cursor-pointer"
-                >
+                  >
                   {t('nav.track', 'تتبع حالة طلبك')}
-                </button>
+                </a>
               </li>
             </ul>
 
@@ -383,11 +388,11 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                 {isAr
                   ? (
                       content?.shipping_text ||
-                      `رسوم التوصيل: ${settings?.shipping_fee || 65} جنيه لجميع المحافظات`
+                      'رسوم التوصيل: حسب المحافظة — يظهر السعر النهائي في صفحة الدفع'
                     )
                   : (
                       content?.shipping_text_en ||
-                      `Shipping fee: ${settings?.shipping_fee || 65} EGP across all governorates.`
+                      'Delivery fee depends on your governorate — the final fee is shown at checkout.'
                     )}
               </li>
 

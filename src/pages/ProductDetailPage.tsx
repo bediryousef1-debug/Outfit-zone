@@ -29,7 +29,7 @@ import {
   getLocalizedProductName,
 } from '../utils/constants';
 import { VariantSelector } from '../components/product/VariantSelector';
-import { resolveImageUrl } from '../utils/imageHelper';
+import { resolveImageUrl, getResponsiveImageSrcSet } from '../utils/imageHelper';
 
 interface ProductDetailPageProps {
   slug: string;
@@ -759,9 +759,9 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
             <img
               data-oz-product-main-image
               key={displayedImageUrl}
-              src={resolveImageUrl(
-                displayedImageUrl
-              )}
+              src={resolveImageUrl(displayedImageUrl)}
+              srcSet={getResponsiveImageSrcSet(resolveImageUrl(displayedImageUrl))}
+              sizes="(max-width: 1023px) 100vw, 58vw"
               alt={getLocalizedProductName(
                 product,
                 language

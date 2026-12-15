@@ -52,8 +52,8 @@ try {
       id: 'default',
       store_name: 'Outfit Zone',
       shipping_fee: 65,
-      whatsapp_number: '201012345678',
-      phone_number: '01012345678',
+      whatsapp_number: '201008464188',
+      phone_number: '01008464188',
       inspection_available: true,
       exchange_policy: 'استبدال المقاس متاح خلال 14 يوم من تاريخ الاستلام.',
       return_policy: 'إرجاع المنتج متاح خلال 3 أيام في حالته الأصلية وبطاقة المنتج.',
@@ -93,8 +93,8 @@ try {
 
     api.getContactSocial().catch(() => ({
       id: 'default',
-      whatsapp_number: '201012345678',
-      phone_number: '01012345678',
+      whatsapp_number: '201008464188',
+      phone_number: '01008464188',
       facebook_url: 'https://facebook.com/outfitzone.eg',
       instagram_url: 'https://instagram.com/outfitzone.eg',
       tiktok_url: 'https://tiktok.com/@outfitzone.eg',
@@ -125,7 +125,7 @@ loadData();
 }, []);
 
 const getWhatsAppUrl = (contextualMessage?: string): string => {
-const rawNumber = contactSocial?.whatsapp_number || settings?.whatsapp_number || '201012345678';
+const rawNumber = contactSocial?.whatsapp_number || settings?.whatsapp_number || '201008464188';
 const cleanNumber = rawNumber.replace(/[\s+-]/g, '');
 const defaultMsg = 'مرحبًا Outfit Zone، أريد الاستفسار عن الموديلات والمقاسات المتاحة.';
 const text = contextualMessage || defaultMsg;

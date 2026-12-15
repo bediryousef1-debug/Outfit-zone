@@ -156,7 +156,7 @@ export const SocialBar: React.FC<SocialBarProps> = ({ variant = 'floating-mobile
     <aside
       ref={barRef}
       aria-label="روابط التواصل الاجتماعي"
-      className={`fixed left-3 sm:left-6 z-40 flex flex-col gap-2 transition-all duration-300 print:hidden pointer-events-auto ${isScrollVisible ? 'translate-x-0 opacity-100' : '-translate-x-16 opacity-0 pointer-events-none md:translate-x-0 md:opacity-100 md:pointer-events-auto'}`}
+      className={`hidden lg:flex fixed left-3 sm:left-6 z-40 flex-col gap-2 transition-all duration-300 print:hidden pointer-events-auto ${isScrollVisible ? 'translate-x-0 opacity-100' : '-translate-x-16 opacity-0 pointer-events-none md:translate-x-0 md:opacity-100 md:pointer-events-auto'}`}
       style={{
         bottom: 'var(--social-bar-bottom, 74px)',
       }}
