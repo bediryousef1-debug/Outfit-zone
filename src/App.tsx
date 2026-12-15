@@ -29,6 +29,8 @@ const OrderSuccessPage = React.lazy(() => import('./pages/OrderSuccessPage').the
 const AboutPage = React.lazy(() => import('./pages/AboutPage').then(m => ({ default: m.AboutPage })));
 const ContactPage = React.lazy(() => import('./pages/ContactPage').then(m => ({ default: m.ContactPage })));
 const OrderTrackingPage = React.lazy(() => import('./pages/OrderTrackingPage').then(m => ({ default: m.OrderTrackingPage })));
+const AccountPage = React.lazy(() => import('./pages/account/AccountPage'));
+const AccountAuthPage = React.lazy(() => import('./pages/account/AccountAuthPage'));
 
 const AdminLayout = React.lazy(() => import('./pages/admin/AdminLayout').then(m => ({ default: m.AdminLayout })));
 const AdminLoginPage = React.lazy(() => import('./pages/admin/AdminLoginPage').then(m => ({ default: m.AdminLoginPage })));
@@ -791,6 +793,22 @@ function AppContent() {
         {/* /track */}
         {pathname === '/track' && (
           <OrderTrackingPage onNavigate={(path) => navigate(path)} />
+        )}
+
+        {/* /account and its auth screens */}
+        {pathname === '/account' && (
+          <AccountPage onNavigate={(path) => navigate(path)} />
+        )}
+        {(pathname === '/account/login' || pathname === '/account/register' || pathname === '/account/forgot' || pathname === '/account/reset') && (
+          <AccountAuthPage
+            mode={
+              pathname === '/account/register' ? 'register'
+              : pathname === '/account/forgot' ? 'forgot'
+              : pathname === '/account/reset' ? 'reset'
+              : 'login'
+            }
+            onNavigate={(path) => navigate(path)}
+          />
         )}
         </div>
         </React.Suspense>

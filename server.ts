@@ -3200,6 +3200,23 @@ app.post(
               new Date().toISOString(),
           };
 
+          // Link the order to the signed-in customer when there is a session.
+          // Guest checkout never depends on this: a missing or invalid token is ignored.
+          const bearer = req.headers.authorization;
+          if (bearer && bearer.startsWith('Bearer ')) {
+            try {
+              const { data: { user: orderUser } } = await supabaseClient.auth.getUser(bearer.slice(7).trim());
+              if (orderUser?.id) {
+                await supabaseClient
+                  .from('orders')
+                  .update({ user_id: orderUser.id })
+                  .eq('id', orderRecord.id);
+              }
+            } catch {
+              // Auth is best-effort here; the order itself is already placed.
+            }
+          }
+
           db.orders.unshift(
             orderRecord
           );
@@ -5248,6 +5265,80 @@ app.delete('/api/admin/coupons/:id', requireAdmin, async (req: Request, res: Res
 // ==============================================================================
 // Customer Order Tracking
 // ==============================================================================
+app.get('/api/account/orders', async (req: Request, res: Response) => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ') || !supabaseClient) {
+    return res.status(401).json({ error: 'سجل الدخول عشان تشوف طلباتك.' });
+  }
+  const token = authHeader.slice(7).trim();
+  try {
+    const { data: { user }, error: authError } = await supabaseClient.auth.getUser(token);
+    if (authError || !user) {
+      return res.status(401).json({ error: 'جلسة الدخول غير صالحة. سجل الدخول من جديد.' });
+    }
+
+    // A banned account is refused here, not only in the UI.
+    let profilePhone = '';
+    try {
+      const { data: profile } = await supabaseClient
+        .from('profiles')
+        .select('status, phone')
+        .eq('id', user.id)
+        .maybeSingle();
+      if (profile?.status === 'banned') {
+        return res.status(403).json({ error: 'هذا الحساب موقوف. تواصل مع خدمة العملاء.' });
+      }
+      profilePhone = String(profile?.phone || '');
+    } catch {
+      // profiles table may not exist yet; account orders still work by user_id.
+    }
+
+    const normalize = (value: unknown): string => {
+      let digits = String(value ?? '').replace(/\D/g, '');
+      if (digits.startsWith('20')) digits = digits.slice(2);
+      else if (digits.startsWith('0')) digits = digits.slice(1);
+      return digits;
+    };
+
+    const { data: byUser } = await supabaseClient
+      .from('orders')
+      .select('order_number, status, total, created_at, phone, order_items(quantity)')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false })
+      .limit(50);
+
+    let rows = byUser || [];
+    if (profilePhone) {
+      const { data: allOrders } = await supabaseClient
+        .from('orders')
+        .select('order_number, status, total, created_at, phone, order_items(quantity)')
+        .order('created_at', { ascending: false })
+        .limit(500);
+      const seen = new Set(rows.map((row: any) => row.order_number));
+      const phoneKey = normalize(profilePhone);
+      for (const order of allOrders || []) {
+        if (!seen.has((order as any).order_number) && normalize((order as any).phone) === phoneKey) {
+          rows.push(order as any);
+        }
+      }
+      rows.sort((a: any, b: any) => String(b.created_at).localeCompare(String(a.created_at)));
+    }
+
+    return res.json({
+      orders: rows.map((order: any) => ({
+        order_number: order.order_number,
+        status: order.status,
+        total: Number(order.total) || 0,
+        created_at: order.created_at,
+        items: (order.order_items || []).reduce((sum: number, item: any) => sum + (Number(item.quantity) || 0), 0),
+      })),
+    });
+  } catch (error: any) {
+    console.error('[Account Orders] Failed:', error?.message || error);
+    return res.status(500).json({ error: 'تعذر تحميل طلباتك حاليًا.' });
+  }
+});
+
 app.post('/api/orders/track', async (req: Request, res: Response) => {
   try {
     const { order_number, phone } = req.body;
