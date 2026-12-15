@@ -5278,51 +5278,16 @@ app.get('/api/account/orders', async (req: Request, res: Response) => {
     }
 
     // A banned account is refused here, not only in the UI.
-    let profilePhone = '';
-    try {
-      const { data: profile } = await supabaseClient
-        .from('profiles')
-        .select('status, phone')
-        .eq('id', user.id)
-        .maybeSingle();
-      if (profile?.status === 'banned') {
-        return res.status(403).json({ error: 'هذا الحساب موقوف. تواصل مع خدمة العملاء.' });
-      }
-      profilePhone = String(profile?.phone || '');
-    } catch {
-      // profiles table may not exist yet; account orders still work by user_id.
-    }
-
-    const normalize = (value: unknown): string => {
-      let digits = String(value ?? '').replace(/\D/g, '');
-      if (digits.startsWith('20')) digits = digits.slice(2);
-      else if (digits.startsWith('0')) digits = digits.slice(1);
-      return digits;
-    };
-
+    // Order history is keyed by user_id only. A phone number is not an identity:
+    // matching on it would let one customer read another customer's orders.
     const { data: byUser } = await supabaseClient
       .from('orders')
-      .select('order_number, status, total, created_at, phone, order_items(quantity)')
+      .select('order_number, status, total, created_at, order_items(quantity)')
       .eq('user_id', user.id)
       .order('created_at', { ascending: false })
       .limit(50);
 
-    let rows = byUser || [];
-    if (profilePhone) {
-      const { data: allOrders } = await supabaseClient
-        .from('orders')
-        .select('order_number, status, total, created_at, phone, order_items(quantity)')
-        .order('created_at', { ascending: false })
-        .limit(500);
-      const seen = new Set(rows.map((row: any) => row.order_number));
-      const phoneKey = normalize(profilePhone);
-      for (const order of allOrders || []) {
-        if (!seen.has((order as any).order_number) && normalize((order as any).phone) === phoneKey) {
-          rows.push(order as any);
-        }
-      }
-      rows.sort((a: any, b: any) => String(b.created_at).localeCompare(String(a.created_at)));
-    }
+    const rows = byUser || [];
 
     return res.json({
       orders: rows.map((order: any) => ({
