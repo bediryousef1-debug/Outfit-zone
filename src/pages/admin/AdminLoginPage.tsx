@@ -42,7 +42,7 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({
     <div className="min-h-screen bg-[#08080a] flex items-center justify-center p-4 text-right selection:bg-neutral-800 selection:text-white">
       <div className="w-full max-w-md p-6 sm:p-8 rounded-2xl bg-[#0f0f13] border border-neutral-800 shadow-2xl space-y-6">
         <div className="text-center flex flex-col items-center justify-center space-y-3 pb-4 border-b border-neutral-800/80">
-          <OutfitZoneLogo variant="stacked" className="text-white" />
+          <OutfitZoneLogo variant="stacked" className="text-white" textColor="#ffffff" />
           <div className="space-y-1 mt-2">
             <h1 className="text-base sm:text-lg font-bold text-neutral-200">
               Outfit Zone Admin Dashboard

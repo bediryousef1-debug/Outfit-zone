@@ -72,10 +72,10 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
 
           {/* Brand */}
           <div className="flex items-center gap-2 shrink-0 min-w-0">
-            <OutfitZoneLogo
-              variant="horizontal"
-              className="text-white scale-90 sm:scale-100 origin-right"
-            />
+            <OutfitZoneLogo variant="mark" className="h-7 w-9 shrink-0" />
+            <span className="font-syne font-black tracking-[0.18em] text-[13px] leading-none text-white whitespace-nowrap">
+              OUTFIT ZONE
+            </span>
 
             <span className="text-[10px] font-mono bg-white text-black font-extrabold px-2 py-0.5 rounded shadow-sm shrink-0">
               ADMIN
