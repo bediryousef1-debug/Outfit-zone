@@ -293,8 +293,8 @@ const db = {
     store_name: 'Outfit Zone',
     shipping_fee: 65,
     whatsapp_number:
-      process.env.VITE_WHATSAPP_NUMBER || '201012345678',
-    phone_number: '01012345678',
+      process.env.VITE_WHATSAPP_NUMBER || '201271061218',
+    phone_number: '01271061218',
     inspection_available: true,
     exchange_policy:
       'استبدال المقاس متاح خلال 14 يوم من تاريخ الاستلام.',
@@ -349,8 +349,8 @@ const db = {
 
   contact_social: {
     id: 'contact_social_default',
-    whatsapp_number: '201012345678',
-    phone_number: '01012345678',
+    whatsapp_number: '201271061218',
+    phone_number: '01271061218',
     facebook_url: 'https://facebook.com/outfitzone.eg',
     instagram_url: 'https://instagram.com/outfitzone.eg',
     tiktok_url: 'https://tiktok.com/@outfitzone.eg',

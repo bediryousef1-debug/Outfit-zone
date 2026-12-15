@@ -31,8 +31,8 @@ export const AdminSettingsPage: React.FC = () => {
   const { settings, refreshData } = useStore();
 
   const [storeName, setStoreName] = useState('Outfit Zone');
-  const [whatsappNumber, setWhatsappNumber] = useState('201012345678');
-  const [phoneNumber, setPhoneNumber] = useState('01012345678');
+  const [whatsappNumber, setWhatsappNumber] = useState('201271061218');
+  const [phoneNumber, setPhoneNumber] = useState('01271061218');
   const [shippingFee, setShippingFee] = useState('65');
   const [inspectionAvailable, setInspectionAvailable] = useState(true);
   const [exchangePolicy, setExchangePolicy] = useState(
@@ -101,7 +101,7 @@ export const AdminSettingsPage: React.FC = () => {
     if (settings) {
       setStoreName(settings.store_name);
       setWhatsappNumber(settings.whatsapp_number);
-      setPhoneNumber(settings.phone_number || '01012345678');
+      setPhoneNumber(settings.phone_number || '01271061218');
       setShippingFee(String(settings.shipping_fee));
       setInspectionAvailable(settings.inspection_available);
       setExchangePolicy(settings.exchange_policy);

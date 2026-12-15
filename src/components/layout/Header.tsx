@@ -153,9 +153,10 @@ export const Header: React.FC<HeaderProps> = ({
                 const isActive = currentPath === link.path;
 
                 return (
-                  <button
+                  <a
                     key={link.path}
-                    onClick={() => handleNav(link.path)}
+                    href={link.path}
+                    onClick={(event) => { event.preventDefault(); handleNav(link.path); }}
                     className={`transition-colors py-1 cursor-pointer relative whitespace-nowrap ${
                       isActive
                         ? isDark
@@ -175,7 +176,7 @@ export const Header: React.FC<HeaderProps> = ({
                         }`}
                       />
                     )}
-                  </button>
+                  </a>
                 );
               })}
             </nav>
@@ -323,9 +324,10 @@ export const Header: React.FC<HeaderProps> = ({
           >
             <div className="space-y-2">
               {navLinks.map((link, index) => (
-                <button
+                <a
                   key={link.path}
-                  onClick={() => handleNav(link.path)}
+                  href={link.path}
+                  onClick={(event) => { event.preventDefault(); handleNav(link.path); }}
                   style={{ animationDelay: `${index * 55}ms` }}
                   className={`oz-menu-link w-full text-right py-3 px-4 rounded-xl text-sm font-bold transition-colors flex items-center justify-between cursor-pointer ${
                     currentPath === link.path
@@ -340,7 +342,7 @@ export const Header: React.FC<HeaderProps> = ({
                   <span>{link.label}</span>
 
                   <ChevronLeft className="w-4 h-4 text-neutral-400" />
-                </button>
+                </a>
               ))}
             </div>
 

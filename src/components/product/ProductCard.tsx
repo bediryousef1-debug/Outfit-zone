@@ -54,22 +54,16 @@ language === 'en'
 const TitleTag: 'h2' | 'h3' = headingLevel === 2 ? 'h2' : 'h3';
 
 return (
-<div
+<a
 data-oz-motion-card
  data-oz-lcp-priority={priority ? 'true' : undefined}
-onClick={() => onSelect(product.slug)}
+href={`/products/${product.slug}`}
+onClick={(event) => { event.preventDefault(); onSelect(product.slug); }}
 className={`group cursor-pointer oz-card-hover flex flex-col rounded-2xl overflow-hidden border ${
         isDark
           ? 'bg-[#121216] border-neutral-800/80 hover:border-neutral-600 shadow-md'
           : 'bg-white border-neutral-200 hover:border-neutral-400 hover:shadow-lg'
       }`}
-role="button"
-tabIndex={0}
-onKeyDown={(e) => {
-if (e.key === 'Enter' || e.key === ' ') {
-onSelect(product.slug);
-}
-}}
 >
 {/* Product Image Slot */} <div className="relative aspect-[3/4] w-full overflow-hidden bg-neutral-900/10"> <img
        src={primaryImage}
@@ -174,7 +168,7 @@ onSelect(product.slug);
       </span>
     </div>
   </div>
-</div>
+</a>
 
 );
 });
