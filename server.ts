@@ -349,8 +349,8 @@ const db = {
 
   contact_social: {
     id: 'contact_social_default',
-    whatsapp_number: '201012345678',
-    phone_number: '01012345678',
+    whatsapp_number: '201271061218',
+    phone_number: '01271061218',
     facebook_url: 'https://facebook.com/outfitzone.eg',
     instagram_url: 'https://instagram.com/outfitzone.eg',
     tiktok_url: 'https://tiktok.com/@outfitzone.eg',

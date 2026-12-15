@@ -120,8 +120,8 @@ export const api = {
         id: 'settings_default',
         store_name: 'Outfit Zone',
         shipping_fee: 65,
-        whatsapp_number: '201012345678',
-        phone_number: '01012345678',
+        whatsapp_number: '201271061218',
+        phone_number: '01271061218',
         inspection_available: true,
         exchange_policy:
           'استبدال المقاس متاح خلال 14 يوم من تاريخ الاستلام.',
