@@ -2337,10 +2337,10 @@ export const api = {
       throw new Error('الملف المختار يجب أن يكون صورة.');
     }
 
-    const optimizedFile = await optimizeImageForUpload(file);
+    const { main: optimizedFile } = await optimizeImageForUpload(file);
     const fileName = `editorial-${Date.now()}-${Math.random()
       .toString(36)
-      .slice(2, 8)}.webp`;
+      .slice(2, 8)}-1200.webp`;
     const path = `editorial/${fileName}`;
 
     const { error } = await supabase.storage
