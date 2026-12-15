@@ -41,8 +41,8 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
       id: 'account',
       label: t('nav.account', 'حسابي'),
       icon: User,
-      path: '/about',
-      isActive: currentPath === '/about' || currentPath === '/admin',
+      path: '/account',
+      isActive: currentPath.startsWith('/account'),
     },
   ];
 

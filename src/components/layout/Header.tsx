@@ -41,6 +41,7 @@ export const Header: React.FC<HeaderProps> = ({
     { label: t('nav.products', 'الموديلات'), path: '/products' },
     { label: t('nav.track', 'تتبع طلبك'), path: '/track' },
     { label: t('nav.about', 'قصة البراند'), path: '/about' },
+    { label: t('nav.account', 'حسابي'), path: '/account' },
   ];
 
 

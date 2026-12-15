@@ -67,6 +67,8 @@ View your app in AI Studio: https://ai.studio/apps/e12086fe-488b-4f0c-87f5-d19d3
 6. Delete the demo orders and fix the `/products/tt` slug.
 7. Then: real product photography, terms / returns / privacy pages, and only after that, marketing.
 
+**Customer accounts:** registration, login, password reset and the account page live at `/account`. Auth is Supabase Auth; confirmation and reset emails use Supabase's built-in mailer for now, so swapping in Resend later is a Supabase setting, not a rebuild. Guest checkout never touches auth: `POST /api/orders` links `user_id` only when a valid session is present and ignores a missing one. Account status lives in `public.profiles.status` (`active` | `banned`); a banned account is refused at sign-in, by the profile update policy, and by `GET /api/account/orders`. The migration is `supabase/migrations/011_profiles_and_account_status.sql` and must be applied before bans or profile rows exist.
+
 **Image uploads:** every admin upload (products, hero slides, categories, editorial and rich-text images) goes through `optimizeImageForUpload` in `src/lib/supabase.ts`. It re-encodes to WebP at quality 75, caps the long edge at 1200px, strips metadata, writes a 640px thumbnail sibling, and fails loudly instead of storing the original. Any new upload surface must call `uploadProductImage` (or that helper) rather than writing to Storage directly, so this stays the only path.
 
 **Not done:** the BreadcrumbList structured data. It needs a short session of its own in `server.ts` to find the exact injection point.

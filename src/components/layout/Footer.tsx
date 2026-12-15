@@ -354,6 +354,16 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                   {t('nav.track', 'تتبع حالة طلبك')}
                 </a>
               </li>
+
+              <li>
+                <a
+                  href="/account"
+                  onClick={(event) => { event.preventDefault(); onNavigate('/account'); }}
+                  className="hover:text-white transition-colors text-right cursor-pointer"
+                  >
+                  {t('nav.account', 'حسابي')}
+                </a>
+              </li>
             </ul>
 
           </div>
