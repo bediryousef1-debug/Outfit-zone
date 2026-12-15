@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { Upload, X, AlertCircle, Check, Loader2, Link, Image as ImageIcon } from 'lucide-react';
-import { uploadProductImage } from '../../lib/supabase';
+import { uploadProductImage, type UploadSurface } from '../../lib/supabase';
 
 interface AdminImageUploadProps {
   value?: string;
@@ -8,6 +8,7 @@ interface AdminImageUploadProps {
   label?: string;
   helperText?: string;
   aspectRatio?: 'square' | 'video' | 'portrait' | 'auto';
+  surface?: UploadSurface;
   className?: string;
 }
 
@@ -17,6 +18,7 @@ export const AdminImageUpload: React.FC<AdminImageUploadProps> = ({
   label = 'صورة',
   helperText,
   aspectRatio = 'portrait',
+  surface = 'products',
   className = '',
 }) => {
   const [isUploading, setIsUploading] = useState(false);
@@ -53,7 +55,7 @@ export const AdminImageUpload: React.FC<AdminImageUploadProps> = ({
 
     try {
       // 3. Upload to Storage
-      const uploadedUrl = await uploadProductImage(file);
+      const uploadedUrl = await uploadProductImage(file, surface);
       if (!uploadedUrl) {
         throw new Error('لم يتم استلام رابط صالح للصورة بعد الرفع.');
       }
