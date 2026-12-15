@@ -760,7 +760,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               data-oz-product-main-image
               key={displayedImageUrl}
               src={resolveImageUrl(displayedImageUrl)}
-              srcSet={getResponsiveImageSrcSet(resolveImageUrl(displayedImageUrl))}
+              srcSet={getResponsiveImageSrcSet(displayedImageUrl)}
               sizes="(max-width: 1023px) 100vw, 58vw"
               alt={getLocalizedProductName(
                 product,

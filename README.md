@@ -67,4 +67,6 @@ View your app in AI Studio: https://ai.studio/apps/e12086fe-488b-4f0c-87f5-d19d3
 6. Delete the demo orders and fix the `/products/tt` slug.
 7. Then: real product photography, terms / returns / privacy pages, and only after that, marketing.
 
+**Image uploads:** every admin upload (products, hero slides, categories, editorial and rich-text images) goes through `optimizeImageForUpload` in `src/lib/supabase.ts`. It re-encodes to WebP at quality 75, caps the long edge at 1200px, strips metadata, writes a 640px thumbnail sibling, and fails loudly instead of storing the original. Any new upload surface must call `uploadProductImage` (or that helper) rather than writing to Storage directly, so this stays the only path.
+
 **Not done:** the BreadcrumbList structured data. It needs a short session of its own in `server.ts` to find the exact injection point.

@@ -27,7 +27,7 @@ for (const image of images) {
     await sharp(input)
       .rotate()
       .resize({ width, withoutEnlargement: true })
-      .webp({ quality: width <= 480 ? 70 : 76, effort: 5 })
+      .webp({ quality: 75, effort: 5 })
       .toFile(output);
 
     const outputStat = await fs.stat(output);
@@ -39,7 +39,7 @@ for (const image of images) {
   await sharp(input)
     .rotate()
     .resize({ width: image.widths[image.widths.length - 1], withoutEnlargement: true })
-    .webp({ quality: 76, effort: 5 })
+    .webp({ quality: 75, effort: 5 })
     .toFile(canonical);
 
   const canonicalStat = await fs.stat(canonical);
