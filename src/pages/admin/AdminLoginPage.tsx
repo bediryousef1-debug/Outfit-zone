@@ -15,10 +15,19 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({
   const { signInWithEmailPassword, authError, isLoading } = useAdminAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [formError, setFormError] = useState('');
+
+  // Arabic messages instead of the browser's own English bubble (form is noValidate).
+  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const success = await signInWithEmailPassword(email, password);
+    setFormError('');
+    const cleanEmail = email.trim();
+    if (!cleanEmail) { setFormError('اكتب البريد الإلكتروني.'); return; }
+    if (!emailPattern.test(cleanEmail)) { setFormError('اكتب بريد إلكتروني صحيح، مثال name@example.com.'); return; }
+    if (!password) { setFormError('اكتب كلمة المرور.'); return; }
+    const success = await signInWithEmailPassword(cleanEmail, password);
     if (success) {
       if (onLoginSuccess) {
         onLoginSuccess();
@@ -44,14 +53,14 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({
           </div>
         </div>
 
-        {authError && (
+        {(formError || authError) && (
           <div className="p-3.5 rounded-xl bg-red-950/70 border border-red-800/80 flex items-start gap-2.5 text-xs text-red-200 leading-relaxed animate-in fade-in">
             <AlertCircle className="w-4 h-4 text-red-400 mt-0.5 shrink-0" />
-            <span>{authError}</span>
+            <span>{formError || authError}</span>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
           <div>
             <label className="block text-xs font-semibold text-neutral-300 mb-1.5">
               Email / البريد الإلكتروني

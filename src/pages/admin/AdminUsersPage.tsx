@@ -63,6 +63,11 @@ export const AdminUsersPage: React.FC = () => {
 
   const addAdmin = async (event: React.FormEvent) => {
     event.preventDefault();
+    const cleanEmail = email.trim();
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setError('اكتب بريد إلكتروني صحيح، مثال name@example.com.');
+      return;
+    }
     setSaving(true);
     setError('');
     setMessage('');
@@ -130,7 +135,7 @@ export const AdminUsersPage: React.FC = () => {
       <section className="rounded-xl border border-neutral-800 bg-neutral-900/60 p-4 sm:p-5">
         <div className="mb-3 flex items-center gap-2 text-white"><UserPlus className="h-5 w-5" /><h2 className="font-bold">إضافة أدمن</h2></div>
         <p className="mb-4 text-sm text-neutral-400">أدخل بريد حساب مسجل بالفعل في الموقع. لن يتم إنشاء حساب جديد أو إرسال كلمة مرور.</p>
-        <form onSubmit={addAdmin} className="flex flex-col gap-2 sm:flex-row">
+        <form onSubmit={addAdmin} noValidate className="flex flex-col gap-2 sm:flex-row">
           <input type="email" required value={email} onChange={(event) => setEmail(event.target.value)}
             placeholder="user@example.com" dir="ltr"
             className="min-w-0 flex-1 rounded-lg border border-neutral-700 bg-black/40 px-3 py-2.5 text-left text-sm text-white outline-none focus:border-neutral-400" />
