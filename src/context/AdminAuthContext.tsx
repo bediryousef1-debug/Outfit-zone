@@ -70,7 +70,9 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         setAdminEmail(session.user?.email || null);
         setAuthError(null);
       } else {
-        await supabase.auth.signOut();
+        // A customer account is signed in. Never sign it out from here: this
+        // provider wraps the whole site, so signing out would end a valid
+        // customer session the moment they logged in. Just refuse admin access.
         setAdminEmail(null);
       }
     } catch (err) {
@@ -148,7 +150,6 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           setIsLoading(false);
           return true;
         } else {
-          await supabase.auth.signOut();
           setAdminEmail(null);
           setAuthError('هذا الحساب غير مصرح له بالدخول إلى لوحة التحكم.');
           setIsLoading(false);
