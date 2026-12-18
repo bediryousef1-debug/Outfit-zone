@@ -123,10 +123,7 @@ className={`group cursor-pointer oz-card-hover flex flex-col rounded-2xl overflo
         <span>
           {localizedCategory || t('product.streetwear', 'Streetwear')}
         </span>
-        <span aria-hidden="true">·</span>
-        <span>
-          {t('product.egyptian_cotton', 'Egyptian Cotton')}
-        </span>
+
       </div>
 
       <TitleTag
