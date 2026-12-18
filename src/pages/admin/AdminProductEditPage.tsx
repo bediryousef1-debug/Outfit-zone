@@ -1025,7 +1025,7 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
 
           <div>
             <label className="block text-xs font-semibold text-neutral-300 mb-1.5">
-              تفاصيل الخامة والنسيج بالإنجليزية
+              لينك منتج Vendoor (بيظهر في صفحة الأوردر)
             </label>
 
             <input
@@ -1035,7 +1035,7 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
               onChange={(e) =>
                 setFabricDetailsEn(e.target.value)
               }
-              placeholder="e.g. 100% Egyptian cotton, 240 GSM, pre-shrunk..."
+              placeholder="https://aff.ven-door.com/product/1234"
               className="w-full bg-neutral-900 border border-neutral-800 rounded-lg py-2 px-3 text-xs text-white text-left focus:outline-none focus:border-white"
             />
           </div>
