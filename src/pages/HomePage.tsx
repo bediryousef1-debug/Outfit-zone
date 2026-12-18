@@ -692,8 +692,10 @@ export const HomePage: React.FC<HomePageProps> = ({
                   </span>
                 </div>
 
-                <div className="font-mono text-xs opacity-75">
-                  0{activeSlide + 1} / 0{currentSlides.length}
+                <div className="font-mono text-xs opacity-75" dir="ltr">
+                  <span dir="ltr" style={{ unicodeBidi: 'isolate' }}>
+                    0{activeSlide + 1} / 0{currentSlides.length}
+                  </span>
                 </div>
               </div>
 
