@@ -301,12 +301,31 @@ export const AdminProductsPage: React.FC<AdminProductsPageProps> = ({
 
                       <td className="py-3 px-4">
                         <div className="flex items-center justify-center gap-2">
+                          {String(product.fabric_details_en || '').trim().startsWith('http') ? (
+                            <a
+                              href={String(product.fabric_details_en).trim()}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="p-1.5 rounded-lg bg-emerald-950 hover:bg-emerald-900 text-emerald-300 hover:text-emerald-200 transition-colors"
+                              title="فتح عند المورد ↗"
+                            >
+                              <ExternalLink className="w-3.5 h-3.5" />
+                            </a>
+                          ) : (
+                            <span
+                              className="p-1.5 rounded-lg bg-neutral-900 text-neutral-600 cursor-not-allowed"
+                              title="مفيش رابط مورد محفوظ"
+                            >
+                              <ExternalLink className="w-3.5 h-3.5" />
+                            </span>
+                          )}
+
                           <a
                             href={`/product/${product.slug}`}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="p-1.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-neutral-300 hover:text-white transition-colors"
-                            title="عرض في المتجر"
+                            title="معاينة في المتجر"
                           >
                             <ExternalLink className="w-3.5 h-3.5" />
                           </a>

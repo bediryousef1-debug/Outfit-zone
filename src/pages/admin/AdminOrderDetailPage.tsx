@@ -341,6 +341,20 @@ export const AdminOrderDetailPage: React.FC<AdminOrderDetailPageProps> = ({ orde
                       <span>·</span>
                       <span>الكمية: {item.quantity}</span>
                     </div>
+                    {vendorLinks[item.product_id] ? (
+                      <a
+                        href={vendorLinks[item.product_id]}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 mt-1.5 text-[11px] font-bold text-emerald-400 hover:text-emerald-300 underline underline-offset-2"
+                      >
+                        فتح عند المورد ↗
+                      </a>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 mt-1.5 text-[11px] text-neutral-500">
+                        فتح عند المورد ↗ (مفيش رابط مورد محفوظ)
+                      </span>
+                    )}
                     {storeLinks[item.product_id] && (
                       <a
                         href={storeLinks[item.product_id]}
@@ -348,17 +362,7 @@ export const AdminOrderDetailPage: React.FC<AdminOrderDetailPageProps> = ({ orde
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 mt-1.5 ml-3 text-[11px] font-bold text-sky-400 hover:text-sky-300 underline underline-offset-2"
                       >
-                        عرض في المتجر ↗
-                      </a>
-                    )}
-                    {vendorLinks[item.product_id] && (
-                      <a
-                        href={vendorLinks[item.product_id]}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 mt-1.5 text-[11px] font-bold text-emerald-400 hover:text-emerald-300 underline underline-offset-2"
-                      >
-                        اطلب من Vendoor ↗
+                        معاينة في المتجر ↗
                       </a>
                     )}
                   </div>
