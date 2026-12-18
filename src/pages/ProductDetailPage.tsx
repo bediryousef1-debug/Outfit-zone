@@ -37,6 +37,16 @@ interface ProductDetailPageProps {
   onNavigate: (path: string) => void;
 }
 
+// Products whose gallery carries one photo per colour, in colour order.
+// Anything not listed here keeps its main image when a colour is picked,
+// so a colour can never show another colour's photo.
+const COLOR_SWATCH_GALLERIES = [
+  'sneakers-leather-classic',
+  'sneakers-suede-casual',
+  'sneakers-runner-light',
+  'sweatshirt-round-print',
+];
+
 export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   slug,
   onBack,
@@ -409,6 +419,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
     setCustomColorImage(null);
 
     if (
+      COLOR_SWATCH_GALLERIES.includes(product.slug) &&
       colorOrder.length > 1 &&
       images.length >= colorOrder.length &&
       colorIdx > -1
