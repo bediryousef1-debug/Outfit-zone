@@ -84,10 +84,17 @@ export const AdminImageUpload: React.FC<AdminImageUploadProps> = ({
     }
   };
 
-  const handleManualUrlSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!manualUrl.trim()) return;
-    onChange(manualUrl.trim());
+  const handleManualUrlSubmit = () => {
+    const value = manualUrl.trim();
+    if (!value) return;
+    try {
+      const url = new URL(value);
+      if (!['https:', 'http:'].includes(url.protocol)) throw new Error('Unsupported image URL');
+    } catch {
+      setError('اكتب رابط صورة صحيح يبدأ بـ https://');
+      return;
+    }
+    onChange(value);
     setManualUrl('');
     setShowUrlInput(false);
     setError(null);
@@ -120,21 +127,25 @@ export const AdminImageUpload: React.FC<AdminImageUploadProps> = ({
 
       {/* Manual URL input fallback if needed */}
       {showUrlInput && (
-        <form onSubmit={handleManualUrlSubmit} className="flex gap-2 mb-2">
+        <div className="flex gap-2 mb-2">
           <input
             type="url"
             placeholder="https://example.com/image.jpg"
             value={manualUrl}
             onChange={(e) => setManualUrl(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') { e.preventDefault(); handleManualUrlSubmit(); }
+            }}
             className="flex-1 rounded-lg border border-neutral-800 bg-neutral-900 px-3 py-1.5 text-xs text-white placeholder-neutral-500 focus:border-white focus:outline-none font-mono"
           />
           <button
-            type="submit"
+            type="button"
+            onClick={handleManualUrlSubmit}
             className="px-3 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-white rounded-lg text-xs font-bold transition-colors cursor-pointer"
           >
             حفظ
           </button>
-        </form>
+        </div>
       )}
 
       {/* Main Upload Box */}
