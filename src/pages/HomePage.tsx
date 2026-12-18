@@ -709,7 +709,9 @@ export const HomePage: React.FC<HomePageProps> = ({
                   >
                     {localizedTitleLine1}
                   </span>
-
+                  {/* The two title lines render inline, so keep an explicit space
+                      between them or the Arabic words run together. */}
+                  {' '}
                   <span
                     className={`block transition-colors duration-300 ${
                       isDark ? 'text-white' : 'text-black'
