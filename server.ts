@@ -2064,6 +2064,16 @@ app.get('/products/:slug', async (req: Request, res: Response) => {
     } else {
       html = html.replace('</head>', '    ' + canonicalTag + '\n  </head>');
     }
+    // The server-rendered product block carries its own inline styles, so the
+    // app stylesheet does not need to block the first paint. Nothing else is on
+    // screen before React mounts, and the sheet is loaded well before that.
+    html = html.replace(/<link rel="stylesheet"([^>]*?)href="(\/assets\/[^"]+\.css)"([^>]*?)>/g,
+      function (match: string, pre: string, href: string, post: string) {
+        if (match.indexOf('media=') >= 0) return match;
+        return '<link rel="stylesheet"' + pre + 'href="' + href + '"' + post +
+          ' media="print" onload="this.media=\'all\'">';
+      });
+
     html = html.replace('</head>', '    <script type="application/ld+json">' +
       JSON.stringify(jsonLd).replace(/</g, '\\u003c') + '</script>\n  </head>');
 
