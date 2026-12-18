@@ -826,8 +826,13 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                     <img
                       src={resolveImageUrl(
                         img.image_url
+                      ).replace(
+                        /-1200\.webp/,
+                        '-640.webp'
                       )}
                       alt=""
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-cover"
                     />
                   </button>
