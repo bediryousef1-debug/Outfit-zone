@@ -397,30 +397,24 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   const handleSelectColor = (col: string) => {
     setSelectedColor(col);
 
-    // Look for color-specific image among variants of this color
-    const colorVariantWithImg = variants.find(
-      (v) =>
-        v.color === col &&
-        Boolean(v.image_url)
-    );
+    // Switch to the photo that belongs to this colour. The gallery is
+    // ordered one image per colour (colour order = order colours first
+    // appear in the variants), so the colour index picks the image.
+    const colorOrder: string[] = [];
+    variants.forEach((v) => {
+      if (!colorOrder.includes(v.color)) colorOrder.push(v.color);
+    });
+    const colorIdx = colorOrder.indexOf(col);
 
-    if (colorVariantWithImg?.image_url) {
-      setCustomColorImage(
-        colorVariantWithImg.image_url
-      );
+    setCustomColorImage(null);
 
-      const imgIdx = images.findIndex(
-        (img) =>
-          img.image_url ===
-          colorVariantWithImg.image_url
-      );
-
-      if (imgIdx > -1) {
-        setSelectedImageIndex(imgIdx);
-      }
+    if (
+      colorOrder.length > 1 &&
+      images.length >= colorOrder.length &&
+      colorIdx > -1
+    ) {
+      setSelectedImageIndex(colorIdx);
     } else {
-      // Fallback to product primary image
-      setCustomColorImage(null);
       setSelectedImageIndex(0);
     }
 
