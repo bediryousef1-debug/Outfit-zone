@@ -805,6 +805,35 @@ export const api = {
           (b.sort_order ?? 0)
       );
 
+    // 0) Prefetch started in index.html before the app bundle parsed
+    const prefetch = (window as any).__ozProductPrefetch as
+      | { slug: string; promise: Promise<any> }
+      | undefined;
+
+    if (prefetch && prefetch.slug === normalizedSlug) {
+      try {
+        const early = await prefetch.promise;
+
+        if (early && early.id) {
+          const earlyProduct: Product = {
+            ...early,
+            images: sortImages(early.images || []),
+            variants: early.variants || [],
+          };
+
+          setCached(
+            cacheKey,
+            earlyProduct,
+            60_000
+          );
+
+          return earlyProduct;
+        }
+      } catch {
+        // fall through to the normal lookup
+      }
+    }
+
     // 1) Supabase
     if (
       isSupabaseConfigured &&
