@@ -1710,14 +1710,25 @@ app.get(['/', '/products', '/about', '/contact'], async (req: Request, res: Resp
       };
       const widths = optimizedFiles[filename];
       const baseName = filename.replace(/\.jpg$/i, '');
+      // Uploaded product photos are stored as -1200 and -640 variants. The card
+      // slot is ~320 CSS px, so serve the -640 file by default and let srcset
+      // pick the large one only on wide, high-DPR screens.
+      const isUploaded1200 = !!rawImage && /-1200\.webp(\?|$)/.test(rawImage);
+      const uploaded640 = isUploaded1200
+        ? rawImage.replace(/-1200(\.webp)/, '-640$1')
+        : '';
       const image = rawImage
         ? widths
           ? siteUrl + '/optimized/' + baseName + '-480.webp'
-          : (/^https?:\/\//i.test(rawImage) ? rawImage : new URL(rawImage, siteUrl).toString())
+          : isUploaded1200
+            ? (new URL(uploaded640, siteUrl)).toString()
+            : (/^https?:\/\//i.test(rawImage) ? rawImage : new URL(rawImage, siteUrl).toString())
         : '';
       const srcSet = widths
         ? widths.map((width) => siteUrl + '/optimized/' + baseName + '-' + width + '.webp ' + width + 'w').join(', ')
-        : '';
+        : isUploaded1200
+          ? siteUrl + uploaded640 + ' 640w, ' + (new URL(rawImage, siteUrl)).toString() + ' 1200w'
+          : '';
       const name = String(product.name || 'Outfit Zone');
       const href = '/products/' + encodeURIComponent(String(product.slug));
       const price = product.price === null || product.price === undefined || product.price === ''
