@@ -3,17 +3,22 @@ import { useTheme } from '../../context/ThemeContext';
 
 interface OutfitZoneLogoProps {
   className?: string;
-  variant?: 'stacked' | 'horizontal' | 'mark' | 'center-editorial';
+  variant?: 'stacked' | 'horizontal' | 'mark' | 'center-editorial' | 'lockup';
   iconSize?: number;
   textColor?: string;
+  /** For surfaces with a fixed background that does not follow the theme. */
+  appearance?: 'auto' | 'on-light' | 'on-dark';
 }
 
 export const OutfitZoneLogo: React.FC<OutfitZoneLogoProps> = ({
   className = 'h-10',
   variant = 'horizontal',
   textColor,
+  appearance = 'auto',
 }) => {
   const { isDark } = useTheme();
+
+  const onDark = appearance === 'auto' ? isDark : appearance === 'on-dark';
 
   // Outer logo color:
   // Light mode = black
@@ -24,6 +29,20 @@ export const OutfitZoneLogo: React.FC<OutfitZoneLogoProps> = ({
   // Light mode = white
   // Dark mode = black
   const cutoutColor = isDark ? '#0c0c0e' : '#ffffff';
+
+  // Official drawn logo (hanger + wordmark), used as supplied.
+  if (variant === 'lockup') {
+    return (
+      <img
+        src={onDark ? '/brand/logo-white.png' : '/brand/logo-black.png'}
+        alt="Outfit Zone"
+        width={456}
+        height={400}
+        draggable={false}
+        className={`w-auto select-none object-contain ${className}`}
+      />
+    );
+  }
 
   if (variant === 'stacked') {
     return (

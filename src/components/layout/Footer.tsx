@@ -168,10 +168,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           {/* Brand Info with Official Logo */}
           <div className="md:col-span-2 space-y-3">
-            <OutfitZoneLogo
-              variant="horizontal"
-              className={isDark ? 'text-white' : 'text-neutral-900'}
-            />
+            <OutfitZoneLogo variant="lockup" className="h-[72px]" />
 
             <p
               className={`text-xs max-w-md leading-relaxed mt-2 ${

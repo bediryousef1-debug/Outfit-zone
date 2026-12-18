@@ -193,8 +193,8 @@ export const Header: React.FC<HeaderProps> = ({
               aria-label="Outfit Zone Home"
             >
               <OutfitZoneLogo
-                variant="center-editorial"
-                className={`${isDark ? 'text-white' : 'text-black'} max-w-[120px] sm:max-w-none`}
+                variant="lockup"
+                className="h-[56px] sm:h-[60px] max-w-[96px] sm:max-w-none"
               />
             </button>
           </div>
