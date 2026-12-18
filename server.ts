@@ -1973,16 +1973,18 @@ app.get('/products/:slug', async (req: Request, res: Response) => {
   const price = Number(product.price);
   let stockKnown = false;
   let totalStock = 0;
+  let variantRows: any[] = [];
 
   if (supabaseClient) {
     try {
       const { data: variants, error: variantsError } = await supabaseClient
         .from('product_variants')
-        .select('stock_quantity')
+        .select('color, size, stock_quantity')
         .eq('product_id', product.id);
       if (variantsError) throw variantsError;
       if (Array.isArray(variants)) {
         stockKnown = true;
+        variantRows = variants as any[];
         totalStock = variants.reduce((sum: number, variant: any) =>
           sum + Math.max(0, Number(variant.stock_quantity) || 0), 0);
       }
@@ -1991,6 +1993,7 @@ app.get('/products/:slug', async (req: Request, res: Response) => {
     }
   } else {
     const variants = db.product_variants.filter((item: any) => item.product_id === product.id);
+    variantRows = variants as any[];
     stockKnown = true;
     totalStock = variants.reduce((sum: number, variant: any) =>
       sum + Math.max(0, Number(variant.stock_quantity) || 0), 0);
@@ -2064,18 +2067,111 @@ app.get('/products/:slug', async (req: Request, res: Response) => {
     html = html.replace('</head>', '    <script type="application/ld+json">' +
       JSON.stringify(jsonLd).replace(/</g, '\\u003c') + '</script>\n  </head>');
 
-    const productImageHtml = image
-      ? '<img src="' + escapeHtml(image) + '" alt="' + escapeHtml(name) +
-        '" loading="eager" width="600" height="800">'
+    const fmtPrice = (value: number) => Number(value).toLocaleString('en-US');
+
+    const seenSizes = new Set<string>();
+    const sizeChips = variantRows
+      .filter((v: any) => Number(v.stock_quantity) > 0 && v.size)
+      .map((v: any) => String(v.size).trim())
+      .filter((size: string) => {
+        if (!size || seenSizes.has(size)) return false;
+        seenSizes.add(size);
+        return true;
+      })
+      .slice(0, 14);
+
+    const colourList = Array.from(
+      new Set(
+        variantRows
+          .map((v: any) => String(v.color || '').trim())
+          .filter(Boolean)
+      )
+    ).slice(0, 6);
+
+    const galleryImages = imageRows
+      .map((row: any) => row.image_url)
+      .filter((value: any) =>
+        typeof value === 'string' && value.trim() && !value.trim().startsWith('data:')
+      )
+      .slice(0, 4);
+
+    const comparePrice = Number(product.compare_at_price);
+
+    const chipStyle =
+      'display:inline-flex;align-items:center;justify-content:center;min-width:52px;' +
+      'padding:9px 14px;border:1px solid rgba(128,128,128,.45);border-radius:12px;' +
+      'font-size:14px;font-weight:700;line-height:1;color:inherit;';
+
+    const thumbStyle =
+      'width:72px;height:88px;object-fit:cover;border-radius:10px;' +
+      'border:1px solid rgba(128,128,128,.28);background:rgba(128,128,128,.08);';
+
+    const thumbsHtml = galleryImages
+      .slice(1)
+      .map((url: string) => '<img src="' + escapeHtml(url) + '" alt="" style="' + thumbStyle + '">')
+      .join('');
+
+    const sizeChipsHtml = sizeChips.length
+      ? '<p style="font-size:13px;opacity:.65;margin:18px 0 8px">المقاسات المتوفرة</p>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:8px">' +
+        sizeChips
+          .map((size: string) => '<span style="' + chipStyle + '">' + escapeHtml(size) + '</span>')
+          .join('') +
+        '</div>'
       : '';
-    const productBodyHtml = '<main class="oz-seo-fallback" dir="rtl" lang="ar">' +
-      '<nav aria-label="مسار التنقل"><a href="/">الرئيسية</a> / <a href="/products">المنتجات</a></nav>' +
-      '<article>' + productImageHtml +
-      '<h1>' + escapeHtml(name) + '</h1>' +
-      '<p>' + escapeHtml(description) + '</p>' +
-      (Number.isFinite(price) ? '<p>' + escapeHtml(price.toLocaleString('en-EG')) + ' جنيه مصري</p>' : '') +
-      '<a href="/products">العودة إلى جميع المنتجات</a>' +
-      '</article></main>';
+
+    const colourHtml = colourList.length
+      ? '<p style="font-size:13px;opacity:.65;margin:0 0 6px">اللون: ' +
+        escapeHtml(colourList.join(' · ')) +
+        '</p>'
+      : '';
+
+    const compareHtml =
+      Number.isFinite(comparePrice) && comparePrice > price
+        ? '<span style="font-size:15px;text-decoration:line-through;opacity:.5">' +
+          fmtPrice(comparePrice) +
+          ' جنيه</span>'
+        : '';
+
+    const productBodyHtml =
+      '<main class="oz-seo-fallback" dir="rtl" lang="ar" style="' +
+      'max-width:1200px;margin:0 auto;padding:28px 16px 44px;display:grid;' +
+      'grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start;' +
+      'font-family:Cairo,system-ui,-apple-system,Segoe UI,sans-serif;color:inherit">' +
+      '<div style="display:flex;flex-direction:column;gap:10px">' +
+      (image
+        ? '<img src="' + escapeHtml(image) + '" alt="' + escapeHtml(name) +
+          '" loading="eager" fetchpriority="high" width="600" height="800" style="' +
+          'width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:20px;' +
+          'background:rgba(128,128,128,.08)">'
+        : '') +
+      (thumbsHtml ? '<div style="display:flex;gap:8px">' + thumbsHtml + '</div>' : '') +
+      '</div>' +
+      '<div>' +
+      '<p style="font-size:11px;letter-spacing:.14em;opacity:.55;margin:0 0 10px">OUTFIT ZONE</p>' +
+      '<h1 style="font-size:clamp(22px,2.6vw,34px);line-height:1.25;margin:0 0 14px;font-weight:800">' +
+      escapeHtml(name) +
+      '</h1>' +
+      '<div style="display:flex;align-items:baseline;gap:12px;margin:0 0 16px;flex-wrap:wrap">' +
+      (Number.isFinite(price)
+        ? '<span style="font-size:clamp(24px,2.4vw,30px);font-weight:800">' +
+          fmtPrice(price) +
+          ' جنيه</span>'
+        : '') +
+      compareHtml +
+      '<span style="font-size:12px;opacity:.6">(الدفع عند الاستلام)</span>' +
+      '</div>' +
+      colourHtml +
+      sizeChipsHtml +
+      '<p style="font-size:12px;opacity:.55;margin:20px 0 0">جارٍ تجهيز خيارات الطلب…</p>' +
+      '<p style="font-size:13px;opacity:.7;margin:14px 0 0;line-height:1.7">' +
+      escapeHtml(description.slice(0, 220)) +
+      '</p>' +
+      '<p style="margin:18px 0 0"><a href="/products" style="color:inherit;opacity:.7;font-size:13px">العودة إلى جميع المنتجات</a></p>' +
+      '</div>' +
+      '</main>' +
+      '<style>@media (max-width:860px){.oz-seo-fallback{grid-template-columns:1fr!important;gap:18px!important}}</style>';
+
     html = html.replace('<div id="root"></div>',
       '<div id="root">' + productBodyHtml + '</div>');
 
