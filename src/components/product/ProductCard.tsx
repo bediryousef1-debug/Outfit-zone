@@ -93,7 +93,8 @@ className={`group cursor-pointer oz-card-hover flex flex-col rounded-2xl overflo
 
       {hasDiscount && !isOutOfStock && (
         <span className="text-[10px] font-bold bg-red-600 text-white px-2 py-0.5 rounded-full font-mono-numbers shadow-sm">
-          -{discountPercent}%
+          {t('product.discount', 'خصم')}{' '}
+          <span dir="ltr">{discountPercent}%</span>
         </span>
       )}
     </div>
