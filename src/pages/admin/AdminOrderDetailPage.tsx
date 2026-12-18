@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ArrowRight, Phone, MessageCircle, Truck, Package, Clock, CheckCircle, ShieldAlert, Trash2, AlertTriangle, Ticket, Tag } from 'lucide-react';
 import { Order, OrderStatus } from '../../types';
 import { api } from '../../services/api';
+import { supabase } from '../../lib/supabase';
 import { formatPrice, ORDER_STATUS_LABELS } from '../../utils/constants';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 
@@ -16,6 +17,7 @@ export const AdminOrderDetailPage: React.FC<AdminOrderDetailPageProps> = ({ orde
   const [isLoading, setIsLoading] = useState(true);
   const [isUpdating, setIsUpdating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [vendorLinks, setVendorLinks] = useState<Record<string, string>>({});
 
   // Deletion modal state
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -28,6 +30,22 @@ export const AdminOrderDetailPage: React.FC<AdminOrderDetailPageProps> = ({ orde
       const found = await api.adminGetOrderById(orderId);
       if (found) {
         setOrder(found);
+        const ids = Array.from(
+          new Set((found.order_items || []).map((i) => i.product_id).filter(Boolean))
+        ) as string[];
+        if (ids.length) {
+          const { data: prods } = await supabase
+            .from('products')
+            .select('id, fabric_details_en')
+            .in('id', ids);
+          const map: Record<string, string> = {};
+          (prods || []).forEach((pr: any) => {
+            if (pr.fabric_details_en && String(pr.fabric_details_en).startsWith('http')) {
+              map[pr.id] = pr.fabric_details_en;
+            }
+          });
+          setVendorLinks(map);
+        }
       } else {
         setError('الطلب غير موجود');
       }
@@ -317,6 +335,16 @@ export const AdminOrderDetailPage: React.FC<AdminOrderDetailPageProps> = ({ orde
                       <span>·</span>
                       <span>الكمية: {item.quantity}</span>
                     </div>
+                    {vendorLinks[item.product_id] && (
+                      <a
+                        href={vendorLinks[item.product_id]}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 mt-1.5 text-[11px] font-bold text-emerald-400 hover:text-emerald-300 underline underline-offset-2"
+                      >
+                        اطلب من Vendoor ↗
+                      </a>
+                    )}
                   </div>
 
                   <span className="font-mono-numbers font-bold text-white">
