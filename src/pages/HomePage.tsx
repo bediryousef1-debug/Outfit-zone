@@ -23,6 +23,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { getResponsiveImageSrcSet, resolveImageUrl } from '../utils/imageHelper';
 import { ZoneMarquee } from '../motion/ZoneMarquee';
 import { useHomeCinema } from '../motion/useHomeCinema';
+import { HeroShader } from '../motion/HeroShader';
 
 interface HomePageProps {
   onNavigate: (path: string) => void;
@@ -682,8 +683,9 @@ export const HomePage: React.FC<HomePageProps> = ({
             : 'Outfit Zone offers and collections'
         }
       >
+        <HeroShader />
         <div className="oz-hero-zone-word" data-oz-zone-parallax aria-hidden="true"><span>OUTFIT ZONE</span></div>
-        <div className="oz-hero-content max-w-7xl mx-auto px-4 sm:px-6 py-3 sm:py-5 lg:py-6">
+        <div className="oz-hero-content relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-3 sm:py-5 lg:py-6">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 lg:gap-10 items-center">
             <div key={`copy-${currentSlide.id}`} className="lg:col-span-6 space-y-2.5 sm:space-y-3.5 text-right order-2 lg:order-1 transition-all duration-300 oz-hero-copy oz-hero-slide-copy">
               <div className="flex items-center justify-between text-[11px] sm:text-xs font-bold tracking-widest uppercase text-neutral-400">
