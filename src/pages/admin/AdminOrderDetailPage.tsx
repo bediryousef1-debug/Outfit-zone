@@ -18,7 +18,6 @@ export const AdminOrderDetailPage: React.FC<AdminOrderDetailPageProps> = ({ orde
   const [isUpdating, setIsUpdating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [vendorLinks, setVendorLinks] = useState<Record<string, string>>({});
-  const [storeLinks, setStoreLinks] = useState<Record<string, string>>({});
 
   // Deletion modal state
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -40,17 +39,12 @@ export const AdminOrderDetailPage: React.FC<AdminOrderDetailPageProps> = ({ orde
             .select('id, fabric_details_en, slug')
             .in('id', ids);
           const map: Record<string, string> = {};
-          const storeMap: Record<string, string> = {};
           (prods || []).forEach((pr: any) => {
             if (pr.fabric_details_en && String(pr.fabric_details_en).startsWith('http')) {
               map[pr.id] = pr.fabric_details_en;
             }
-            if (pr.slug) {
-              storeMap[pr.id] = `/product/${pr.slug}`;
-            }
           });
           setVendorLinks(map);
-          setStoreLinks(storeMap);
         }
       } else {
         setError('الطلب غير موجود');
@@ -354,16 +348,6 @@ export const AdminOrderDetailPage: React.FC<AdminOrderDetailPageProps> = ({ orde
                       <span className="inline-flex items-center gap-1 mt-1.5 text-[11px] text-neutral-500">
                         فتح عند المورد ↗ (مفيش رابط مورد محفوظ)
                       </span>
-                    )}
-                    {storeLinks[item.product_id] && (
-                      <a
-                        href={storeLinks[item.product_id]}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 mt-1.5 ml-3 text-[11px] font-bold text-sky-400 hover:text-sky-300 underline underline-offset-2"
-                      >
-                        معاينة في المتجر ↗
-                      </a>
                     )}
                   </div>
 

@@ -320,16 +320,6 @@ export const AdminProductsPage: React.FC<AdminProductsPageProps> = ({
                             </span>
                           )}
 
-                          <a
-                            href={`/product/${product.slug}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="p-1.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-neutral-300 hover:text-white transition-colors"
-                            title="معاينة في المتجر"
-                          >
-                            <ExternalLink className="w-3.5 h-3.5" />
-                          </a>
-
                           <button
                             onClick={() => onEditProduct(product.id)}
                             className="p-1.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-neutral-300 hover:text-white transition-colors cursor-pointer"
