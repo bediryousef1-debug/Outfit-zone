@@ -75,7 +75,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
             <OutfitZoneLogo
               variant="lockup"
               appearance="on-dark"
-              className="h-9 shrink-0"
+              className="h-10 shrink-0"
             />
 
             <span className="text-[10px] font-mono bg-white text-black font-extrabold px-2 py-0.5 rounded shadow-sm shrink-0">
