@@ -23,6 +23,11 @@ dotenv.config();
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+// Short-lived in-memory cache so a product page does not pay the
+// Supabase round trip on every request.
+const PRODUCT_RESPONSE_TTL_MS = 30_000;
+const productResponseCache = new Map<string, { at: number; body: any }>();
+
 const app = express();
 const PORT = process.env.PORT || 3000;
 const isProduction = process.env.NODE_ENV === 'production';
@@ -2844,6 +2849,13 @@ app.get(
       }
     }
 
+    const cachedProduct = productResponseCache.get(slug);
+    if (cachedProduct && Date.now() - cachedProduct.at < PRODUCT_RESPONSE_TTL_MS) {
+      res.set('Cache-Control', 'public, max-age=0, s-maxage=30, stale-while-revalidate=300');
+      res.set('X-Product-Cache', 'hit');
+      return res.json(cachedProduct.body);
+    }
+
     if (supabaseClient) {
       const { data, error } =
         await supabaseClient
@@ -2859,7 +2871,7 @@ app.get(
           .maybeSingle();
 
       if (!error && data) {
-        return res.json({
+        const body = {
           ...data,
           images: (
             data.images || []
@@ -2871,7 +2883,12 @@ app.get(
               (a.sort_order ?? 0) -
               (b.sort_order ?? 0)
           ),
-        });
+        };
+
+        productResponseCache.set(slug, { at: Date.now(), body });
+        res.set('Cache-Control', 'public, max-age=0, s-maxage=30, stale-while-revalidate=300');
+        res.set('X-Product-Cache', 'miss');
+        return res.json(body);
       }
     }
 
