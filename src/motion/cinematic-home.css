@@ -294,3 +294,10 @@ html.light .oz-hero-zone-word {
     will-change: auto;
   }
 }
+
+@keyframes ozMarqueeSlide { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: no-preference) {
+  .oz-marquee-track { animation: ozMarqueeSlide 9s linear infinite paused; }
+  .oz-marquee-ribbon-secondary .oz-marquee-track { animation-direction: reverse; animation-duration: 11s; }
+  .oz-marquee-visible .oz-marquee-track { animation-play-state: running; }
+}

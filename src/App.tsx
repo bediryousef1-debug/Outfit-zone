@@ -1,9 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import './styles/cinematic-motion.css';
-import { useStorefrontCinema } from './motion/useStorefrontCinema';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import Lenis from 'lenis';
 import { CartProvider, useCart } from './context/CartContext';
 import { StoreProvider, useStore } from './context/StoreContext';
 import { AdminAuthProvider, useAdminAuth } from './context/AdminAuthContext';
@@ -15,11 +11,11 @@ import { Footer } from './components/layout/Footer';
 import { MobileBottomNav } from './components/layout/MobileBottomNav';
 import { SocialBar } from './components/layout/SocialBar';
 import { WhatsAppFloatingButton } from './components/layout/WhatsAppFloatingButton';
-import { CartDrawer } from './components/cart/CartDrawer';
 import { HomePage } from './pages/HomePage';
 import { initSourceTracker } from './utils/sourceTracker';
 import type { AdminTab } from './pages/admin/AdminLayout';
 
+const CartDrawer = React.lazy(() => import('./components/cart/CartDrawer').then(m => ({ default: m.CartDrawer })));
 const ProductsPage = React.lazy(() => import('./pages/ProductsPage').then(m => ({ default: m.ProductsPage })));
 const ProductDetailPage = React.lazy(() => import('./pages/ProductDetailPage').then(m => ({ default: m.ProductDetailPage })));
 const CartPage = React.lazy(() => import('./pages/CartPage').then(m => ({ default: m.CartPage })));
@@ -60,221 +56,6 @@ function AdminLoadingSpinner() {
 
 function StorefrontMotionEffects({ pathname }: { pathname: string }) {
   const progressRef = React.useRef<HTMLDivElement>(null);
-  useStorefrontCinema(pathname);
-
-  useEffect(() => {
-    // The products listing is optimized for immediate content paint; skip the
-    // global Lenis/GSAP entrance and scroll-trigger setup on this route only.
-    if (pathname === '/products') return;
-    const main = document.querySelector('main');
-    if (!main) return;
-
-    const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
-    if (motionPreference.matches) return;
-
-    gsap.registerPlugin(ScrollTrigger);
-
-    const lenis = new Lenis({
-      duration: 0.7,
-      smoothWheel: true,
-      syncTouch: false,
-      wheelMultiplier: 1,
-      touchMultiplier: 1.05,
-    });
-
-    const syncScroll = () => ScrollTrigger.update();
-    const frame = (time: number) => lenis.raf(time * 1000);
-    // Route changes must reset immediately; a smooth scroll can be interrupted when the route effect reinitializes Lenis.
-    const scrollToTop = () => {
-      lenis.scrollTo(0, { immediate: true });
-      window.scrollTo(0, 0);
-    };
-
-    lenis.on('scroll', syncScroll);
-    gsap.ticker.add(frame);
-    gsap.ticker.lagSmoothing(500, 33);
-    window.addEventListener('oz:scroll-top', scrollToTop);
-
-    const motionContext = gsap.context(() => {
-      const routeRoot = main.querySelector<HTMLElement>('.oz-route-motion-root');
-      // Keep the products listing visible immediately so its LCP image is not
-      // delayed by the decorative route-entry fade/transform.
-      if (routeRoot && pathname !== '/products') {
-        gsap.fromTo(routeRoot,
-          { autoAlpha: 0, y: 38, scale: 0.985 },
-          {
-            autoAlpha: 1,
-            y: 0,
-            scale: 1,
-            duration: 0.72,
-            ease: 'power3.out',
-            clearProps: 'transform,opacity,visibility',
-          }
-        );
-      }
-
-      const pageSections = main.querySelectorAll<HTMLElement>(
-        '.oz-home-page .oz-motion-section:not(.oz-hero-stage), .oz-page-motion section, .oz-page-motion [data-oz-scroll-scene]'
-      );
-
-      // Most inner pages are built from div/grid layouts rather than section elements.
-      // Animate their actual content so product listing/detail pages receive the same visible motion.
-      if (pathname !== '/') {
-        const pageHeading = routeRoot?.querySelectorAll<HTMLElement>('h1, h2');
-        if (pageHeading?.length) {
-          gsap.fromTo(pageHeading,
-            { autoAlpha: 0, y: 30 },
-            {
-              autoAlpha: 1,
-              y: 0,
-              duration: 0.78,
-              stagger: 0.09,
-              ease: 'power4.out',
-              clearProps: 'transform,opacity,visibility',
-              delay: 0.08,
-            }
-          );
-        }
-
-        const productCards = routeRoot?.querySelectorAll<HTMLElement>('.oz-card-hover:not([data-oz-lcp-priority]), [data-oz-motion-card]:not([data-oz-lcp-priority])');
-        if (productCards?.length) {
-          gsap.fromTo(productCards,
-            { autoAlpha: 0, y: 24, scale: 0.99 },
-            {
-              autoAlpha: 1,
-              y: 0,
-              scale: 1,
-              rotateX: 0,
-              duration: 0.48,
-              stagger: { each: 0.035, from: 'start' },
-              ease: 'power3.out',
-              clearProps: 'transform,opacity,visibility',
-              delay: 0.12,
-            }
-          );
-        }
-
-        const pageImages = routeRoot?.querySelectorAll<HTMLElement>('img:not(.oz-hero-image):not([fetchpriority="high"])');
-        if (pageImages?.length) {
-          gsap.fromTo(pageImages,
-            { autoAlpha: 0.8 },
-            {
-              autoAlpha: 1,
-              duration: 0.45,
-              stagger: 0.025,
-              ease: 'power3.out',
-              clearProps: 'clipPath,transform,opacity,visibility',
-              delay: 0.06,
-            }
-          );
-        }
-      }
-
-      pageSections.forEach((section) => {
-        const headings = section.querySelectorAll<HTMLElement>('h2, h3, [data-oz-motion-heading]');
-        if (headings.length) {
-          gsap.fromTo(headings,
-            { autoAlpha: 0, y: 22 },
-            {
-              autoAlpha: 1,
-              y: 0,
-              duration: 0.5,
-              stagger: 0.04,
-              ease: 'power4.out',
-              clearProps: 'clipPath',
-              scrollTrigger: { trigger: section, start: 'top 84%', once: true },
-            }
-          );
-        }
-
-        const cards = section.querySelectorAll<HTMLElement>('[data-oz-motion-card], .oz-card-hover');
-        if (cards.length) {
-          gsap.fromTo(cards,
-            { autoAlpha: 0, y: 20 },
-            {
-              autoAlpha: 1,
-              y: 0,
-              scale: 1,
-              rotateX: 0,
-              duration: 0.45,
-              stagger: { each: 0.03, from: 'start' },
-              ease: 'power3.out',
-              clearProps: 'transform,opacity,visibility',
-              scrollTrigger: { trigger: section, start: 'top 88%', once: true },
-            }
-          );
-        }
-
-        const editorialImages = section.querySelectorAll<HTMLElement>(
-          ':scope > div img:not(.oz-hero-image), [data-oz-cinematic-image]'
-        );
-        if (editorialImages.length) {
-          gsap.fromTo(editorialImages,
-            { autoAlpha: 0.82 },
-            {
-              duration: 0.5,
-              stagger: 0.03,
-              ease: 'power3.out',
-              clearProps: 'clipPath,filter,transform',
-              scrollTrigger: { trigger: section, start: 'top 82%', once: true },
-            }
-          );
-        }
-      });
-
-      const hero = main.querySelector<HTMLElement>('.oz-hero-stage');
-      const heroVisual = hero?.querySelector<HTMLElement>('.oz-hero-slide-visual');
-      if (hero && heroVisual && window.matchMedia('(min-width: 768px)').matches) {
-        gsap.to(heroVisual, {
-          yPercent: 10,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: hero,
-            start: 'top top',
-            end: 'bottom top',
-            scrub: 1.1,
-          },
-        });
-      }
-
-      const heroCopy = main.querySelector<HTMLElement>('.oz-hero-slide-copy');
-      if (heroCopy) {
-        const heroEyebrow = heroCopy.querySelector<HTMLElement>('.font-mono');
-        const heroHeading = heroCopy.querySelector<HTMLElement>('h1');
-        const heroSubtitle = heroCopy.querySelector<HTMLElement>('h2');
-        const heroDescription = heroCopy.querySelector<HTMLElement>('p');
-        const heroCta = heroCopy.querySelector<HTMLElement>('button');
-        gsap.fromTo([heroEyebrow, heroHeading, heroSubtitle, heroDescription, heroCta].filter((element): element is HTMLElement => element !== null),
-          { autoAlpha: 0, y: 28 },
-          {
-            autoAlpha: 1,
-            y: 0,
-            duration: 0.88,
-            stagger: 0.11,
-            ease: 'power4.out',
-            clearProps: 'transform',
-            delay: 0.12,
-          }
-        );
-      }
-    }, main);
-
-    const refreshTriggers = () => ScrollTrigger.refresh();
-    const refreshTimer = window.setTimeout(refreshTriggers, 250);
-
-    return () => {
-      window.clearTimeout(refreshTimer);
-      window.removeEventListener('oz:scroll-top', scrollToTop);
-      lenis.off('scroll', syncScroll);
-      lenis.destroy();
-      gsap.ticker.remove(frame);
-      motionContext.revert();
-      ScrollTrigger.getAll().forEach((trigger) => {
-        if (trigger.trigger && main.contains(trigger.trigger as Node)) trigger.kill();
-      });
-    };
-  }, [pathname]);
-
   useEffect(() => {
     const main = document.querySelector('main');
     if (!main) return;
@@ -312,45 +93,14 @@ function StorefrontMotionEffects({ pathname }: { pathname: string }) {
         });
       });
       mutationObserver.observe(main, { childList: true, subtree: true });
-      const cardBounds = new WeakMap<HTMLElement, DOMRect>();
-      const pointerEnter = (event: PointerEvent) => {
-        if (event.pointerType !== 'mouse' || !(event.target instanceof Element)) return;
-        const card = event.target.closest<HTMLElement>('.oz-page-motion [data-oz-motion-card]');
-        if (!card || (event.relatedTarget instanceof Node && card.contains(event.relatedTarget))) return;
-        cardBounds.set(card, card.getBoundingClientRect());
-      };
-      const pointerMove = (event: PointerEvent) => {
-        if (event.pointerType !== 'mouse' || !(event.target instanceof Element)) return;
-        const card = event.target.closest<HTMLElement>('.oz-page-motion [data-oz-motion-card]');
-        if (!card) return;
-        const rect = cardBounds.get(card);
-        if (!rect) return;
-        card.style.setProperty('--oz-pointer-x', (event.clientX - rect.left) + 'px');
-        card.style.setProperty('--oz-pointer-y', (event.clientY - rect.top) + 'px');
-        card.classList.add('oz-pointer-active');
-      };
-      const pointerLeave = (event: PointerEvent) => {
-        if (!(event.target instanceof Element)) return;
-        const card = event.target.closest<HTMLElement>('.oz-page-motion [data-oz-motion-card]');
-        if (card && !card.contains(event.relatedTarget as Node | null)) {
-          card.classList.remove('oz-pointer-active');
-          cardBounds.delete(card);
-        }
-      };
-      main.addEventListener('pointerover', pointerEnter, { passive: true });
-      main.addEventListener('pointermove', pointerMove, { passive: true });
-      main.addEventListener('pointerout', pointerLeave, { passive: true });
       return () => {
         window.removeEventListener('scroll', updateProgress);
         window.removeEventListener('resize', updateProgress);
         mutationObserver.disconnect(); revealObserver.disconnect();
-        main.removeEventListener('pointerover', pointerEnter);
-        main.removeEventListener('pointermove', pointerMove);
-        main.removeEventListener('pointerout', pointerLeave);
       };
     }
     return () => { window.removeEventListener('scroll', updateProgress); window.removeEventListener('resize', updateProgress); };
-  }, []);
+  }, [pathname]);
 
   return <div ref={progressRef} className="oz-scroll-progress" aria-hidden="true" />;
 }
@@ -358,6 +108,8 @@ function AppContent() {
   const { isAuthenticated, isLoading: authLoading } = useAdminAuth();
   const { content } = useStore();
   const { itemCount, isCartOpen, setIsCartOpen } = useCart();
+  const [cartDrawn, setCartDrawn] = useState(false);
+  useEffect(() => { if (isCartOpen) setCartDrawn(true); }, [isCartOpen]);
   const { isDark } = useTheme();
   const { language } = useLanguage();
 
@@ -387,7 +139,6 @@ function AppContent() {
     window.scrollTo(0, 0);
     window.history.pushState({}, '', path);
     setCurrentPath(path);
-    window.dispatchEvent(new Event('oz:scroll-top'));
   };
 
   const pathname = currentPath.split('?')[0].replace(/(.)\/+$/, '$1') || '/';
@@ -823,7 +574,7 @@ function AppContent() {
       <WhatsAppFloatingButton />
       <SocialBar variant="floating-mobile" />
       <MobileBottomNav currentPath={currentPath} onNavigate={(path) => navigate(path)} />
-      <CartDrawer onNavigate={(path) => navigate(path)} />
+      {(isCartOpen || cartDrawn) && <React.Suspense fallback={null}><CartDrawer onNavigate={navigate} /></React.Suspense>}
     </div>
   );
 }

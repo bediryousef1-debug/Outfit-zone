@@ -1727,7 +1727,7 @@ app.get(['/', '/products', '/about', '/contact'], async (req: Request, res: Resp
       const srcSet = widths
         ? widths.map((width) => siteUrl + '/optimized/' + baseName + '-' + width + '.webp ' + width + 'w').join(', ')
         : isUploaded1200
-          ? siteUrl + uploaded640 + ' 640w, ' + (new URL(rawImage, siteUrl)).toString() + ' 1200w'
+          ? (new URL(uploaded640, siteUrl)).toString() + ' 640w, ' + (new URL(rawImage, siteUrl)).toString() + ' 1200w'
           : '';
       const name = String(product.name || 'Outfit Zone');
       const href = '/products/' + encodeURIComponent(String(product.slug));
@@ -1735,7 +1735,7 @@ app.get(['/', '/products', '/about', '/contact'], async (req: Request, res: Resp
     ? NaN
     : Number(product.price);
       return '<article class="oz-seo-product">' +
-        (image ? '<a href="' + escapeHtml(href) + '"><img src="' + escapeHtml(image) +
+        (image && routePath !== '/' ? '<a href="' + escapeHtml(href) + '"><img src="' + escapeHtml(image) +
           '"' + (srcSet ? ' srcset="' + escapeHtml(srcSet) + '" sizes="(max-width: 639px) 50vw, (max-width: 1023px) 33vw, 25vw"' : '') +
           ' alt="' + escapeHtml(name) + '" loading="lazy" decoding="async" width="320" height="429"></a>' : '') +
         '<h2><a href="' + escapeHtml(href) + '">' + escapeHtml(name) + '</a></h2>' +

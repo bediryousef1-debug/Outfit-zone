@@ -22,8 +22,6 @@ import { useTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
 import { getResponsiveImageSrcSet, resolveImageUrl } from '../utils/imageHelper';
 import { ZoneMarquee } from '../motion/ZoneMarquee';
-import { useHomeCinema } from '../motion/useHomeCinema';
-import { HeroShader } from '../motion/HeroShader';
 
 interface HomePageProps {
   onNavigate: (path: string) => void;
@@ -47,8 +45,6 @@ export const HomePage: React.FC<HomePageProps> = ({
   const { isRtl, t, language } = useLanguage();
 
   const isRTL = isRtl;
-  const homeRef = useRef<HTMLDivElement>(null);
-  useHomeCinema(homeRef, language);
 
   const [products, setProducts] = useState<Product[]>([]);
   const [reviews, setReviews] = useState<HomepageReview[]>([]);
@@ -638,7 +634,7 @@ export const HomePage: React.FC<HomePageProps> = ({
   const NextArrow = ChevronLeft;
 
   return (
-    <div ref={homeRef} className="oz-home-page space-y-8 sm:space-y-12 w-full max-w-full overflow-x-hidden">
+    <div className="oz-home-page space-y-8 sm:space-y-12 w-full max-w-full overflow-x-hidden">
       {/* =====================================================================
           1. HERO SECTION & SLIDER
           ===================================================================== */}
@@ -683,7 +679,6 @@ export const HomePage: React.FC<HomePageProps> = ({
             : 'Outfit Zone offers and collections'
         }
       >
-        <HeroShader />
         <div className="oz-hero-zone-word" data-oz-zone-parallax aria-hidden="true"><span>OUTFIT ZONE</span></div>
         <div className="oz-hero-content relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-3 sm:py-5 lg:py-6">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 lg:gap-10 items-center">
@@ -1135,6 +1130,8 @@ export const HomePage: React.FC<HomePageProps> = ({
                     content?.editorial_image_url ||
                       '/images/hero_streetwear_editorial_1790342899745.jpg'
                   )}
+                  srcSet={getResponsiveImageSrcSet(content?.editorial_image_url || '/images/hero_streetwear_editorial_1790342899745.jpg')}
+                  sizes="(max-width: 415px) calc(100vw - 48px), 384px"
                   alt={
                     language === 'en'
                       ? content?.editorial_title_en ||

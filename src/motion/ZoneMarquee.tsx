@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react';
-import gsap from 'gsap';
 import './cinematic-home.css';
 
 const MARQUEE_TEXT = 'NEW DROP × WEAR IN THE ZONE × OUTFIT ZONE ×';
@@ -11,34 +10,12 @@ export function ZoneMarquee() {
     const band = bandRef.current;
     if (!band) return;
 
-    const tracks = Array.from(
-      band.querySelectorAll<HTMLElement>('.oz-marquee-track')
-    );
-    if (!tracks.length) return;
-
-    // Run the ribbons continuously instead of depending on ScrollTrigger enter/leave
-    // events, which can be missed when the page restores its previous scroll position.
-    const media = gsap.matchMedia(band);
-    media.add('(prefers-reduced-motion: no-preference)', () => {
-      const tweens = tracks.map((track, index) =>
-        gsap.to(track, {
-          xPercent: index === 0 ? -50 : 50,
-          duration: index === 0 ? 7 : 9,
-          ease: 'none',
-          repeat: -1,
-          paused: false,
-        })
-      );
-
-      return () => {
-        tweens.forEach((tween) => {
-          tween.kill();
-          gsap.set(tween.targets(), { clearProps: 'transform' });
-        });
-      };
+    if (!('IntersectionObserver' in window)) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      band.classList.toggle('oz-marquee-visible', entry.isIntersecting);
     });
-
-    return () => media.revert();
+    observer.observe(band);
+    return () => observer.disconnect();
   }, []);
 
   return (
