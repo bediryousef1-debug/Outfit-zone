@@ -20,6 +20,7 @@ export const AdminProductsPage: React.FC<AdminProductsPageProps> = ({
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'archived'>('all');
   const [archiveSuccess, setArchiveSuccess] = useState<string | null>(null);
+  const [pendingArchive, setPendingArchive] = useState<{ id: string; name: string } | null>(null);
 
   const loadProducts = async () => {
     setIsLoading(true);
@@ -40,10 +41,6 @@ export const AdminProductsPage: React.FC<AdminProductsPageProps> = ({
   }, []);
 
   const handleArchive = async (id: string, name: string) => {
-    if (!window.confirm(`هل أنت متأكد من رغبتك في أرشفة الموديل "${name}"؟\nسيتم إخفاؤه من المتجر مع الحفاظ على كافة الطلبات السابقة.`)) {
-      return;
-    }
-
     try {
       await api.adminArchiveProduct(id);
       setArchiveSuccess(`تم أرشفة الموديل "${name}" بنجاح.`);
@@ -132,6 +129,20 @@ export const AdminProductsPage: React.FC<AdminProductsPageProps> = ({
             <span>{loadError}</span>
           </div>
           <button type="button" onClick={loadProducts} className="px-3 py-2 rounded-lg border border-red-800 bg-red-950/60 hover:bg-red-900/60 font-bold">إعادة المحاولة</button>
+        </div>
+      )}
+
+      {pendingArchive && (
+        <div role="alertdialog" aria-label="تأكيد إخفاء الموديل" className="sticky top-20 z-20 rounded-xl border border-amber-800 bg-neutral-950 p-4 text-neutral-100" aria-modal="false">
+          <p className="text-sm">إخفاء {pendingArchive.name} من المتجر؟ الطلبات السابقة مش هتتغير.</p>
+          <div className="mt-3 flex gap-3 text-sm">
+            <button type="button" className="rounded px-4 py-2 bg-amber-700" onClick={() => {
+              const { id, name } = pendingArchive;
+              setPendingArchive(null);
+              void handleArchive(id, name);
+            }}>تأكيد الإخفاء</button>
+            <button type="button" className="rounded px-4 py-2 bg-neutral-800" onClick={() => setPendingArchive(null)}>إلغاء الإخفاء</button>
+          </div>
         </div>
       )}
 
@@ -301,7 +312,7 @@ export const AdminProductsPage: React.FC<AdminProductsPageProps> = ({
                           {product.is_active ? (
                             <button
                               onClick={() =>
-                                handleArchive(product.id, product.name)
+                                setPendingArchive({ id: product.id, name: product.name })
                               }
                               className="p-1.5 rounded-lg bg-neutral-900 hover:bg-amber-950/40 text-neutral-400 hover:text-amber-400 transition-colors cursor-pointer"
                               title="أرشفة المنتج (إخفاء من المتجر)"
