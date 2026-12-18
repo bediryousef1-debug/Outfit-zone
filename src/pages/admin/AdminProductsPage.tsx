@@ -323,8 +323,9 @@ export const AdminProductsPage: React.FC<AdminProductsPageProps> = ({
                             <button
                               onClick={async () => {
                                 try {
+                                  const { images, variants, ...fields } = product;
                                   await api.adminUpdateProduct(product.id, {
-                                    ...product,
+                                    ...fields,
                                     is_active: true,
                                   });
                                   loadProducts();

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   Save,
@@ -49,6 +49,8 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const initialImages = useRef<string | undefined>(undefined);
+  const initialVariants = useRef<string | undefined>(undefined);
 
   // Form fields
   const [name, setName] = useState('');
@@ -144,15 +146,11 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
             setIsFeatured(found.is_featured);
             setIsNew(found.is_new);
 
-            if (found.images && found.images.length > 0) {
-              setImages(
-                found.images.map((img) => ({
-                  id: img.id,
-                  image_url: img.image_url,
-                  is_primary: img.is_primary,
-                }))
-              );
-            }
+            const loadedImages = (found.images || []).map((img) => ({
+              id: img.id, image_url: img.image_url, is_primary: img.is_primary,
+            }));
+            initialImages.current = JSON.stringify(loadedImages);
+            setImages(loadedImages);
 
             // Extract unique sizes and group variants by color
             if (found.variants && found.variants.length > 0) {
@@ -198,14 +196,14 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
 
               setExistingVariantsMap(idMap);
 
-              setVariantGroups(
-                Object.entries(grouped).map(([color, data]) => ({
-                  color,
-                  color_hex: data.color_hex || DEFAULT_COLOR_HEX,
-                  image_url: data.image_url || '',
-                  sizes: data.sizes,
-                }))
-              );
+              const loadedGroups = Object.entries(grouped).map(([color, data]) => ({
+                color,
+                color_hex: data.color_hex || DEFAULT_COLOR_HEX,
+                image_url: data.image_url || '',
+                sizes: data.sizes,
+              }));
+              initialVariants.current = JSON.stringify(loadedGroups);
+              setVariantGroups(loadedGroups);
             }
           }
         }
@@ -728,13 +726,13 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
         is_featured: isFeatured,
         is_new: isNew,
 
-        images: images.map((img, idx) => ({
+        images: isEditing && initialImages.current === JSON.stringify(images) ? undefined : images.map((img, idx) => ({
           image_url: img.image_url,
           sort_order: idx,
           is_primary: img.is_primary,
         })),
 
-        variants: flattenedVariants,
+        variants: isEditing && initialVariants.current === JSON.stringify(variantGroups) ? undefined : flattenedVariants,
       };
 
       if (isEditing && productId) {
