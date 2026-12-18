@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo } from 'react';
-import { Plus, Edit2, Archive, Trash2, Search, CheckCircle, XCircle, RefreshCw, AlertCircle } from 'lucide-react';
+import { Plus, Edit2, Archive, Trash2, Search, CheckCircle, XCircle, RefreshCw, AlertCircle, ExternalLink } from 'lucide-react';
 import { Product } from '../../types';
 import { api } from '../../services/api';
 import { formatPrice } from '../../utils/constants';
@@ -301,6 +301,16 @@ export const AdminProductsPage: React.FC<AdminProductsPageProps> = ({
 
                       <td className="py-3 px-4">
                         <div className="flex items-center justify-center gap-2">
+                          <a
+                            href={`/product/${product.slug}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="p-1.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-neutral-300 hover:text-white transition-colors"
+                            title="عرض في المتجر"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </a>
+
                           <button
                             onClick={() => onEditProduct(product.id)}
                             className="p-1.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-neutral-300 hover:text-white transition-colors cursor-pointer"

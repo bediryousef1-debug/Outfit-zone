@@ -11,6 +11,7 @@ import {
   ChevronLeft,
   Pencil,
   X,
+  ExternalLink,
 } from 'lucide-react';
 import { Category, Product, ProductImage } from '../../types';
 import { api } from '../../services/api';
@@ -790,6 +791,19 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
+          {isEditing && slug.trim() && (
+            <a
+              href={`/product/${slug.trim()}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="افتح صفحة الموديل زي ما هي ظاهرة في المتجر"
+              className="py-2.5 px-4 bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-neutral-200 text-xs font-bold rounded-xl transition-all flex items-center gap-1.5"
+            >
+              <ExternalLink className="w-4 h-4" />
+              <span>عرض في المتجر</span>
+            </a>
+          )}
+
           {isEditing && productId && (
             <button
               type="button"
