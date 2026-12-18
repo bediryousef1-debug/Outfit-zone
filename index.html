@@ -3,6 +3,24 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+    <script>
+      // Start the product request before the app bundle is parsed, so the
+      // product page has its data the moment React mounts.
+      (function () {
+        try {
+          var m = /^\/products\/([^\/?#]+)/.exec(window.location.pathname || '');
+          if (m && m[1]) {
+            var slug = decodeURIComponent(m[1]);
+            window.__ozProductPrefetch = {
+              slug: slug,
+              promise: fetch('/api/products/' + encodeURIComponent(slug))
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .catch(function () { return null; })
+            };
+          }
+        } catch (e) {}
+      })();
+    </script>
     <title>Outfit Zone | ملابس رجالي وستريت وير في مصر - Wear In The Zone</title>
     <meta name="description" content="Outfit Zone متجر ملابس رجالي وشبابي في مصر متخصص في ستايل الستريت وير. اكتشف تيشيرتات Box Fit وOversized والبولو والقمصان المتاحة، مع الدفع عند الاستلام." />
     <meta name="application-name" content="Outfit Zone" />
@@ -57,24 +75,6 @@
           } else {
             root.dir = 'rtl';
             root.lang = 'ar';
-          }
-        } catch (e) {}
-      })();
-    </script>
-    <script>
-      // Start the product request before the app bundle is parsed, so the
-      // product page has its data the moment React mounts.
-      (function () {
-        try {
-          var m = /^\/products\/([^\/?#]+)/.exec(window.location.pathname || '');
-          if (m && m[1]) {
-            var slug = decodeURIComponent(m[1]);
-            window.__ozProductPrefetch = {
-              slug: slug,
-              promise: fetch('/api/products/' + encodeURIComponent(slug))
-                .then(function (r) { return r.ok ? r.json() : null; })
-                .catch(function () { return null; })
-            };
           }
         } catch (e) {}
       })();
