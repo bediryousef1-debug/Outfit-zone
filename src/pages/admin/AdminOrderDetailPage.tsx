@@ -33,7 +33,7 @@ export const AdminOrderDetailPage: React.FC<AdminOrderDetailPageProps> = ({ orde
         const ids = Array.from(
           new Set((found.order_items || []).map((i) => i.product_id).filter(Boolean))
         ) as string[];
-        if (ids.length) {
+        if (ids.length && supabase) {
           const { data: prods } = await supabase
             .from('products')
             .select('id, fabric_details_en')
