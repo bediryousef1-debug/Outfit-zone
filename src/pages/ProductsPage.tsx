@@ -137,9 +137,9 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
             (p.description || '').toLowerCase().includes(q) ||
             (p.description_en || '').toLowerCase().includes(q);
 
-          const matchFabric =
-            (p.fabric_details || '').toLowerCase().includes(q) ||
-            (p.fabric_details_en || '').toLowerCase().includes(q);
+          // fabric_details_en holds the supplier link for our own admin use, so it
+          // is never searched: a customer typing "ledger" must not match products.
+          const matchFabric = (p.fabric_details || '').toLowerCase().includes(q);
 
           if (!matchName && !matchDesc && !matchFabric) {
             return false;
