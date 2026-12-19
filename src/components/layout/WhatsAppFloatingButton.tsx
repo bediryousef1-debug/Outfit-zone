@@ -50,7 +50,7 @@ export const WhatsAppFloatingButton: React.FC<WhatsAppFloatingButtonProps> = ({ 
         href={whatsappUrl}
         target="_blank"
         rel="noreferrer noopener"
-        className={`group oz-btn-press flex items-center gap-2.5 rounded-full border py-2 pl-2 pr-4 shadow-lg backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] ${
+        className={`group oz-btn-press flex items-center gap-2.5 rounded-full border p-1.5 sm:py-2 sm:pl-2 sm:pr-4 shadow-lg backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] ${
           isDark
             ? 'border-neutral-700/80 bg-[#111113]/95 text-white shadow-black/40 hover:border-emerald-500/50 hover:shadow-emerald-950/30'
             : 'border-neutral-200/90 bg-white/95 text-neutral-900 shadow-neutral-400/25 hover:border-emerald-500/50 hover:shadow-emerald-100'
@@ -61,7 +61,7 @@ export const WhatsAppFloatingButton: React.FC<WhatsAppFloatingButtonProps> = ({ 
           <MessageCircle className="h-[19px] w-[19px] fill-current" />
         </span>
 
-        <span className="flex flex-col text-right leading-none">
+        <span className="hidden flex-col text-right leading-none sm:flex">
           <span className="whitespace-nowrap text-xs font-extrabold tracking-tight">
             {t('footer.contact_us', 'تواصل معنا')}
           </span>
@@ -71,7 +71,7 @@ export const WhatsAppFloatingButton: React.FC<WhatsAppFloatingButtonProps> = ({ 
             WhatsApp
           </span>
         </span>
-        <span className="ml-0.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#25D366]" aria-hidden="true" />
+        <span className="ml-0.5 hidden h-1.5 w-1.5 shrink-0 rounded-full bg-[#25D366] sm:block" aria-hidden="true" />
       </a>
     </aside>
   );
