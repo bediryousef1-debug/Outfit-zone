@@ -69,6 +69,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   const [selectedColor, setSelectedColor] = useState('');
   const [selectedSize, setSelectedSize] = useState('');
   const [quantity, setQuantity] = useState(1);
+  // Bundle products: one size per piece, all of them required.
+  const [bundlePicks, setBundlePicks] = useState<Record<string, string>>({});
   const [justAdded, setJustAdded] = useState(false);
 
   // Reviews / Comments Tab
@@ -373,7 +375,53 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   const displayedImageUrl =
     customColorImage || currentGalleryImage.image_url;
 
-  const variants = product.variants || [];
+  const BUNDLE_CATEGORY_ID = '472b6e8e-6416-4ffd-828e-378fa8a5af4c';
+  const isBundle = Boolean(product && product.category_id === BUNDLE_CATEGORY_ID);
+
+  const baseVariants = product.variants || [];
+  const bundlePieces: string[] = isBundle
+    ? Array.from(new Set(baseVariants.map((v) => v.color).filter(Boolean)))
+    : [];
+  const bundleSizesFor = (piece: string) =>
+    baseVariants.filter((v) => v.color === piece && (v.stock_quantity || 0) > 0);
+  const bundleComplete = isBundle && bundlePieces.length > 0 &&
+    bundlePieces.every((piece) => Boolean(bundlePicks[piece]));
+  const bundleStock = isBundle
+    ? bundlePieces.reduce((min, piece) => {
+        const chosen = baseVariants.find(
+          (v) => v.color === piece && v.size === bundlePicks[piece]
+        );
+        const stock = chosen ? chosen.stock_quantity || 0 : 0;
+        return min === null ? stock : Math.min(min, stock);
+      }, null as number | null)
+    : null;
+  const bundleSizeLabel = bundlePieces
+    .filter((piece) => bundlePicks[piece])
+    .map((piece) => `${piece} ${bundlePicks[piece]}`)
+    .join(' · ');
+
+  const bundleVariant: ProductVariant | null = isBundle
+    ? ({
+        id: `${product.id}-bundle`,
+        product_id: product.id,
+        color: 'الطقم كامل',
+        size: bundleSizeLabel,
+        stock_quantity: bundleComplete ? bundleStock || 0 : 0,
+      } as unknown as ProductVariant)
+    : null;
+
+  const variants = isBundle && bundleVariant ? [bundleVariant] : baseVariants;
+
+  useEffect(() => {
+    if (!isBundle) return;
+    if (bundleComplete) {
+      setSelectedColor('الطقم كامل');
+      setSelectedSize(bundleSizeLabel);
+    } else {
+      setSelectedColor('');
+      setSelectedSize('');
+    }
+  }, [isBundle, bundleComplete, bundleSizeLabel]);
 
   const selectedVariant: ProductVariant | undefined =
     variants.find(
@@ -963,6 +1011,63 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               2. Size Selector
               3. Quantity Selector
               ================================================================= */}
+          {isBundle ? (
+            <div className="space-y-4 mb-5">
+              <p className={`text-xs font-bold ${isDark ? 'text-neutral-300' : 'text-neutral-700'}`}>
+                اختار مقاس كل قطعة في الطقم
+              </p>
+              {bundlePieces.map((piece) => {
+                const options = bundleSizesFor(piece);
+                return (
+                  <div key={piece}>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <span className={`text-[13px] font-bold ${isDark ? 'text-white' : 'text-black'}`}>
+                        {piece}
+                      </span>
+                      {bundlePicks[piece] ? (
+                        <span className="text-[11px] font-bold text-emerald-500">
+                          {bundlePicks[piece]}
+                        </span>
+                      ) : (
+                        <span className={`text-[11px] ${isDark ? 'text-neutral-500' : 'text-neutral-500'}`}>
+                          مطلوب
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {options.map((v) => {
+                        const active = bundlePicks[piece] === v.size;
+                        return (
+                          <button
+                            key={`${piece}-${v.size}`}
+                            type="button"
+                            onClick={() => {
+                              setBundlePicks((prev) => ({ ...prev, [piece]: v.size }));
+                              setQuantity(1);
+                            }}
+                            className={`min-w-[54px] px-3.5 py-2.5 rounded-xl border text-[13px] font-bold transition-all cursor-pointer ${
+                              active
+                                ? 'bg-emerald-600 border-emerald-500 text-white'
+                                : isDark
+                                ? 'bg-neutral-900 border-neutral-700 text-neutral-200 hover:border-neutral-500'
+                                : 'bg-white border-neutral-300 text-neutral-800 hover:border-neutral-400'
+                            }`}
+                          >
+                            {v.size}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+              {!bundleComplete && (
+                <p className="text-[11px] text-amber-500">
+                  لازم تختار مقاس لكل قطعة قبل الإضافة للسلة.
+                </p>
+              )}
+            </div>
+          ) : (
           <VariantSelector
             variants={variants}
             selectedColor={selectedColor}
@@ -974,6 +1079,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               setQuantity(qty)
             }
           />
+          )}
 
           {/* =================================================================
               ACTIONS HIERARCHY:
