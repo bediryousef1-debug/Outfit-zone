@@ -16,6 +16,7 @@ import {
 import { Category, Product, ProductImage } from '../../types';
 import { api } from '../../services/api';
 import { uploadProductImage } from '../../lib/supabase';
+import { supplierCostFloor } from '../../data/supplierFloors';
 import {
   STANDARD_SIZES,
   POPULAR_COLORS,
@@ -1005,6 +1006,40 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
                 <p className="mt-1 text-[10px] text-neutral-500 leading-relaxed">
                   الرقم الأصغر يظهر الأول في المتجر. عدّله من هنا أو من عمود «الترتيب» في قائمة الموديلات.
                 </p>
+              </div>
+
+              <div className="col-span-2 rounded-lg border border-neutral-800 bg-neutral-950/60 p-3">
+                {(() => {
+                  const floor = supplierCostFloor(slug);
+                  if (floor === null) {
+                    return (
+                      <p className="text-[11px] text-neutral-500">
+                        سعر المورد: غير مسجّل لهذا الموديل.
+                      </p>
+                    );
+                  }
+                  const atOrBelow = Number(price) <= floor;
+                  return (
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-[11px] text-neutral-400">
+                        الحد الأدنى لسعر المورد
+                      </span>
+                      <span className={`font-mono text-sm font-bold ${atOrBelow ? 'text-red-400' : 'text-neutral-200'}`}>
+                        {floor} ج.م
+                      </span>
+                    </div>
+                  );
+                })()}
+                {(() => {
+                  const floor = supplierCostFloor(slug);
+                  if (floor === null) return null;
+                  if (Number(price) > floor) return null;
+                  return (
+                    <p className="mt-2 text-[11px] font-semibold text-red-400">
+                      السعر الحالي عند الحد الأدنى أو أقل منه — لا تبيع تحت سعر المورد.
+                    </p>
+                  );
+                })()}
               </div>
 
               <div>

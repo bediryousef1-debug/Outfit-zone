@@ -4,6 +4,7 @@ import { Product } from '../../types';
 import { api } from '../../services/api';
 import { formatPrice } from '../../utils/constants';
 import { resolveImageUrl } from '../../utils/imageHelper';
+import { supplierCostFloor } from '../../data/supplierFloors';
 
 interface AdminProductsPageProps {
   onNewProduct: () => void;
@@ -209,6 +210,7 @@ export const AdminProductsPage: React.FC<AdminProductsPageProps> = ({
                   <th className="py-3 px-4">اسم الموديل</th>
                   <th className="py-3 px-4">القسم</th>
                   <th className="py-3 px-4">السعر</th>
+                  <th className="py-3 px-4">سعر المورد</th>
                   <th className="py-3 px-4">الترتيب</th>
                   <th className="py-3 px-4">إجمالي المخزون</th>
                   <th className="py-3 px-4">الحالة</th>
@@ -268,8 +270,41 @@ export const AdminProductsPage: React.FC<AdminProductsPageProps> = ({
                         )}
                       </td>
 
-                      <td className="py-3 px-4 font-mono-numbers font-bold text-white">
-                        {formatPrice(product.price)}
+                      <td className="py-3 px-4 font-mono-numbers font-bold">
+                        {(() => {
+                          const floor = supplierCostFloor(product.slug);
+                          const atOrBelow = floor !== null && Number(product.price) <= floor;
+                          return (
+                            <span
+                              className={atOrBelow ? 'text-red-400' : 'text-white'}
+                              title={atOrBelow ? 'السعر عند حد المورد أو أقل منه' : undefined}
+                            >
+                              {formatPrice(product.price)}
+                            </span>
+                          );
+                        })()}
+                      </td>
+
+                      <td className="py-3 px-4 font-mono-numbers">
+                        {(() => {
+                          const floor = supplierCostFloor(product.slug);
+                          if (floor === null) {
+                            return (
+                              <span className="text-xs text-neutral-500" title="لا يوجد سعر مورد مسجّل لهذا الموديل">
+                                —
+                              </span>
+                            );
+                          }
+                          const atOrBelow = Number(product.price) <= floor;
+                          return (
+                            <span
+                              className={atOrBelow ? 'text-red-400 font-bold' : 'text-neutral-300'}
+                              title={atOrBelow ? 'السعر عند الحد الأدنى أو أقل — لا تبيع تحته' : 'الحد الأدنى لسعر المورد'}
+                            >
+                              {formatPrice(floor)}
+                            </span>
+                          );
+                        })()}
                       </td>
 
                       <td className="py-3 px-4">
