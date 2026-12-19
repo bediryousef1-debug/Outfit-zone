@@ -92,7 +92,7 @@ View your app in AI Studio: https://ai.studio/apps/e12086fe-488b-4f0c-87f5-d19d3
 | `src/App.tsx` | Added `isKnownRoute`; unknown paths render `NotFoundPage` and get `noindex` + no canonical; title becomes "الصفحة غير موجودة" | Keeps the client consistent with the server and stops a junk URL advertising itself as canonical |
 | `public/64776849624c82805a81ef3d324d8bd4.txt` | New IndexNow key file, exactly the 32-character key, no newline | Bing and Yandex read this file to accept URL pings |
 
-**Routes that still resolve exactly as before:** `/`, `/products`, `/products/:slug`, `/cart`, `/checkout`, `/order-success/:orderNumber`, `/about`, `/contact`, `/policies/returns|shipping|exchange`, `/track`, `/account` and its auth screens, `/admin` and every admin tab. Static files in `public/` are served by the filesystem handler before the catch-all, so images, `llms.txt`, `ai-catalog.json` and the Google verification file are untouched. `/products/<unknown-slug>` still answers its own 404 from the product route.
+**Routes that still resolve exactly as before:** `/`, `/products`, `/products/:slug`, `/cart`, `/checkout`, `/order-success/:orderNumber`, `/about`, `/contact`, `/policies/returns|shipping|exchange`, `/track`, `/account` and its auth screens, `/admin` and every admin tab. Static files in `public/` are served by the filesystem handler before the catch-all, so images, `llms.txt`, `ai-catalog.json` and the Google verification file are untouched. `/products/<unknown-slug>` now answers the same 404 page instead of a plain-text line.
 
 ### Verified on the live domain after deploy
 

@@ -1975,7 +1975,7 @@ app.get('/products/:slug', async (req: Request, res: Response) => {
     }
   }
 
-  if (!product) return res.status(404).type('text/plain').send('Product not found');
+  if (!product) return sendNotFoundPage(res);
 
   const escapeHtml = (value: unknown) => String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -5867,6 +5867,18 @@ const STOREFRONT_ROUTE_PATTERNS: RegExp[] = [
   /^\/admin(\/.*)?$/,
 ];
 
+function sendNotFoundPage(res: Response) {
+  res.status(404);
+  res.setHeader('X-Robots-Tag', 'noindex');
+
+  const notFoundPage = path.join(__dirname, 'dist', '404.html');
+  if (fs.existsSync(notFoundPage)) {
+    return res.sendFile(notFoundPage);
+  }
+
+  return res.type('text/plain').send('404 — الصفحة غير موجودة | Page not found');
+}
+
 function isStorefrontRoute(requestPath: string): boolean {
   const pathname =
     requestPath.length > 1 && requestPath.endsWith('/')
@@ -5931,13 +5943,7 @@ async function startServer() {
 
         // Unknown path: a real 404 status with the not-found page, never the
         // storefront shell. noindex keeps any stray crawler hit out of the index.
-        res.status(404);
-        res.setHeader('X-Robots-Tag', 'noindex');
-        const notFoundPage = path.join(__dirname, 'dist', '404.html');
-        if (fs.existsSync(notFoundPage)) {
-          return res.sendFile(notFoundPage);
-        }
-        return res.type('text/plain').send('404 — الصفحة غير موجودة | Page not found');
+        return sendNotFoundPage(res);
       }
     );
   }
