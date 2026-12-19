@@ -15,7 +15,7 @@ color: string;
 inStockOnly: boolean;
 minPrice: number;
 maxPrice: number;
-sortBy: 'newest' | 'price_asc' | 'price_desc';
+sortBy: 'recommended' | 'newest' | 'price_asc' | 'price_desc';
 }
 
 interface ProductFilterModalProps {
@@ -47,6 +47,10 @@ setLocalFilters(filters);
 if (!isOpen) return null;
 
 const sortOptions = [
+{
+id: 'recommended',
+label: t('filters.recommended', 'Recommended'),
+},
 {
 id: 'newest',
 label: t('filters.newest', 'Newest'),

@@ -88,7 +88,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
     inStockOnly: false,
     minPrice: 0,
     maxPrice: 2000,
-    sortBy: 'newest',
+    sortBy: 'recommended',
   });
 
   const loadProducts = async () => {
@@ -214,6 +214,14 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
           return b.price - a.price;
         }
 
+        if (filters.sortBy === 'recommended') {
+          // Admin-set position first (lower number = earlier); anything without a
+          // position falls to the end, newest first.
+          const aPos = a.sort_order ?? Number.MAX_SAFE_INTEGER;
+          const bPos = b.sort_order ?? Number.MAX_SAFE_INTEGER;
+          if (aPos !== bPos) return aPos - bPos;
+        }
+
         return (
           (new Date(b.created_at || '').getTime() || 0) -
           (new Date(a.created_at || '').getTime() || 0)
@@ -241,7 +249,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
       count++;
     }
 
-    if (filters.sortBy !== 'newest') count++;
+    if (filters.sortBy !== 'recommended') count++;
 
     return count;
   }, [filters]);
@@ -254,7 +262,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
       inStockOnly: false,
       minPrice: 0,
       maxPrice: 2000,
-      sortBy: 'newest',
+      sortBy: 'recommended',
     });
 
     setSearchQuery('');
