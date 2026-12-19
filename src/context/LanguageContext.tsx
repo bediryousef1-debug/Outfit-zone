@@ -339,7 +339,7 @@ const translations: Record<Language, Record<string, string>> = {
 
     // Footer
     'footer.rights': 'جميع الحقوق محفوظة.',
-    'footer.brand_desc': 'براند ملابس ستريت وير رجالي مصري يقدم أرقى تصاميم الـ Box Fit و Oversized بأعلى خامات قطنية مصرية.',
+    'footer.brand_desc': 'متجر مصري للأحذية والسنيكرز والملابس الرجالي، بمقاسات حقيقية وصور للمنتج نفسه والدفع عند الاستلام.',
     'footer.quick_links': 'روابط سريعة',
     'footer.customer_service': 'خدمة العملاء',
     'footer.contact_us': 'تواصل معنا مباشرة',
@@ -431,7 +431,7 @@ const translations: Record<Language, Record<string, string>> = {
     'about.standards': 'The standards we follow in every piece:',
     'about.cotton_title': '100% Heavy Cotton Fabrics',
     'about.cotton_text': 'Most of the catalogue is sneakers and leather or suede shoes, alongside men’s clothing in heavy cotton. Every listing carries the sizes and colours we actually hold.',
-    'about.fit_title': 'Box Fit & Oversized Cuts',
+    'about.fit_title': 'Sizes from 38',
     'about.fit_text': 'Modern cuts designed to give you freedom of movement and a balanced, comfortable look throughout the day.',
     'about.trust_title': 'Try Before You Pay',
     'about.trust_text': 'Cash on delivery with the option to open the package and check the size and fabric before making any payment.',
@@ -674,7 +674,7 @@ const translations: Record<Language, Record<string, string>> = {
 
     // Footer
     'footer.rights': 'All rights reserved.',
-    'footer.brand_desc': 'Egyptian streetwear clothing brand delivering modern Box Fit and Oversized silhouettes crafted with high-grade Egyptian cotton.',
+    'footer.brand_desc': 'An Egyptian store for shoes, sneakers and men’s clothing, with real sizes, photos of the actual product and cash on delivery.',
     'footer.quick_links': 'Quick Links',
     'footer.customer_service': 'Customer Care',
     'footer.contact_us': 'Contact Us',
