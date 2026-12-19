@@ -24,7 +24,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
           {t('about.story_title', 'Our Story at Outfit Zone')}
         </h1>
         <p className="text-sm sm:text-base text-neutral-400 max-w-2xl leading-relaxed">
-          {t('about.description', 'An Egyptian men’s streetwear brand focused on modern everyday designs with Box Fit and Oversized cuts made for today’s youth.')}
+          {t('about.description', 'An Egyptian store for shoes, sneakers and men’s clothing: a hand-picked catalogue with real sizes and photos of the actual product.')}
         </p>
       </div>
 
@@ -86,7 +86,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
             }`}>
               <Sparkles className="w-4 h-4" />
             </div>
-            <h4 className={`text-sm font-bold ${isDark ? 'text-white' : 'text-neutral-900'}`}>{t('about.fit_title', 'Box Fit & Oversized Cuts')}</h4>
+            <h4 className={`text-sm font-bold ${isDark ? 'text-white' : 'text-neutral-900'}`}>{t('about.fit_title', 'Sizes from 38')}</h4>
             <p className="text-xs text-neutral-400 leading-relaxed">
               {t('about.fit_text', 'Modern cuts designed to give you freedom of movement and a balanced, comfortable look throughout the day.')}
             </p>

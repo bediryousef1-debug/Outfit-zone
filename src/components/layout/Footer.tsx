@@ -178,13 +178,13 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               {isAr
                 ? (
                     content?.footer_text ||
-                    'براند مصري متخصص في ملابس الستريت وير الرجالي بقصات Box Fit و Oversized، مصممة بخامات قطنية ثقيلة لتمنحك الراحة والثقة يوميًا بروح الشارع.'
+                    'متجر مصري للأحذية والسنيكرز والملابس الرجالي، بمقاسات حقيقية وصور للمنتج نفسه والدفع عند الاستلام داخل كل المحافظات.'
                   )
                 : (
                     content?.footer_text_en ||
                     t(
                       'footer.brand_desc',
-                      'Egyptian streetwear clothing brand delivering modern Box Fit and Oversized silhouettes crafted with high-grade Egyptian cotton.'
+                      'An Egyptian store for shoes, sneakers and men’s clothing, with real sizes, photos of the actual product and cash on delivery.'
                     )
                   )}
             </p>
