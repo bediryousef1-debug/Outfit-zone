@@ -376,6 +376,26 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             </h3>
 
             <ul className="space-y-2 text-xs">
+              {/* Policy pages */}
+              {[
+                { path: '/policies/returns', label: 'سياسة الاسترجاع' },
+                { path: '/policies/shipping', label: 'الشحن والتوصيل' },
+                { path: '/policies/exchange', label: 'استبدال المقاس' },
+              ].map((item) => (
+                <li key={item.path}>
+                  <a
+                    href={item.path}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      onNavigate(item.path);
+                    }}
+                    className={`underline-offset-4 hover:underline ${isDark ? 'text-neutral-300 hover:text-white' : 'text-neutral-700 hover:text-black'}`}
+                  >
+                    {item.label}
+                  </a>
+                </li>
+              ))}
+
               {/* Return Policy */}
               <li className={isDark ? 'text-neutral-400' : 'text-neutral-600'}>
                 {isAr

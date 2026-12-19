@@ -24,6 +24,7 @@ const CheckoutPage = React.lazy(() => import('./pages/CheckoutPage').then(m => (
 const OrderSuccessPage = React.lazy(() => import('./pages/OrderSuccessPage').then(m => ({ default: m.OrderSuccessPage })));
 const AboutPage = React.lazy(() => import('./pages/AboutPage').then(m => ({ default: m.AboutPage })));
 const ContactPage = React.lazy(() => import('./pages/ContactPage').then(m => ({ default: m.ContactPage })));
+const PolicyPage = React.lazy(() => import('./pages/PolicyPage').then(m => ({ default: m.PolicyPage })));
 const OrderTrackingPage = React.lazy(() => import('./pages/OrderTrackingPage').then(m => ({ default: m.OrderTrackingPage })));
 const AccountPage = React.lazy(() => import('./pages/account/AccountPage'));
 const AccountAuthPage = React.lazy(() => import('./pages/account/AccountAuthPage'));
@@ -174,6 +175,14 @@ function AppContent() {
       document.title = isAr ? 'قصتنا وعن البراند | Outfit Zone' : 'About the Brand | Outfit Zone';
     } else if (pathname === '/contact') {
       document.title = isAr ? 'تواصل معنا | Outfit Zone' : 'Contact Us | Outfit Zone';
+    } else if (pathname.startsWith('/policies')) {
+      document.title = isAr
+        ? pathname === '/policies/shipping'
+          ? 'الشحن والتوصيل | Outfit Zone'
+          : pathname === '/policies/exchange'
+          ? 'استبدال المقاس | Outfit Zone'
+          : 'سياسة الاسترجاع | Outfit Zone'
+        : 'Policies | Outfit Zone';
     } else if (pathname === '/track') {
       document.title = isAr ? 'تتبع حالة طلبك | Outfit Zone' : 'Track Your Order | Outfit Zone';
     } else if (pathname.startsWith('/admin')) {
@@ -539,6 +548,20 @@ function AppContent() {
         {/* /contact */}
         {pathname === '/contact' && (
           <ContactPage />
+        )}
+
+        {/* /policies/returns | /policies/shipping | /policies/exchange */}
+        {pathname.startsWith('/policies/') && (
+          <PolicyPage
+            policy={
+              pathname === '/policies/shipping'
+                ? 'shipping'
+                : pathname === '/policies/exchange'
+                ? 'exchange'
+                : 'returns'
+            }
+            onNavigate={(path) => navigate(path)}
+          />
         )}
 
         {/* /track */}

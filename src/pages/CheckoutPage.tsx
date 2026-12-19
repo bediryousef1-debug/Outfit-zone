@@ -874,6 +874,26 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                     'Pay the courier after inspecting the package and confirming it matches your order.'
                   )}
                 </span>
+
+                <span className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[10px]">
+                  {[
+                    { path: '/policies/returns', label: 'سياسة الاسترجاع' },
+                    { path: '/policies/shipping', label: 'الشحن والتوصيل' },
+                    { path: '/policies/exchange', label: 'استبدال المقاس' },
+                  ].map((item) => (
+                    <a
+                      key={item.path}
+                      href={item.path}
+                      onClick={(event) => {
+                        event.preventDefault();
+                        onNavigate(item.path);
+                      }}
+                      className="text-emerald-500 hover:text-emerald-400 underline underline-offset-2"
+                    >
+                      {item.label}
+                    </a>
+                  ))}
+                </span>
               </div>
             </div>
 
