@@ -13,6 +13,8 @@ interface VariantSelectorProps {
   onSelectColor: (color: string) => void;
   onSelectSize: (size: string) => void;
   onChangeQuantity: (qty: number) => void;
+  /** True when the product has no real sizes (perfume, bag, wallet): no size picker. */
+  hideSizeSelector?: boolean;
 }
 
 export const VariantSelector: React.FC<VariantSelectorProps> = ({
@@ -23,6 +25,7 @@ export const VariantSelector: React.FC<VariantSelectorProps> = ({
   onSelectColor,
   onSelectSize,
   onChangeQuantity,
+  hideSizeSelector = false,
 }) => {
   const { isDark } = useTheme();
   const { t, language } = useLanguage();
@@ -170,7 +173,9 @@ export const VariantSelector: React.FC<VariantSelectorProps> = ({
 
       {/* 2. Size Selector */}
       <div>
-        <div className="flex items-center justify-between mb-2">
+        {!hideSizeSelector && (
+<>
+<div className="flex items-center justify-between mb-2">
           <span className="text-xs font-bold uppercase tracking-wider text-neutral-400">
             {t('product.size', 'المقاس:')}
           </span>
@@ -223,6 +228,8 @@ export const VariantSelector: React.FC<VariantSelectorProps> = ({
             );
           })}
         </div>
+</>
+)}
       </div>
 
       {/* 3. Quantity Selector */}

@@ -51,6 +51,11 @@ const COLOR_SWATCH_GALLERIES = [
  * Customer-facing copy only: drop any supplier line that sneaks into product
  * text, and never render a supplier URL as if it were a spec.
  */
+/** Sizes that mean "this product has no size", so we never ask the customer to pick one. */
+const NO_SIZE_VALUES = ['', '-', '—', 'بدون مقاس', 'بدون قياس', 'متوفر', 'مقاس واحد'];
+const isPlaceholderSize = (size?: string | null): boolean =>
+  NO_SIZE_VALUES.includes(String(size || '').trim());
+
 const customerCopy = (value?: string | null): string => {
   const raw = String(value || '').trim();
   if (!raw) return '';
@@ -154,6 +159,10 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
             data.variants[0];
 
           setSelectedColor(firstInStock.color || '');
+
+          if (!(data.variants as ProductVariant[]).some((v) => !isPlaceholderSize(v.size))) {
+            setSelectedSize(firstInStock.size || '');
+          }
 
           if (firstInStock.image_url) {
             setCustomColorImage(firstInStock.image_url);
@@ -432,6 +441,10 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
     : null;
 
   const variants = isBundle && bundleVariant ? [bundleVariant] : baseVariants;
+
+  // A product whose only "size" is a placeholder (perfumes, bags, wallets) gets
+  // no size selector at all: the single variant is picked for the customer.
+  const hasRealSizes = variants.some((v) => !isPlaceholderSize(v.size));
 
   const selectedVariant: ProductVariant | undefined =
     variants.find(
@@ -1093,6 +1106,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
           ) : (
           <VariantSelector
             variants={variants}
+            hideSizeSelector={!hasRealSizes}
             selectedColor={selectedColor}
             selectedSize={selectedSize}
             quantity={quantity}
@@ -1134,7 +1148,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                         'product.select_color',
                         'Please select a color'
                       )
-                    : !selectedSize
+                    : hasRealSizes && !selectedSize
                     ? t(
                         'product.select_size',
                         'Please select a size'
