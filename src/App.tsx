@@ -216,13 +216,13 @@ function AppContent() {
 
     const descriptions: Record<string, string> = isAr
       ? {
-          '/': 'Outfit Zone متجر ملابس رجالي وشبابي في مصر متخصص في ستايل الستريت وير. اكتشف تيشيرتات Box Fit وOversized والبولو والقمصان المتاحة، مع الدفع عند الاستلام.',
-          '/products': 'تصفح ملابس Outfit Zone الرجالي والشبابي في مصر، واكتشف موديلات التيشيرتات والبولو والقمصان المتاحة بتصميمات ستريت وير.',
-          '/about': 'تعرف على قصة Outfit Zone ورؤيتنا في تقديم ملابس ستريت وير رجالي بتصاميم عصرية.',
+          '/': 'Outfit Zone متجر أحذية وسنيكرز وملابس رجالي في مصر. أحذية من مقاس 38، سنيكرز وملابس مختارة، الدفع عند الاستلام ومعاينة المنتج قبل الدفع.',
+          '/products': 'تصفح أحذية وسنيكرز وملابس Outfit Zone الرجالي في مصر: موديلات مختارة بمقاسات حقيقية وصور للمنتج نفسه، مع الدفع عند الاستلام.',
+          '/about': 'تعرف على Outfit Zone: متجر مصري للأحذية والسنيكرز والملابس الرجالي بمقاسات حقيقية وصور للمنتج نفسه.',
           '/contact': 'تواصل مع Outfit Zone للاستفسار عن المنتجات والمقاسات والطلبات.',
         }
       : {
-          '/': 'Outfit Zone is an Egyptian men’s clothing and streetwear store. Explore available Box Fit and Oversized T-shirts, polos and shirts with cash on delivery.',
+          '/': 'Outfit Zone is an Egyptian store for shoes, sneakers and men’s clothing, with sizes from 38, cash on delivery and a look at the product before you pay.',
           '/products': 'Browse Outfit Zone men’s clothing and streetwear collection in Egypt, including available T-shirts, polos and shirts.',
           '/about': 'Learn about Outfit Zone and our approach to modern men’s streetwear.',
           '/contact': 'Contact Outfit Zone about products, sizing and orders.',
