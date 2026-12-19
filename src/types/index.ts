@@ -96,6 +96,8 @@ export interface Product {
   is_active: boolean;
   is_featured: boolean;
   is_new: boolean;
+  /** Admin-set position in the storefront grid. Lower comes first; null falls to the end. */
+  sort_order?: number | null;
   created_at?: string;
   updated_at?: string;
   category?: Category;

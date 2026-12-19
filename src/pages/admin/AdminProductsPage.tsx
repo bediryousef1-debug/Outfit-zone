@@ -209,6 +209,7 @@ export const AdminProductsPage: React.FC<AdminProductsPageProps> = ({
                   <th className="py-3 px-4">اسم الموديل</th>
                   <th className="py-3 px-4">القسم</th>
                   <th className="py-3 px-4">السعر</th>
+                  <th className="py-3 px-4">الترتيب</th>
                   <th className="py-3 px-4">إجمالي المخزون</th>
                   <th className="py-3 px-4">الحالة</th>
                   <th className="py-3 px-4 text-center">إجراءات</th>
@@ -269,6 +270,43 @@ export const AdminProductsPage: React.FC<AdminProductsPageProps> = ({
 
                       <td className="py-3 px-4 font-mono-numbers font-bold text-white">
                         {formatPrice(product.price)}
+                      </td>
+
+                      <td className="py-3 px-4">
+                        <input
+                          type="number"
+                          min="1"
+                          step="1"
+                          defaultValue={product.sort_order ?? ''}
+                          placeholder="—"
+                          title="ترتيب الظهور في المتجر — الرقم الأصغر يظهر الأول"
+                          onKeyDown={(event) => {
+                            if (event.key === 'Enter') {
+                              (event.target as HTMLInputElement).blur();
+                            }
+                          }}
+                          onBlur={async (event) => {
+                            const raw = event.target.value.trim();
+                            const next = raw === '' ? null : Number(raw);
+                            const current = product.sort_order ?? null;
+                            if (next === current) return;
+                            try {
+                              await api.adminUpdateProductOrder(product.id, next);
+                              setProducts((prev) =>
+                                prev.map((item) =>
+                                  item.id === product.id
+                                    ? { ...item, sort_order: next }
+                                    : item
+                                )
+                              );
+                            } catch (err: any) {
+                              alert(err?.message || 'فشل حفظ الترتيب');
+                              event.target.value =
+                                current === null ? '' : String(current);
+                            }
+                          }}
+                          className="w-16 bg-neutral-900 border border-neutral-800 rounded-lg py-1 px-2 text-xs text-white focus:outline-none focus:border-white font-mono"
+                        />
                       </td>
 
                       <td className="py-3 px-4">

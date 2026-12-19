@@ -24,13 +24,13 @@ interface CartPageProps {
 }
 
 export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
-  const { items, removeItem, updateQuantity, subtotal } = useCart();
+  const { items, removeItem, updateQuantity, subtotal, pairsOffer, itemDiscount } = useCart();
   const { settings } = useStore();
   const { t, language } = useLanguage();
   const { isDark } = useTheme();
 
   const shippingFee = settings?.shipping_fee || 65;
-  const grandTotal = subtotal + shippingFee;
+  const grandTotal = subtotal - pairsOffer.discount + shippingFee;
   const totalRef = React.useRef<HTMLSpanElement>(null);
   const previousTotalRef = React.useRef<number | null>(null);
 
@@ -336,10 +336,23 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
                         : 'text-neutral-900'
                     }`}
                   >
-                    {formatPrice(
-                      item.unitPrice * item.quantity,
-                      language
-                    )}
+                    {(() => {
+                      const lineDiscount = itemDiscount(item.variantId);
+                      const lineTotal = item.unitPrice * item.quantity;
+                      if (lineDiscount <= 0) {
+                        return formatPrice(lineTotal, language);
+                      }
+                      return (
+                        <span className="flex flex-col items-start gap-0.5">
+                          <span className="text-[11px] font-normal text-neutral-400 line-through">
+                            {formatPrice(lineTotal, language)}
+                          </span>
+                          <span className="text-emerald-500">
+                            {formatPrice(lineTotal - lineDiscount, language)}
+                          </span>
+                        </span>
+                      );
+                    })()}
                   </div>
 
                   <button
@@ -447,6 +460,17 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
                 {formatPrice(subtotal, language)}
               </span>
             </div>
+
+            {pairsOffer.discount > 0 && (
+              <div className="flex items-center justify-between text-emerald-500">
+                <span>
+                  {t('cart.pairs_offer', 'اشتري اتنين وخد 10%')}
+                </span>
+                <span className="font-mono-numbers font-semibold">
+                  -{formatPrice(pairsOffer.discount, language)}
+                </span>
+              </div>
+            )}
 
             <div className="flex items-center justify-between">
               <span>

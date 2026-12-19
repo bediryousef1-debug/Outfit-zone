@@ -650,10 +650,10 @@ export const api = {
           prodQuery = prodQuery.neq('is_active', false);
         }
 
-        const { data, error } = await prodQuery.order(
-          'created_at',
-          { ascending: false }
-        );
+        // Storefront order: the admin-set sort position first, newest as the tiebreak.
+        const { data, error } = await prodQuery
+          .order('sort_order', { ascending: true, nullsFirst: false })
+          .order('created_at', { ascending: false });
 
         if (!error && data && data.length > 0) {
           const result = data.map((product: any) => ({
@@ -1910,6 +1910,12 @@ export const api = {
                 productData.is_featured,
               is_new:
                 productData.is_new,
+              sort_order:
+                productData.sort_order === undefined ||
+                productData.sort_order === null ||
+                productData.sort_order === ''
+                  ? null
+                  : Number(productData.sort_order),
               updated_at:
                 new Date().toISOString(),
             })
@@ -2075,6 +2081,29 @@ export const api = {
     );
 
     return res.json();
+  },
+
+  /**
+   * Save only the storefront position of a product.
+   * Deliberately narrow: the admin list edits the position inline, and a full
+   * product update would overwrite the rest of the record with empty values.
+   */
+  async adminUpdateProductOrder(
+    id: string,
+    sortOrder: number | null
+  ): Promise<boolean> {
+    if (isSupabaseConfigured && supabase) {
+      const { error } = await supabase
+        .from('products')
+        .update({
+          sort_order: sortOrder,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', id);
+      if (error) throw error;
+      return true;
+    }
+    return false;
   },
 
   // 12. Admin: Archive Product

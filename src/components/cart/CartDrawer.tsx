@@ -12,7 +12,7 @@ interface CartDrawerProps {
 }
 
 export const CartDrawer: React.FC<CartDrawerProps> = ({ onNavigate }) => {
-  const { items, removeItem, updateQuantity, isCartOpen, setIsCartOpen, subtotal, itemCount } = useCart();
+  const { items, removeItem, updateQuantity, isCartOpen, setIsCartOpen, subtotal, itemCount, pairsOffer, itemDiscount } = useCart();
   const { settings } = useStore();
   const { t, language } = useLanguage();
   const CheckoutArrow = ArrowLeft;
@@ -23,7 +23,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onNavigate }) => {
   const previousTotalRef = React.useRef<number | null>(null);
 
   const shippingFee = settings?.shipping_fee || 65;
-  const grandTotal = subtotal > 0 ? subtotal + shippingFee : 0;
+  const grandTotal = subtotal > 0 ? subtotal - pairsOffer.discount + shippingFee : 0;
 
   React.useEffect(() => {
     const previousTotal = previousTotalRef.current;
@@ -199,7 +199,18 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onNavigate }) => {
                       </div>
 
                       <div className="text-left font-mono-numbers text-xs font-bold text-white">
-                        {formatPrice(item.unitPrice * item.quantity, language)}
+                        {itemDiscount(item.variantId) > 0 ? (
+                          <span className="flex flex-col items-end gap-0.5">
+                            <span className="text-[10px] font-normal text-neutral-500 line-through">
+                              {formatPrice(item.unitPrice * item.quantity, language)}
+                            </span>
+                            <span className="text-emerald-400">
+                              {formatPrice(item.unitPrice * item.quantity - itemDiscount(item.variantId), language)}
+                            </span>
+                          </span>
+                        ) : (
+                          formatPrice(item.unitPrice * item.quantity, language)
+                        )}
                       </div>
                     </div>
                   </div>
@@ -220,6 +231,14 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onNavigate }) => {
                   {formatPrice(subtotal, language)}
                 </span>
               </div>
+              {pairsOffer.discount > 0 && (
+                <div className="flex justify-between text-emerald-400">
+                  <span>{t('cart.pairs_offer', 'اشتري اتنين وخد 10%')}</span>
+                  <span className="font-mono-numbers font-medium">
+                    -{formatPrice(pairsOffer.discount, language)}
+                  </span>
+                </div>
+              )}
               <div className="flex justify-between text-neutral-400">
                 <span>{t('cart.shipping', 'Shipping & Delivery:')}</span>
                 <span className="font-mono-numbers text-white font-medium">

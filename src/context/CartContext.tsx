@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { CartItem, Product, ProductVariant } from '../types';
+import { computePairsOffer, PairsOffer } from '../utils/pairsOffer';
 import { useLanguage } from './LanguageContext';
 
 export interface AddItemResult {
@@ -17,6 +18,10 @@ interface CartContextType {
   clearCart: () => void;
   itemCount: number;
   subtotal: number;
+  /** اشتري اتنين وخد 10% — 10% off the cheaper pair, shoes only. */
+  pairsOffer: PairsOffer;
+  /** Money the pairs offer takes off one cart line (by variant id). */
+  itemDiscount: (variantId: string) => number;
   isCartOpen: boolean;
   setIsCartOpen: (open: boolean) => void;
   notification: string | null;
@@ -186,6 +191,13 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
   const subtotal = items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
 
+  // اشتري اتنين وخد 10%: shoes only, the cheaper pair of every two, automatic.
+  const pairsOffer = React.useMemo(() => computePairsOffer(items), [items]);
+  const itemDiscount = useCallback(
+    (variantId: string) => pairsOffer.byVariant[variantId] || 0,
+    [pairsOffer]
+  );
+
   return (
     <CartContext.Provider
       value={{
@@ -196,6 +208,8 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         clearCart,
         itemCount,
         subtotal,
+        pairsOffer,
+        itemDiscount,
         isCartOpen,
         setIsCartOpen,
         notification,

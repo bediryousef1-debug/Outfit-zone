@@ -39,7 +39,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
 }) => {
   const { t, isRtl, language } = useLanguage();
   const BackIcon = ArrowRight;
-  const { items, subtotal, clearCart, removeItem, updateQuantity } = useCart();
+  const { items, subtotal, clearCart, removeItem, updateQuantity, pairsOffer, itemDiscount } = useCart();
   const { settings } = useStore();
   const { isDark } = useTheme();
 
@@ -114,7 +114,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
     ? Number(matchedRate.shipping_fee)
     : Number(settings?.shipping_fee) || 65;
 
-  const discountedSubtotal = Math.max(0, subtotal - couponDiscount);
+  const discountedSubtotal = Math.max(0, subtotal - pairsOffer.discount - couponDiscount);
   const grandTotal = discountedSubtotal + shippingFee;
 
   const handleApplyCoupon = async (e?: React.FormEvent) => {
@@ -373,7 +373,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
 
           size: i.size,
           unit_price: i.unitPrice,
-          line_total: i.unitPrice * i.quantity,
+          line_total: Math.max(0, i.unitPrice * i.quantity - itemDiscount(i.variantId)),
         })),
         coupon_code: appliedCoupon?.code || (couponInput.trim() ? couponInput.trim().toUpperCase() : undefined),
       };
@@ -1119,6 +1119,15 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                   {formatPrice(subtotal, language)}
                 </span>
               </div>
+
+              {pairsOffer.discount > 0 && (
+                <div className="flex justify-between text-emerald-500 font-semibold">
+                  <span>{t('cart.pairs_offer', 'اشتري اتنين وخد 10%')}</span>
+                  <span className="font-mono-numbers">
+                    -{formatPrice(pairsOffer.discount, language)}
+                  </span>
+                </div>
+              )}
 
               {couponDiscount > 0 && (
                 <div className="flex justify-between text-emerald-500 font-semibold">

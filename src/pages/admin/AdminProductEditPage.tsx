@@ -68,6 +68,7 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
   const [isActive, setIsActive] = useState(true);
   const [isFeatured, setIsFeatured] = useState(false);
   const [isNew, setIsNew] = useState(true);
+  const [sortOrder, setSortOrder] = useState('');
 
   // Images state
   const [images, setImages] = useState<
@@ -147,6 +148,11 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
             setIsActive(found.is_active);
             setIsFeatured(found.is_featured);
             setIsNew(found.is_new);
+            setSortOrder(
+              found.sort_order === null || found.sort_order === undefined
+                ? ''
+                : String(found.sort_order)
+            );
 
             const loadedImages = (found.images || []).map((img) => ({
               id: img.id, image_url: img.image_url, is_primary: img.is_primary,
@@ -727,6 +733,7 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
         is_active: isActive,
         is_featured: isFeatured,
         is_new: isNew,
+        sort_order: sortOrder.trim() === '' ? null : Number(sortOrder),
 
         images: isEditing && initialImages.current === JSON.stringify(images) ? undefined : images.map((img, idx) => ({
           image_url: img.image_url,
@@ -978,6 +985,26 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
                   }
                   className="w-full bg-neutral-900 border border-neutral-800 rounded-lg py-2 px-3 text-xs text-white focus:outline-none focus:border-white font-mono"
                 />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-neutral-400 mb-1.5">
+                  ترتيب الظهور في المتجر
+                </label>
+
+                <input
+                  type="number"
+                  min="1"
+                  step="1"
+                  placeholder="اتركه فارغاً ليظهر في الآخر"
+                  value={sortOrder}
+                  onChange={(e) => setSortOrder(e.target.value)}
+                  className="w-full bg-neutral-900 border border-neutral-800 rounded-lg py-2 px-3 text-xs text-white focus:outline-none focus:border-neutral-700 font-mono"
+                />
+
+                <p className="mt-1 text-[10px] text-neutral-500 leading-relaxed">
+                  الرقم الأصغر يظهر الأول في المتجر. عدّله من هنا أو من عمود «الترتيب» في قائمة الموديلات.
+                </p>
               </div>
 
               <div>

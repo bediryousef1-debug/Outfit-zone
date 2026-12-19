@@ -1678,6 +1678,7 @@ app.get(['/', '/products', '/about', '/contact'], async (req: Request, res: Resp
           .select('id, name, slug, description, price, images:product_images(image_url, sort_order, is_primary)')
           .eq('is_active', true)
           .not('slug', 'is', null)
+          .order('sort_order', { ascending: true, nullsFirst: false })
           .order('created_at', { ascending: false });
         if (error) {
           console.error('[SEO storefront HTML] Product query failed:', error.message);
