@@ -28,6 +28,7 @@ const PolicyPage = React.lazy(() => import('./pages/PolicyPage').then(m => ({ de
 const OrderTrackingPage = React.lazy(() => import('./pages/OrderTrackingPage').then(m => ({ default: m.OrderTrackingPage })));
 const AccountPage = React.lazy(() => import('./pages/account/AccountPage'));
 const AccountAuthPage = React.lazy(() => import('./pages/account/AccountAuthPage'));
+const NotFoundPage = React.lazy(() => import('./pages/NotFoundPage').then(m => ({ default: m.NotFoundPage })));
 
 const AdminLayout = React.lazy(() => import('./pages/admin/AdminLayout').then(m => ({ default: m.AdminLayout })));
 const AdminLoginPage = React.lazy(() => import('./pages/admin/AdminLoginPage').then(m => ({ default: m.AdminLoginPage })));
@@ -145,6 +146,28 @@ function AppContent() {
   const pathname = currentPath.split('?')[0].replace(/(.)\/+$/, '$1') || '/';
   const search = currentPath.includes('?') ? currentPath.slice(currentPath.indexOf('?')) : '';
 
+  // Routes the app resolves. Anything else renders NotFoundPage, and the server
+  // answers the same URL with a real 404 instead of the SPA shell.
+  const isKnownRoute =
+    pathname === '/' ||
+    pathname === '/products' ||
+    pathname.startsWith('/products/') ||
+    pathname === '/cart' ||
+    pathname === '/checkout' ||
+    pathname.startsWith('/order-success/') ||
+    pathname === '/about' ||
+    pathname === '/contact' ||
+    pathname === '/policies/returns' ||
+    pathname === '/policies/shipping' ||
+    pathname === '/policies/exchange' ||
+    pathname === '/track' ||
+    pathname === '/account' ||
+    pathname === '/account/login' ||
+    pathname === '/account/register' ||
+    pathname === '/account/forgot' ||
+    pathname === '/account/reset' ||
+    pathname.startsWith('/admin');
+
   // Keep SEO metadata aligned with the active public route and language.
   useEffect(() => {
     const isAr = language === 'ar';
@@ -155,7 +178,9 @@ function AppContent() {
       pathname === '/track' ||
       pathname.startsWith('/admin');
 
-    if (pathname === '/') {
+    if (!isKnownRoute) {
+      document.title = isAr ? 'الصفحة غير موجودة | Outfit Zone' : 'Page not found | Outfit Zone';
+    } else if (pathname === '/') {
       document.title = isAr
         ? 'Outfit Zone | ملابس رجالي وستريت وير في مصر - Wear In The Zone'
         : 'Outfit Zone | Men’s Streetwear in Egypt - Wear In The Zone';
@@ -200,7 +225,7 @@ function AppContent() {
     };
 
     let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
-    if (privateRoute) {
+    if (privateRoute || !isKnownRoute) {
       canonical?.remove();
       setMeta('meta[name="robots"]', 'name', 'robots', 'noindex, nofollow');
     } else {
@@ -583,6 +608,10 @@ function AppContent() {
             }
             onNavigate={(path) => navigate(path)}
           />
+        )}
+        {/* Any path that matches no route above */}
+        {!isKnownRoute && (
+          <NotFoundPage onNavigate={(path) => navigate(path)} />
         )}
         </div>
         </React.Suspense>

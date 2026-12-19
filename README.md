@@ -72,3 +72,36 @@ View your app in AI Studio: https://ai.studio/apps/e12086fe-488b-4f0c-87f5-d19d3
 **Image uploads:** every admin upload (products, hero slides, categories, editorial and rich-text images) goes through `optimizeImageForUpload` in `src/lib/supabase.ts`. It re-encodes to WebP at quality 75, caps the long edge at 1200px, strips metadata, writes a 640px thumbnail sibling, and fails loudly instead of storing the original. Any new upload surface must call `uploadProductImage` (or that helper) rather than writing to Storage directly, so this stays the only path.
 
 **Not done:** the BreadcrumbList structured data. It needs a short session of its own in `server.ts` to find the exact injection point.
+
+---
+
+## Handover — soft 404 fix and IndexNow key, December 2026
+
+**Status:** committed and deployed to `main`. Verified on https://outfitzone-eg.vercel.app, not just locally.
+
+**Why:** Google had the store at "Discovered — currently not indexed". Two things on the site were feeding that: every URL that did not exist answered `200` with the storefront HTML (a soft 404, so junk paths look like real pages and eat crawl budget), and there was no IndexNow key file, so instant URL submission to Bing/Yandex was impossible.
+
+### What changed
+
+| File | Change | Why |
+| --- | --- | --- |
+| `vercel.json` | Last catch-all route now sends unmatched paths to `server.ts` instead of rewriting them to `/index.html` | The rewrite answered every unknown path with the homepage at `200`; the server is now the one deciding |
+| `server.ts` | Added `isStorefrontRoute()` with the list of real routes; the production catch-all serves `dist/index.html` only for those and answers everything else with `404` + `dist/404.html` + `X-Robots-Tag: noindex` | A real 404 status is what tells Google the URL is not a page |
+| `public/404.html` | New standalone not-found page (Arabic, RTL, dark-mode aware, links to home / collection / contact) | The 404 has to be a usable page, not a blank one |
+| `src/pages/NotFoundPage.tsx` | New in-app not-found view | Client-side navigation to a bad path shows the same page instead of an empty shell |
+| `src/App.tsx` | Added `isKnownRoute`; unknown paths render `NotFoundPage` and get `noindex` + no canonical; title becomes "الصفحة غير موجودة" | Keeps the client consistent with the server and stops a junk URL advertising itself as canonical |
+| `public/64776849624c82805a81ef3d324d8bd4.txt` | New IndexNow key file, exactly the 32-character key, no newline | Bing and Yandex read this file to accept URL pings |
+
+**Routes that still resolve exactly as before:** `/`, `/products`, `/products/:slug`, `/cart`, `/checkout`, `/order-success/:orderNumber`, `/about`, `/contact`, `/policies/returns|shipping|exchange`, `/track`, `/account` and its auth screens, `/admin` and every admin tab. Static files in `public/` are served by the filesystem handler before the catch-all, so images, `llms.txt`, `ai-catalog.json` and the Google verification file are untouched. `/products/<unknown-slug>` still answers its own 404 from the product route.
+
+### Verified on the live domain after deploy
+
+- `GET /64776849624c82805a81ef3d324d8bd4.txt` → `200`, `text/plain`, body is exactly the key (checked the body, not just the status, because of the catch-all).
+- `GET /zzz-not-real-12345.txt` → `404` with the not-found page and `X-Robots-Tag: noindex`.
+- `GET /`, `/products` and a product page → `200` with their real content.
+- `GET /account/login` and `/policies/shipping` → `200` with the app shell, so client routes still work on a hard refresh.
+
+### Still open
+
+1. A brand-new 404 page does not itself fix "Discovered — not indexed". It stops the crawl-budget leak; the sitemap resubmission and the indexing requests are what move the pages.
+2. Anything that links to a URL with a typo will now show the 404 page instead of the homepage. That is intended, but if a real route is missing from `isStorefrontRoute()` it will 404 — add the path there and in `isKnownRoute` in `src/App.tsx` together.

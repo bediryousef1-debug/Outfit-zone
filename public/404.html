@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, follow" />
+    <title>الصفحة غير موجودة | Outfit Zone</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f9f9fb;
+        --fg: #09090b;
+        --muted: #5b5b63;
+        --line: #e4e4e9;
+        --card: #ffffff;
+        --accent: #09090b;
+        --accent-fg: #ffffff;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #09090b;
+          --fg: #fafafa;
+          --muted: #a1a1aa;
+          --line: #26262c;
+          --card: #101014;
+          --accent: #fafafa;
+          --accent-fg: #09090b;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background: var(--bg);
+        color: var(--fg);
+        font-family: "Segoe UI", "Noto Kufi Arabic", "Cairo", system-ui, -apple-system, sans-serif;
+        line-height: 1.7;
+      }
+      .card {
+        width: 100%;
+        max-width: 560px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 24px;
+        padding: 32px 24px;
+        text-align: center;
+      }
+      .code {
+        font-size: 44px;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        margin: 0 0 4px;
+      }
+      h1 {
+        font-size: 20px;
+        font-weight: 800;
+        margin: 0 0 10px;
+      }
+      p {
+        font-size: 14px;
+        color: var(--muted);
+        margin: 0 0 24px;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        justify-content: center;
+      }
+      a {
+        display: inline-block;
+        font-size: 13px;
+        font-weight: 700;
+        text-decoration: none;
+        padding: 11px 20px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        color: var(--fg);
+        min-height: 44px;
+      }
+      a.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--accent-fg);
+      }
+      a:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <p class="code">404</p>
+      <h1>الصفحة اللي بتدور عليها مش موجودة</h1>
+      <p>
+        يمكن اللينك قديم أو فيه غلطة في الحروف. تشكيلة الملابس كلها موجودة، تقدر تكمل من هنا.
+      </p>
+      <div class="actions">
+        <a class="primary" href="/">الرئيسية</a>
+        <a href="/products">تشكيلة الملابس</a>
+        <a href="/contact">تواصل معنا</a>
+      </div>
+    </main>
+  </body>
+</html>

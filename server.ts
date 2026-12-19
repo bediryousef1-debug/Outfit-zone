@@ -5849,6 +5849,33 @@ app.delete(
 // Vite Dev Server / Static Hosting
 // ==============================================================================
 
+// Routes the React app resolves on the client. Anything else is a real 404:
+// answering unknown paths with the SPA shell and a 200 is a soft 404, which makes
+// Google treat junk URLs as pages and spend crawl budget on them.
+const STOREFRONT_ROUTE_PATTERNS: RegExp[] = [
+  /^\/$/,
+  /^\/products\/?$/,
+  /^\/products\/[^/]+\/?$/,
+  /^\/cart\/?$/,
+  /^\/checkout\/?$/,
+  /^\/order-success\/[^/]+\/?$/,
+  /^\/about\/?$/,
+  /^\/contact\/?$/,
+  /^\/policies\/(returns|shipping|exchange)\/?$/,
+  /^\/track\/?$/,
+  /^\/account(\/(login|register|forgot|reset))?\/?$/,
+  /^\/admin(\/.*)?$/,
+];
+
+function isStorefrontRoute(requestPath: string): boolean {
+  const pathname =
+    requestPath.length > 1 && requestPath.endsWith('/')
+      ? requestPath.slice(0, -1)
+      : requestPath;
+
+  return STOREFRONT_ROUTE_PATTERNS.some((pattern) => pattern.test(pathname));
+}
+
 async function startServer() {
   if (!isProduction) {
     const { createServer } =
@@ -5891,14 +5918,26 @@ async function startServer() {
 
     app.get(
       '*',
-      (_req: Request, res: Response) => {
-        res.sendFile(
-          path.join(
-            __dirname,
-            'dist',
-            'index.html'
-          )
-        );
+      (req: Request, res: Response) => {
+        if (isStorefrontRoute(req.path)) {
+          return res.sendFile(
+            path.join(
+              __dirname,
+              'dist',
+              'index.html'
+            )
+          );
+        }
+
+        // Unknown path: a real 404 status with the not-found page, never the
+        // storefront shell. noindex keeps any stray crawler hit out of the index.
+        res.status(404);
+        res.setHeader('X-Robots-Tag', 'noindex');
+        const notFoundPage = path.join(__dirname, 'dist', '404.html');
+        if (fs.existsSync(notFoundPage)) {
+          return res.sendFile(notFoundPage);
+        }
+        return res.type('text/plain').send('404 — الصفحة غير موجودة | Page not found');
       }
     );
   }
