@@ -34,7 +34,7 @@ export const Header: React.FC<HeaderProps> = ({
   const [headerSearchQuery, setHeaderSearchQuery] = useState('');
 
   const { isDark, toggleTheme } = useTheme();
-  const { language, toggleLanguage, t } = useLanguage();
+  const { language, t } = useLanguage();
 
   const navLinks = [
     { label: t('nav.home', 'الرئيسية'), path: '/' },
@@ -204,27 +204,6 @@ export const Header: React.FC<HeaderProps> = ({
           ========================================================= */}
           <div className="flex items-center justify-end min-w-0 flex-1">
             <div className="flex items-center gap-0.5 sm:gap-3">
-              {/* Language Toggle */}
-              <button
-                onClick={toggleLanguage}
-                className={`oz-language-toggle h-8 w-8 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1 rounded-full border transition-all cursor-pointer flex items-center justify-center gap-1.5 active:scale-95 motion-reduce:transition-none ${
-                  isDark
-                    ? 'border-neutral-800 bg-neutral-900/60 hover:bg-neutral-800 text-neutral-200'
-                    : 'border-neutral-300 bg-neutral-100 hover:bg-neutral-200 text-neutral-800'
-                }`}
-                title={
-                  language === 'ar'
-                    ? 'Switch to English'
-                    : 'التحويل إلى العربية'
-                }
-                aria-label={language === 'ar' ? 'تبديل اللغة' : 'Switch language'}
-              >
-                <Globe className="oz-language-globe w-3.5 h-3.5 shrink-0" />
-
-                <span key={language} className="oz-language-label hidden sm:inline text-[10px] sm:text-xs whitespace-nowrap">
-                  {language === 'ar' ? 'EN' : 'عربي'}
-                </span>
-              </button>
 
               {/* Theme Toggle */}
               <button
@@ -347,55 +326,6 @@ export const Header: React.FC<HeaderProps> = ({
               ))}
             </div>
 
-            <div className="pt-4 border-t border-neutral-800/50 flex items-center justify-between text-xs text-neutral-400">
-              <span>
-                {language === 'ar' ? 'اللغة / Language:' : 'Language:'}
-              </span>
-
-              <button
-                onClick={toggleLanguage}
-                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-xs font-semibold cursor-pointer ${
-                  isDark
-                    ? 'bg-neutral-900 border-neutral-800 text-white'
-                    : 'bg-neutral-100 border-neutral-300 text-black'
-                }`}
-              >
-                <Globe className="w-3.5 h-3.5" />
-
-                <span>
-                  {language === 'ar' ? 'English (EN)' : 'العربية (AR)'}
-                </span>
-              </button>
-            </div>
-
-            <div className="pt-3 flex items-center justify-between text-xs text-neutral-400">
-              <span>{language === 'ar' ? 'المظهر:' : 'Theme:'}</span>
-
-              <button
-                onClick={toggleTheme}
-                className={`flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-semibold cursor-pointer ${
-                  isDark
-                    ? 'bg-neutral-900 border-neutral-800 text-white'
-                    : 'bg-neutral-100 border-neutral-300 text-black'
-                }`}
-              >
-                {isDark ? (
-                  <Sun className="w-3.5 h-3.5" />
-                ) : (
-                  <Moon className="w-3.5 h-3.5" />
-                )}
-
-                <span>
-                  {language === 'ar'
-                    ? isDark
-                      ? 'الوضع الفاتح'
-                      : 'الوضع الداكن'
-                    : isDark
-                    ? 'Light mode'
-                    : 'Dark mode'}
-                </span>
-              </button>
-            </div>
           </div>
         )}
       </header>
