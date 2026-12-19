@@ -1031,19 +1031,21 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                             key={`${piece}-${v.size}`}
                             type="button"
                             onClick={() => {
-                              const next = { ...bundlePicks, [piece]: v.size };
-                              setBundlePicks(next);
                               setQuantity(1);
-                              const complete = bundlePieces.every((pc) => Boolean(next[pc]));
-                              if (complete) {
-                                setSelectedColor('الطقم كامل');
-                                setSelectedSize(
-                                  bundlePieces.map((pc) => `${pc} ${next[pc]}`).join(' · ')
-                                );
-                              } else {
-                                setSelectedColor('');
-                                setSelectedSize('');
-                              }
+                              setBundlePicks((prev) => {
+                                const next = { ...prev, [piece]: v.size };
+                                const complete = bundlePieces.every((pc) => Boolean(next[pc]));
+                                if (complete) {
+                                  setSelectedColor('الطقم كامل');
+                                  setSelectedSize(
+                                    bundlePieces.map((pc) => `${pc} ${next[pc]}`).join(' · ')
+                                  );
+                                } else {
+                                  setSelectedColor('');
+                                  setSelectedSize('');
+                                }
+                                return next;
+                              });
                             }}
                             className={`min-w-[54px] px-3.5 py-2.5 rounded-xl border text-[13px] font-bold transition-all cursor-pointer ${
                               active
