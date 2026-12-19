@@ -2,6 +2,7 @@ import React, { useEffect, useState, useMemo } from 'react';
 import { SlidersHorizontal, Search, RotateCcw } from 'lucide-react';
 import { Product } from '../types';
 import { api } from '../services/api';
+import { getFavorites } from '../utils/favorites';
 import { useStore } from '../context/StoreContext';
 import { useTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -161,6 +162,11 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
           return false;
         }
 
+        // Favourites
+        if (initialFilter === 'favorites' && !getFavorites().includes(p.id)) {
+          return false;
+        }
+
         // Price
         if (p.price < filters.minPrice) {
           return false;
@@ -303,7 +309,11 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
               isDark ? 'text-white' : 'text-neutral-900'
             }`}
           >
-            {selectedCategory
+            {initialFilter === 'favorites'
+              ? language === 'en'
+                ? 'Favourites'
+                : 'المفضلة'
+              : selectedCategory
               ? selectedCategoryName
               : initialFilter === 'new'
                 ? language === 'en'
@@ -315,7 +325,11 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
           </h1>
 
           <p className="text-xs sm:text-sm text-neutral-400 mt-1">
-            {selectedCategory
+            {initialFilter === 'favorites'
+              ? language === 'en'
+                ? 'The models you hearted are saved here.'
+                : 'الموديلات اللي حطيت عليها قلب محفوظة هنا.'
+              : selectedCategory
               ? language === 'en'
                 ? `Browse all products in ${selectedCategoryName}`
                 : `تصفح جميع منتجات قسم ${selectedCategoryName}`
@@ -504,13 +518,21 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
         <div className="py-16 text-center border border-neutral-800/80 rounded-2xl bg-[#101014] p-8">
 
           <p className="text-base font-bold text-neutral-300 mb-2">
-            {language === 'en'
+            {initialFilter === 'favorites'
+              ? language === 'en'
+                ? 'Your favourites list is empty'
+                : 'المفضلة فاضية لسه'
+              : language === 'en'
               ? 'No products match your search or filters'
               : 'لا توجد منتجات مطابقة لخيارات البحث أو الفلترة'}
           </p>
 
           <p className="text-xs text-neutral-500 mb-6">
-            {language === 'en'
+            {initialFilter === 'favorites'
+              ? language === 'en'
+                ? 'Tap the heart on any model to keep it here for later.'
+                : 'دوس على القلب اللي على أي موديل وهتلاقيه هنا في أي وقت.'
+              : language === 'en'
               ? 'Try removing some filters or resetting them to see more styles'
               : 'جرب إلغاء بعض الفلاتر المحددة أو إعادة التعيين لرؤية باقي الموديلات'}
           </p>

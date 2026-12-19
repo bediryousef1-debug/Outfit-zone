@@ -8,6 +8,7 @@ getLocalizedProductName,
 } from '../../utils/constants';
 import { getResponsiveImageSrcSet, resolveImageUrl } from '../../utils/imageHelper';
 import { useTheme } from '../../context/ThemeContext';
+import { isFavorite, toggleFavorite } from '../../utils/favorites';
 
 interface ProductCardProps {
 product: Product;
@@ -18,6 +19,13 @@ headingLevel?: 2 | 3;
 
 export const ProductCard: React.FC<ProductCardProps> = React.memo(({ product, onSelect, priority = false, headingLevel = 3 }) => {
 const { t, language } = useLanguage();
+const [favorite, setFavorite] = React.useState(() => isFavorite(product.id));
+
+React.useEffect(() => {
+  const sync = () => setFavorite(isFavorite(product.id));
+  window.addEventListener('oz-favorites-changed', sync);
+  return () => window.removeEventListener('oz-favorites-changed', sync);
+}, [product.id]);
 
 const { isDark } = useTheme();
 
@@ -103,15 +111,21 @@ className={`group cursor-pointer oz-card-hover flex flex-col rounded-2xl overflo
     <button
       onClick={(e) => {
         e.stopPropagation();
+        setFavorite(toggleFavorite(product.id));
       }}
       className={`absolute top-2.5 left-2.5 p-1.5 rounded-full backdrop-blur-md transition-colors ${
         isDark
           ? 'bg-black/40 text-neutral-300 hover:text-red-400 hover:bg-black/70'
           : 'bg-white/70 text-neutral-600 hover:text-red-500 hover:bg-white'
       }`}
-      aria-label={t('product.add_favorite', 'Add to Favorites')}
+      aria-label={
+        favorite
+          ? t('product.remove_favorite', 'إزالة من المفضلة')
+          : t('product.add_favorite', 'أضف للمفضلة')
+      }
+      aria-pressed={favorite}
     >
-      <Heart className="w-4 h-4" />
+      <Heart className={`w-4 h-4 ${favorite ? 'fill-red-500 text-red-500' : ''}`} />
     </button>
   </div>
 
