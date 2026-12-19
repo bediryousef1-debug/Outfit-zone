@@ -47,6 +47,27 @@ const COLOR_SWATCH_GALLERIES = [
   'sweatshirt-round-print',
 ];
 
+/**
+ * Customer-facing copy only: drop any supplier line that sneaks into product
+ * text, and never render a supplier URL as if it were a spec.
+ */
+const customerCopy = (value?: string | null): string => {
+  const raw = String(value || '').trim();
+  if (!raw) return '';
+  if (/^https?:\/\//i.test(raw)) return '';
+  return raw
+    .split('\n')
+    .filter((line) => !/^\s*المصدر\s*[:：]/.test(line))
+    .map((line) =>
+      line
+        .replace(/^\s*الخامة كما يذكرها المورد\s*[:：]\s*/, '')
+        .trim()
+    )
+    .filter(Boolean)
+    .join('\n')
+    .trim();
+};
+
 export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   slug,
   onBack,
@@ -1278,19 +1299,23 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                   )}
                 </h4>
 
-                <p className="text-neutral-400">
-                  {language === 'en'
-                    ? product.description_en ||
-                      product.description
-                    : product.description}
+                <p className="text-neutral-400 whitespace-pre-line">
+                  {customerCopy(
+                    language === 'en'
+                      ? product.description_en ||
+                          product.description
+                      : product.description
+                  )}
                 </p>
               </div>
             )}
 
-            {(language === 'en'
-              ? product.fabric_details_en ||
-                product.fabric_details
-              : product.fabric_details) && (
+            {customerCopy(
+              language === 'en'
+                ? product.fabric_details_en ||
+                    product.fabric_details
+                : product.fabric_details
+            ) && (
               <div>
                 <h4
                   className={`font-bold mb-1.5 text-sm ${
@@ -1306,10 +1331,12 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 </h4>
 
                 <p className="text-neutral-400">
-                  {language === 'en'
-                    ? product.fabric_details_en ||
-                      product.fabric_details
-                    : product.fabric_details}
+                  {customerCopy(
+                    language === 'en'
+                      ? product.fabric_details_en ||
+                          product.fabric_details
+                      : product.fabric_details
+                  )}
                 </p>
               </div>
             )}
