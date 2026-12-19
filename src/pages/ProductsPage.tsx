@@ -71,16 +71,6 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
     return bySlug?.id || '';
   }, [initialCategory, activeCategories]);
 
-  const selectedCategory = useMemo(() => {
-    if (!resolvedCategoryId) return null;
-
-    return (
-      activeCategories.find(
-        (category) => category.id === resolvedCategoryId
-      ) || null
-    );
-  }, [resolvedCategoryId, activeCategories]);
-
   const [filters, setFilters] = useState<FilterState>({
     categoryId: resolvedCategoryId,
     size: '',
@@ -90,6 +80,18 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
     maxPrice: 2000,
     sortBy: 'recommended',
   });
+
+  // The heading follows whatever the customer actually selected, not only the
+  // category the page was opened with: tapping a chip or coming back must
+  // update the title, the subtitle and the tab title together.
+  const selectedCategory = useMemo(() => {
+    const activeId = filters.categoryId || resolvedCategoryId;
+    if (!activeId) return null;
+
+    return (
+      activeCategories.find((category) => category.id === activeId) || null
+    );
+  }, [filters.categoryId, resolvedCategoryId, activeCategories]);
 
   const loadProducts = async () => {
     setIsLoading(true);
@@ -284,6 +286,12 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
     ? getCategoryName(selectedCategory)
     : '';
 
+  // Keep the browser tab in step with the selected category.
+  useEffect(() => {
+    if (!selectedCategoryName) return;
+    document.title = `${selectedCategoryName} | Outfit Zone`;
+  }, [selectedCategoryName]);
+
   return (
     <div data-oz-scene className="max-w-7xl mx-auto px-3.5 sm:px-6 py-6 sm:py-8 w-full max-w-full overflow-x-hidden">
 
@@ -312,8 +320,8 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
                 ? `Browse all products in ${selectedCategoryName}`
                 : `تصفح جميع منتجات قسم ${selectedCategoryName}`
               : language === 'en'
-                ? 'All styles are made with heavyweight cotton fabrics and available for cash on delivery.'
-                : 'جميع الموديلات مصممة بخامات قطنية ثقيلة ومتاحة للدفع عند الاستلام.'}
+                ? 'Cash on delivery across Egypt, with a free look at the piece before you pay.'
+                : 'الدفع عند الاستلام داخل جميع محافظات مصر، وتقدر تعاين المنتج قبل ما تدفع.'}
           </p>
         </div>
 

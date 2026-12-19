@@ -74,7 +74,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
             </div>
             <h4 className={`text-sm font-bold ${isDark ? 'text-white' : 'text-neutral-900'}`}>{t('about.cotton_title', '100% Heavy Cotton Fabrics')}</h4>
             <p className="text-xs text-neutral-400 leading-relaxed">
-              {t('about.cotton_text', 'We use fabrics ranging from 240 to 260 GSM, treated against shrinkage to withstand regular wear and repeated washing.')}
+              {t('about.cotton_text', 'أحذية وسنيكرز وملابس رجالي مختارة واحدة واحدة: مقاسات حقيقية، صور للمنتج نفسه، والدفع عند الاستلام مع معاينة قبل ما تدفع.')}
             </p>
           </div>
 

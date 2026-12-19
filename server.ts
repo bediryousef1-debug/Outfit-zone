@@ -358,7 +358,7 @@ const db = {
     phone_number: '01271061218',
     facebook_url: 'https://facebook.com/outfitzone.eg',
     instagram_url: 'https://instagram.com/outfitzone.eg',
-    tiktok_url: 'https://tiktok.com/@outfitzone.eg',
+    tiktok_url: 'https://tiktok.com/@outfitzone_eg',
     messenger_url: 'https://m.me/outfitzone.eg',
     facebook_enabled: true,
     instagram_enabled: true,
