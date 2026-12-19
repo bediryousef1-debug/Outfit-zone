@@ -412,17 +412,6 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
 
   const variants = isBundle && bundleVariant ? [bundleVariant] : baseVariants;
 
-  useEffect(() => {
-    if (!isBundle) return;
-    if (bundleComplete) {
-      setSelectedColor('الطقم كامل');
-      setSelectedSize(bundleSizeLabel);
-    } else {
-      setSelectedColor('');
-      setSelectedSize('');
-    }
-  }, [isBundle, bundleComplete, bundleSizeLabel]);
-
   const selectedVariant: ProductVariant | undefined =
     variants.find(
       (v) =>
@@ -1042,8 +1031,19 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                             key={`${piece}-${v.size}`}
                             type="button"
                             onClick={() => {
-                              setBundlePicks((prev) => ({ ...prev, [piece]: v.size }));
+                              const next = { ...bundlePicks, [piece]: v.size };
+                              setBundlePicks(next);
                               setQuantity(1);
+                              const complete = bundlePieces.every((pc) => Boolean(next[pc]));
+                              if (complete) {
+                                setSelectedColor('الطقم كامل');
+                                setSelectedSize(
+                                  bundlePieces.map((pc) => `${pc} ${next[pc]}`).join(' · ')
+                                );
+                              } else {
+                                setSelectedColor('');
+                                setSelectedSize('');
+                              }
                             }}
                             className={`min-w-[54px] px-3.5 py-2.5 rounded-xl border text-[13px] font-bold transition-all cursor-pointer ${
                               active
