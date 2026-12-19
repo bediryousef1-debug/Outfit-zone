@@ -1,0 +1,798 @@
+{
+ "84f04c74-de52-4c52-8dda-4b8ce34ac228": {
+  "slug": "jacquard-cotton-pants",
+  "url": "https://aff.ven-door.com/product/5217"
+ },
+ "348f961c-9818-42f2-8287-0c05825ec968": {
+  "slug": "shoe-990142",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990142"
+ },
+ "b955406a-ad21-45bd-b3cb-d1b1c8439e3b": {
+  "slug": "shoe-990363",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990363"
+ },
+ "709e0634-470e-4de9-8dc5-c794199f1b49": {
+  "slug": "track-pants-fleece",
+  "url": "https://aff.ven-door.com/product/4854"
+ },
+ "e4baf665-077f-42bd-bc9c-e514c750a114": {
+  "slug": "sweatshirt-round-cotton",
+  "url": "https://aff.ven-door.com/product/6192"
+ },
+ "1c18716a-a4ee-4599-a607-b827ff19bb65": {
+  "slug": "wide-leg-jeans",
+  "url": "https://aff.ven-door.com/product/6044"
+ },
+ "ce8c5387-1703-4036-a518-8bd292fc72d3": {
+  "slug": "slim-fit-cotton-pants",
+  "url": "https://aff.ven-door.com/product/5663"
+ },
+ "6a01eedb-a9d7-4395-a79e-7ebb6997e916": {
+  "slug": "waffle-long-sleeve-tee",
+  "url": "https://aff.ven-door.com/product/6305"
+ },
+ "7bce9b4d-3b4d-472c-9041-7b0bbed63608": {
+  "slug": "hoodie-oversize",
+  "url": "https://aff.ven-door.com/product/6148"
+ },
+ "ddb6fee5-e065-45d2-8a00-5b5325913784": {
+  "slug": "shoe-990384",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990384"
+ },
+ "127c786b-8a1e-48cd-b771-659274e48d6b": {
+  "slug": "shoe-990455",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990455"
+ },
+ "bb6bbed6-c964-4229-a51b-7db946ca6027": {
+  "slug": "shoe-990366",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990366"
+ },
+ "152b7539-87d6-476d-8ec7-cd3331cccbf2": {
+  "slug": "shoe-990367",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990367"
+ },
+ "7c6e9c66-88cf-4ca9-a2e7-1053f2e2ed4d": {
+  "slug": "shoe-994019",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/994019"
+ },
+ "2f7c15a1-eb35-4076-a4a7-9bb4b7d2f8cb": {
+  "slug": "shoe-990370",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990370"
+ },
+ "02245739-2eb1-409e-adba-3b94b6ceb39b": {
+  "slug": "wool-bomber-jacket",
+  "url": "https://aff.ven-door.com/product/6303"
+ },
+ "1476b8fa-9039-435e-b513-3761b3d6a107": {
+  "slug": "shoe-990415",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990415"
+ },
+ "ac737b11-cacc-4bf1-85ee-898d527fc1e3": {
+  "slug": "shoe-990379",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990379"
+ },
+ "e2ed70b8-ba46-464d-baf5-624d986c90c9": {
+  "slug": "shoe-990372",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990372"
+ },
+ "937cd43c-1bf7-4bb6-95d1-9abd0ae50243": {
+  "slug": "shoe-990378",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990378"
+ },
+ "4afa1f4b-a58d-4e54-9fcb-4c01a0ad1acb": {
+  "slug": "shoe-990373",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990373"
+ },
+ "2dcfda30-340a-4ebb-8e18-4b9a1b99c8dc": {
+  "slug": "shoe-990364",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990364"
+ },
+ "f075b308-38a1-49cc-94f6-f84189892fdc": {
+  "slug": "sneakers-leather-classic",
+  "url": "https://aff.ven-door.com/product/5974"
+ },
+ "045b2325-c544-4fa7-9f1b-f14d24c98c45": {
+  "slug": "tshirt-basic-long-sleeve",
+  "url": "https://aff.ven-door.com/product/6451"
+ },
+ "31f7f97e-6aa3-4336-8068-fd831ffdce2e": {
+  "slug": "sneakers-suede-casual",
+  "url": "https://aff.ven-door.com/product/5938"
+ },
+ "b3eb411e-5223-4b39-ac41-2d744f5a5485": {
+  "slug": "sweatshirt-plain-round",
+  "url": "https://aff.ven-door.com/product/6306"
+ },
+ "c5937d29-2edb-40f3-9732-46ec25c8100e": {
+  "slug": "pants-wide-leg",
+  "url": "https://aff.ven-door.com/product/6433"
+ },
+ "b5c9df1c-bb06-45b9-a528-8ba92eec982a": {
+  "slug": "hoodie-heavy-cotton",
+  "url": "https://aff.ven-door.com/product/6362"
+ },
+ "978ecba8-34e5-43dd-8466-7da0a15d5cdc": {
+  "slug": "leather-chelsea-boot",
+  "url": "https://aff.ven-door.com/product/5173"
+ },
+ "8d9ed4b0-776a-45fd-9666-31e0718bc92b": {
+  "slug": "sneakers-leather-black",
+  "url": "https://aff.ven-door.com/product/5973"
+ },
+ "111a0532-5f69-408a-922a-50279724fe35": {
+  "slug": "shoe-990394",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990394"
+ },
+ "92a3b73d-00c9-488c-ad2c-f193cb51ea1e": {
+  "slug": "shoe-990381",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990381"
+ },
+ "081d0100-3d2c-4a91-8427-616aee2eefa3": {
+  "slug": "shoe-990470",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990470"
+ },
+ "1d66b90b-8f9a-4cd7-b2d9-883f3a275642": {
+  "slug": "shoe-990437",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990437"
+ },
+ "f3d5cf3b-2cb6-4279-ad80-59cb1a95a335": {
+  "slug": "jacket-leather",
+  "url": "https://aff.ven-door.com/product/6172"
+ },
+ "906b4598-eed4-4dba-9b93-c39c4c130a60": {
+  "slug": "shoe-990143",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990143"
+ },
+ "277d8a86-a94c-430d-86cd-38efcf419831": {
+  "slug": "shoes-5466",
+  "url": "https://aff.ven-door.com/product/5466"
+ },
+ "8ff196f5-2bd9-4360-8b9d-a894c8d51d98": {
+  "slug": "shoes-4900",
+  "url": "https://aff.ven-door.com/product/4900"
+ },
+ "f69ad85b-3775-493b-8ea4-e5119f8c940d": {
+  "slug": "shoe-990421",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990421"
+ },
+ "9a69df02-6f4a-400f-826c-c023e3832d86": {
+  "slug": "pants-soft-baggy",
+  "url": "https://aff.ven-door.com/product/6432"
+ },
+ "4a493a70-734d-4d19-ba9f-23b74a800250": {
+  "slug": "pants-jogger-plain",
+  "url": "https://aff.ven-door.com/product/5372"
+ },
+ "33f17600-8727-40a6-9d53-8420534db14d": {
+  "slug": "shoe-990374",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990374"
+ },
+ "e000a925-3e08-4a21-9fc9-908e91ece995": {
+  "slug": "jacket-wool-full-collar",
+  "url": "https://aff.ven-door.com/product/6304"
+ },
+ "6eca184b-5ec1-432f-ad57-c7cebdb2a216": {
+  "slug": "sweatshirt-oversize-print",
+  "url": "https://aff.ven-door.com/product/6222"
+ },
+ "756c3e42-5a71-4adb-bb3d-579e3095f507": {
+  "slug": "sneakers-runner-light",
+  "url": "https://aff.ven-door.com/product/6465"
+ },
+ "21ff3973-2c5f-4875-b1cd-87b1472cb849": {
+  "slug": "sneakers-chunky-runner",
+  "url": "https://aff.ven-door.com/product/5976"
+ },
+ "a8ff2f9e-e688-4db2-a27c-ebb9bf1f7e38": {
+  "slug": "pants-soft-classic",
+  "url": "https://aff.ven-door.com/product/6117"
+ },
+ "d3c235b3-ddc2-4c39-b5e4-0044d588f5c7": {
+  "slug": "long-hooded-jacket",
+  "url": "https://taager.com/eg/products/2812"
+ },
+ "aa42a45a-b535-4867-b237-9ebbe0d84683": {
+  "slug": "sweatshirt-round-print",
+  "url": "https://aff.ven-door.com/product/6317"
+ },
+ "2eef8dd4-e85a-4cef-8b26-0c755ede1232": {
+  "slug": "sneakers-sport",
+  "url": "https://aff.ven-door.com/product/6452"
+ },
+ "2947ace3-c079-4072-bd58-bf5eaf977ec4": {
+  "slug": "shoes-4911",
+  "url": "https://aff.ven-door.com/product/4911"
+ },
+ "5bf4eafa-3344-40d4-ba39-4d262b980c82": {
+  "slug": "sweatshirt-half-zip-oversize",
+  "url": "https://aff.ven-door.com/product/6357"
+ },
+ "df607cd8-d24a-4348-b463-0ec70a644edd": {
+  "slug": "shoes-5069",
+  "url": "https://aff.ven-door.com/product/5069"
+ },
+ "c2d88fee-af44-4760-80f1-99377d657204": {
+  "slug": "shoes-5321",
+  "url": "https://aff.ven-door.com/product/5321"
+ },
+ "ffae3827-8faa-452a-a595-5f72b687eda5": {
+  "slug": "pants-5221",
+  "url": "https://aff.ven-door.com/product/5221"
+ },
+ "dd4076bc-4a6a-4e89-9e32-0bff0085c695": {
+  "slug": "sweatshirt-half-zip-print",
+  "url": "https://aff.ven-door.com/product/6356"
+ },
+ "f0c2a137-6acf-4c83-abf4-c0e15f8e5c91": {
+  "slug": "pants-5373",
+  "url": "https://aff.ven-door.com/product/5373"
+ },
+ "5f31f7f0-025a-4125-9309-a18d285a0284": {
+  "slug": "shoe-990385",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990385"
+ },
+ "9923f404-16ce-42c1-a9e0-20acc7593965": {
+  "slug": "accessory-6403",
+  "url": "https://aff.ven-door.com/product/6403"
+ },
+ "afe45e6c-47e6-4b3a-9c80-d10d7170233a": {
+  "slug": "suede-chelsea-boot",
+  "url": "https://aff.ven-door.com/product/5439"
+ },
+ "3e8b9426-3d6f-4f2b-9302-fff94a78ed4d": {
+  "slug": "shoe-990387",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990387"
+ },
+ "c81b670b-4392-404f-b3e5-e7c2ae93fab4": {
+  "slug": "shoe-990386",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990386"
+ },
+ "7aef3d42-20a9-4e2e-a427-712872aef657": {
+  "slug": "shoes-6391",
+  "url": "https://aff.ven-door.com/product/6391"
+ },
+ "04f38a0b-abdb-47b5-a3ad-a8f73b3f2ea7": {
+  "slug": "shoe-990388",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990388"
+ },
+ "b5f62e55-474a-4a41-8012-77c6a66be05b": {
+  "slug": "shoe-990389",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990389"
+ },
+ "5da554b6-e1c0-4d1b-8edb-fc1fcaf6169f": {
+  "slug": "shoes-5607",
+  "url": "https://aff.ven-door.com/product/5607"
+ },
+ "7db86d79-ce3d-4417-9ec4-e257948cb9a5": {
+  "slug": "shoe-990390",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990390"
+ },
+ "3d78439f-408d-43b9-b18c-aa3a950fddcf": {
+  "slug": "tshirt-6162",
+  "url": "https://aff.ven-door.com/product/6162"
+ },
+ "588b97b8-b949-49e5-ae13-b0143981f63a": {
+  "slug": "shoes-4930",
+  "url": "https://aff.ven-door.com/product/4930"
+ },
+ "6207c3b9-3ee9-4073-acf6-438a83fd995f": {
+  "slug": "shoes-6209",
+  "url": "https://aff.ven-door.com/product/6209"
+ },
+ "cc801fd8-fd84-4d3e-9980-ec8871a3bb5c": {
+  "slug": "shoes-4931",
+  "url": "https://aff.ven-door.com/product/4931"
+ },
+ "996139e7-3f79-47de-9be6-97c95b8ee3a0": {
+  "slug": "shoes-6251",
+  "url": "https://aff.ven-door.com/product/6251"
+ },
+ "a1c52eea-c34a-4814-a7f4-6d1a99fb89dd": {
+  "slug": "shoes-4924",
+  "url": "https://aff.ven-door.com/product/4924"
+ },
+ "ac908c58-27c2-4bf8-852e-c72a068bbfe9": {
+  "slug": "shoe-990395",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990395"
+ },
+ "29956457-29d6-4fee-ae57-11f7bb653d3e": {
+  "slug": "shoe-990391",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990391"
+ },
+ "f8d4ffd4-d985-4882-8958-a8b5d87dcd58": {
+  "slug": "shoes-5904",
+  "url": "https://aff.ven-door.com/product/5904"
+ },
+ "96f9efb6-cdf6-4d97-9041-69fbc83c4b6a": {
+  "slug": "shoes-4841",
+  "url": "https://aff.ven-door.com/product/4841"
+ },
+ "a614e2d3-ac00-4c2c-b860-31c01b31ed9a": {
+  "slug": "shoe-990399",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990399"
+ },
+ "ffcc2b9a-f4fd-4ffb-a0c4-f0cb5e8141c3": {
+  "slug": "accessory-6390",
+  "url": "https://aff.ven-door.com/product/6390"
+ },
+ "dc5e6f96-6339-4519-ae59-37d9757913da": {
+  "slug": "shoe-990392",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990392"
+ },
+ "80b2ade7-350a-4d74-bac0-86586d9371ae": {
+  "slug": "shoe-990419",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990419"
+ },
+ "77e2f90a-eae9-4ff6-8a9a-58730b1e3216": {
+  "slug": "shoe-990471",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990471"
+ },
+ "11037f09-2009-4b00-9051-91891471c3d5": {
+  "slug": "shoes-6215",
+  "url": "https://aff.ven-door.com/product/6215"
+ },
+ "d6e16e6d-5b8f-48ec-916f-6cf5f3c32e24": {
+  "slug": "shoes-4945",
+  "url": "https://aff.ven-door.com/product/4945"
+ },
+ "8cb09a87-45cf-491d-9147-7b2d9c6e3153": {
+  "slug": "shoe-990414",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990414"
+ },
+ "6ce08b5a-467b-4983-800e-2f032be84b81": {
+  "slug": "shoe-990408",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990408"
+ },
+ "07367ed9-b0e5-418b-a697-c2e542b6bcbc": {
+  "slug": "shoes-6253",
+  "url": "https://aff.ven-door.com/product/6253"
+ },
+ "268bd7b7-0b0b-4c76-862e-68beaea46bb5": {
+  "slug": "shoe-990410",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990410"
+ },
+ "3449c40d-688f-4d0f-bf74-a1bf5c43bcd4": {
+  "slug": "shoes-3173",
+  "url": "https://aff.ven-door.com/product/3173"
+ },
+ "a1930be7-26c7-400f-b9d0-e65f57e74bfe": {
+  "slug": "shoe-990413",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990413"
+ },
+ "b2781546-2b0f-4241-89d5-7148ac5eb16e": {
+  "slug": "shoe-990473",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990473"
+ },
+ "5fa850bc-2d46-4413-bf7a-154154dc389f": {
+  "slug": "accessory-6431",
+  "url": "https://aff.ven-door.com/product/6431"
+ },
+ "821a8d46-04b1-4a80-9cbf-88883c2cb8e6": {
+  "slug": "shoes-6142",
+  "url": "https://aff.ven-door.com/product/6142"
+ },
+ "80c974f4-df5c-480b-b2d6-0c59b74f5163": {
+  "slug": "accessory-6002",
+  "url": "https://aff.ven-door.com/product/6002"
+ },
+ "6c16d920-98e6-461f-8c71-13c83e2da72f": {
+  "slug": "shoe-990420",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990420"
+ },
+ "5d615781-4855-43e8-9cf9-16828b8efd57": {
+  "slug": "shoe-990417",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990417"
+ },
+ "0ff4d0a1-df45-412e-8356-1b4f3200a3f6": {
+  "slug": "shoe-990418",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990418"
+ },
+ "e1640498-cf8f-4ad8-8f8f-56cf5d0d9a21": {
+  "slug": "shoe-990416",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990416"
+ },
+ "4e2fe42d-59f3-4d24-a8b2-0aa316a31872": {
+  "slug": "jacket-6186",
+  "url": "https://aff.ven-door.com/product/6186"
+ },
+ "7dcdff84-58d4-4676-9ccd-9d8bdd9123fb": {
+  "slug": "shoes-6462",
+  "url": "https://aff.ven-door.com/product/6462"
+ },
+ "9cefeaee-a5b9-49b0-8311-6d240460ec25": {
+  "slug": "shoes-5181",
+  "url": "https://aff.ven-door.com/product/5181"
+ },
+ "01737827-c54b-4814-ac23-1fd56f091d3e": {
+  "slug": "shoe-991280",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/991280"
+ },
+ "3a35eab8-2038-4f9f-983f-dc1c680a3d61": {
+  "slug": "shoes-4895",
+  "url": "https://aff.ven-door.com/product/4895"
+ },
+ "1bd37566-d4aa-4d7f-98c2-91da96195a53": {
+  "slug": "pants-6302",
+  "url": "https://aff.ven-door.com/product/6302"
+ },
+ "10836ed0-275e-4c51-99bc-b3d14cb56e29": {
+  "slug": "accessory-5179",
+  "url": "https://aff.ven-door.com/product/5179"
+ },
+ "c9f17ff9-d21a-4df2-9edb-be9f8e73a366": {
+  "slug": "pants-6433",
+  "url": "https://aff.ven-door.com/product/6433"
+ },
+ "d75aab1a-f717-40f9-9eac-f8ef8e42a62a": {
+  "slug": "shoes-5475",
+  "url": "https://aff.ven-door.com/product/5475"
+ },
+ "71c20278-9936-466f-8340-43487153c3c0": {
+  "slug": "shoe-990422",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990422"
+ },
+ "3ad84a00-65f7-48af-a51e-17c3a0f014eb": {
+  "slug": "shoes-5979",
+  "url": "https://aff.ven-door.com/product/5979"
+ },
+ "0c4f28cc-ef5f-4fd3-a883-239dcc7fa876": {
+  "slug": "shoes-5331",
+  "url": "https://aff.ven-door.com/product/5331"
+ },
+ "102bd0c6-100f-4a22-99ce-9c6566ea7ab5": {
+  "slug": "pants-5367",
+  "url": "https://aff.ven-door.com/product/5367"
+ },
+ "1f842a75-a481-4faa-9383-2b3eea7f0812": {
+  "slug": "accessory-6421",
+  "url": "https://aff.ven-door.com/product/6421"
+ },
+ "b90a4d5c-e785-436f-b3f1-d5bd0127811c": {
+  "slug": "accessory-6286",
+  "url": "https://aff.ven-door.com/product/6286"
+ },
+ "10de4b38-ff7f-4ecd-b5b0-dfc4617c8a6a": {
+  "slug": "shoes-5976",
+  "url": "https://aff.ven-door.com/product/5976"
+ },
+ "f3cf11bc-7494-4fa6-9f12-136bc62648f3": {
+  "slug": "mens-jeans",
+  "url": "https://taager.com/eg/products/12612"
+ },
+ "072bc156-8579-4448-a05d-d7697359a612": {
+  "slug": "shoe-990444",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990444"
+ },
+ "1e2c947c-c38d-4178-aab3-d47bf0c674f6": {
+  "slug": "shoe-990445",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990445"
+ },
+ "4428acb7-1071-43c5-a296-643d042ebfbe": {
+  "slug": "shoe-990450",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990450"
+ },
+ "fdf0760d-8aa7-4830-92d2-1bc881fcdc6c": {
+  "slug": "shoes-5722",
+  "url": "https://aff.ven-door.com/product/5722"
+ },
+ "cf301a9b-880f-4caf-b8a2-19ccb2634f90": {
+  "slug": "shoes-6328",
+  "url": "https://aff.ven-door.com/product/6328"
+ },
+ "aff94193-24f2-45c4-b231-bbcacac21fe2": {
+  "slug": "shoe-990446",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990446"
+ },
+ "871dc314-f869-4216-8f0f-441715f876ce": {
+  "slug": "hoodie-6164",
+  "url": "https://aff.ven-door.com/product/6164"
+ },
+ "0654badf-d947-4b63-895c-edf809561392": {
+  "slug": "accessory-5997",
+  "url": "https://aff.ven-door.com/product/5997"
+ },
+ "d46e009f-5855-4505-a2a3-7d25078e02c2": {
+  "slug": "accessory-6405",
+  "url": "https://aff.ven-door.com/product/6405"
+ },
+ "33e6c9c3-cd48-4704-8812-04f1d56cd5e7": {
+  "slug": "shoes-5115",
+  "url": "https://aff.ven-door.com/product/5115"
+ },
+ "906dcd40-1456-4186-821d-2f44a136caac": {
+  "slug": "shoes-6320",
+  "url": "https://aff.ven-door.com/product/6320"
+ },
+ "669d31c9-5768-4a14-98fc-cef7328455b0": {
+  "slug": "shoes-6056",
+  "url": "https://aff.ven-door.com/product/6056"
+ },
+ "0f891d52-588e-4a6f-b0fe-c9aaff4f7202": {
+  "slug": "hoodie-6144",
+  "url": "https://aff.ven-door.com/product/6144"
+ },
+ "de193dbb-69c4-4271-bbc4-79109e14f32f": {
+  "slug": "shoe-990452",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990452"
+ },
+ "674e7b00-905c-4dad-8b4a-7a028f8e5681": {
+  "slug": "shoes-5184",
+  "url": "https://aff.ven-door.com/product/5184"
+ },
+ "07bcc94d-5710-47d8-957c-aaeb14ed92bf": {
+  "slug": "pants-6042",
+  "url": "https://aff.ven-door.com/product/6042"
+ },
+ "fb20ed6b-c8bd-40b6-8fa6-41a785e543e8": {
+  "slug": "shoe-990454",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990454"
+ },
+ "8028dcf5-eefc-49e6-9615-151442907ec8": {
+  "slug": "hoodie-6168",
+  "url": "https://aff.ven-door.com/product/6168"
+ },
+ "e9375861-b818-4281-8327-7268e12c6344": {
+  "slug": "shoe-990451",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990451"
+ },
+ "30f72979-a64d-4b05-9791-369b6c1251e5": {
+  "slug": "shoes-5471",
+  "url": "https://aff.ven-door.com/product/5471"
+ },
+ "1cf47b0a-b524-4ec3-8d5a-faf677bf1800": {
+  "slug": "shoe-990458",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990458"
+ },
+ "8fd0748c-f29b-4e58-bb43-6f225e82df61": {
+  "slug": "accessory-6396",
+  "url": "https://aff.ven-door.com/product/6396"
+ },
+ "1bd42745-b61c-4c59-b286-09f0019ecd6a": {
+  "slug": "shoe-990459",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990459"
+ },
+ "2f953a6d-e450-41da-9446-ca615c31e00e": {
+  "slug": "shoe-990456",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990456"
+ },
+ "2a54d389-c558-40b5-97a2-f9fd32092e0c": {
+  "slug": "shoe-990457",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990457"
+ },
+ "1eac0917-d5ee-433a-b5c0-6a3e9227067e": {
+  "slug": "pants-5375",
+  "url": "https://aff.ven-door.com/product/5375"
+ },
+ "82645f8c-de11-46ab-8265-6c10f0cd6f40": {
+  "slug": "pants-5292",
+  "url": "https://aff.ven-door.com/product/5292"
+ },
+ "a7491fca-6f1c-4606-a797-0a870e8a8c46": {
+  "slug": "jacket-6450",
+  "url": "https://aff.ven-door.com/product/6450"
+ },
+ "1f06b70e-337b-4a70-b2e6-041407939ffe": {
+  "slug": "shoes-5900",
+  "url": "https://aff.ven-door.com/product/5900"
+ },
+ "c086c45d-5c54-444c-8a5b-b8711a561ce0": {
+  "slug": "shoes-6005",
+  "url": "https://aff.ven-door.com/product/6005"
+ },
+ "c391ff78-3908-4a55-aa49-e2e1f6ffb56b": {
+  "slug": "shoes-6271",
+  "url": "https://aff.ven-door.com/product/6271"
+ },
+ "8844eb20-6b7d-4193-a958-cdc8b7bbbfee": {
+  "slug": "shoe-990464",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990464"
+ },
+ "b55324b0-f0cc-4dc6-bf42-4d5c1eb9a189": {
+  "slug": "shoe-990465",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990465"
+ },
+ "518ecad1-9cbd-4c38-af2c-f93a543595e8": {
+  "slug": "hoodie-6166",
+  "url": "https://aff.ven-door.com/product/6166"
+ },
+ "da560ac6-8c9b-4581-b82e-ea64e61b9943": {
+  "slug": "shoe-990460",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990460"
+ },
+ "99b159c0-7248-4d0b-afd6-3b6ae6f553c9": {
+  "slug": "hoodie-6145",
+  "url": "https://aff.ven-door.com/product/6145"
+ },
+ "baa23245-a856-43cd-b11f-4387aff65f46": {
+  "slug": "accessory-6381",
+  "url": "https://aff.ven-door.com/product/6381"
+ },
+ "fdc9a6c9-2436-4230-85da-467cb9fbfe65": {
+  "slug": "shoe-990462",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990462"
+ },
+ "50057b58-bbaf-4eae-9945-b3d71c2d58b5": {
+  "slug": "tracksuit-6259",
+  "url": "https://aff.ven-door.com/product/6259"
+ },
+ "482f9370-a7e8-4f4d-8a44-5cb3716f5664": {
+  "slug": "tshirt-5932",
+  "url": "https://aff.ven-door.com/product/5932"
+ },
+ "5ccf0b97-1374-4ec1-b1be-a353d9894532": {
+  "slug": "pants-5191",
+  "url": "https://aff.ven-door.com/product/5191"
+ },
+ "317ad16a-3587-4fed-ab82-91a476903f14": {
+  "slug": "shoes-5074",
+  "url": "https://aff.ven-door.com/product/5074"
+ },
+ "7b3377cf-9dc4-4e9e-8b93-b2d8f6675f73": {
+  "slug": "shoe-990466",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990466"
+ },
+ "48e1b831-1c1a-4eb5-8100-c338f846abb8": {
+  "slug": "tracksuit-5937",
+  "url": "https://aff.ven-door.com/product/5937"
+ },
+ "98388ab1-10aa-4379-88c8-4f85a6175110": {
+  "slug": "jacket-6185",
+  "url": "https://aff.ven-door.com/product/6185"
+ },
+ "47c0b167-5eb8-44f7-b96f-0f5fce85fe77": {
+  "slug": "accessory-6298",
+  "url": "https://aff.ven-door.com/product/6298"
+ },
+ "e175451e-0806-45d6-9aa8-a9e227947c98": {
+  "slug": "accessory-6376",
+  "url": "https://aff.ven-door.com/product/6376"
+ },
+ "b8cce10f-3d6a-4a22-858d-f3d522f738c3": {
+  "slug": "shoes-1241",
+  "url": "https://aff.ven-door.com/product/1241"
+ },
+ "200d353a-c93f-435f-bdd8-381ca7de1699": {
+  "slug": "shoes-4720",
+  "url": "https://aff.ven-door.com/product/4720"
+ },
+ "d205184a-87fd-4cd2-9350-de16383d38c3": {
+  "slug": "shoes-6464",
+  "url": "https://aff.ven-door.com/product/6464"
+ },
+ "06522b63-3ce5-4352-9ab6-d2e52426d5e1": {
+  "slug": "accessory-4260",
+  "url": "https://aff.ven-door.com/product/4260"
+ },
+ "35ec2af2-0edd-4145-80a1-75754f75874e": {
+  "slug": "accessory-4264",
+  "url": "https://aff.ven-door.com/product/4264"
+ },
+ "973aaf62-ea6a-4d06-aa5b-f69a29fe837f": {
+  "slug": "shoe-990468",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990468"
+ },
+ "bc59aee5-6d34-4e04-9288-a03db5a1df6d": {
+  "slug": "shoes-4811",
+  "url": "https://aff.ven-door.com/product/4811"
+ },
+ "e270f892-9aaf-4309-8dcb-012fb3ac201b": {
+  "slug": "shoes-3431",
+  "url": "https://aff.ven-door.com/product/3431"
+ },
+ "f44a34ff-ed88-4748-9581-4e0aa2299745": {
+  "slug": "shoes-4756",
+  "url": "https://aff.ven-door.com/product/4756"
+ },
+ "1c7f97d9-cc02-4e18-a0dc-c6512230b8d5": {
+  "slug": "shoe-990469",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990469"
+ },
+ "eb5f6f29-5ba2-4f44-b9c9-2732876e779f": {
+  "slug": "accessory-4340",
+  "url": "https://aff.ven-door.com/product/4340"
+ },
+ "41a62455-55fe-495d-961d-2b45e2a015cf": {
+  "slug": "shoe-990480",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990480"
+ },
+ "2a8e4383-5dd5-4677-bc60-66f4c853217f": {
+  "slug": "shoe-990580",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990580"
+ },
+ "97afcd56-fa1c-4897-9e9b-d3ca3e2dd4e0": {
+  "slug": "shoe-991284",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/991284"
+ },
+ "2045cb57-9f0e-4c60-afe3-6b135ada6d1c": {
+  "slug": "shoe-990579",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990579"
+ },
+ "5035c310-ae1d-44da-a6ca-631fc43051c4": {
+  "slug": "shoe-990537",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990537"
+ },
+ "040aeab6-378b-4b48-a04c-f66e2819e7fe": {
+  "slug": "shoes-4159",
+  "url": "https://aff.ven-door.com/product/4159"
+ },
+ "8ad97fc6-dec8-460a-bc31-6f3edc89249f": {
+  "slug": "shoe-991408",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/991408"
+ },
+ "0832e814-96bd-4a48-b7f7-0f0d21110829": {
+  "slug": "shoe-991431",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/991431"
+ },
+ "acb54def-a5ab-4e57-b0de-a0d2445d7ecd": {
+  "slug": "accessory-4335",
+  "url": "https://aff.ven-door.com/product/4335"
+ },
+ "4a1a231c-d7cc-4abe-9a67-1b3fa38a2dcb": {
+  "slug": "shoe-993863",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/993863"
+ },
+ "f4ef63ab-8634-4cf4-9b6a-812600295ebf": {
+  "slug": "shoe-993461",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/993461"
+ },
+ "8c91a512-1508-4532-9520-c653f07deba7": {
+  "slug": "shoe-993693",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/993693"
+ },
+ "ae2d82a9-7db9-41ff-a079-d11c04aeba18": {
+  "slug": "shoes-3040",
+  "url": "https://aff.ven-door.com/product/3040"
+ },
+ "ae771bb5-d18c-485a-96df-a64e1fc3b419": {
+  "slug": "shoes-4904",
+  "url": "https://aff.ven-door.com/product/4904"
+ },
+ "1e962e6b-f6fc-4ead-8939-464cbabd0a1f": {
+  "slug": "shoe-993193",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/993193"
+ },
+ "435d7031-ec02-4798-bca5-97de070d41d3": {
+  "slug": "shoe-990380",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990380"
+ },
+ "dc05d71b-8ecc-482c-8f3a-0b9629f87bdd": {
+  "slug": "shoes-4220",
+  "url": "https://aff.ven-door.com/product/4220"
+ },
+ "82821d7a-24b1-4bb3-8f76-fc5a5125d154": {
+  "slug": "shoe-993739",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/993739"
+ },
+ "56159127-751a-49a7-9bdd-7b8dac42dab1": {
+  "slug": "shoe-993832",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/993832"
+ },
+ "375d308f-7cd2-4146-8611-31a78fdbb4ca": {
+  "slug": "shoe-993859",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/993859"
+ },
+ "fbbf82a6-0b21-475f-802f-82cfc8bc42a6": {
+  "slug": "shoe-990423",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990423"
+ },
+ "6b6806e3-b6b0-4f49-b9ab-f0ce32fb290a": {
+  "slug": "shoe-990453",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990453"
+ },
+ "d87128ed-130e-4c14-b4d5-3c37128fa287": {
+  "slug": "shoe-993113",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/993113"
+ },
+ "d123a9eb-54cf-4a80-b210-ced1c9730c98": {
+  "slug": "shoe-990463",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990463"
+ },
+ "4f8ced45-f456-4108-adf9-686507958cf6": {
+  "slug": "shoe-990383",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990383"
+ },
+ "2b382e57-a14a-41bd-8844-2976a6e2986d": {
+  "slug": "shoe-990467",
+  "url": "https://erp.ledgerandlogic.com/marketer/products/990467"
+ }
+}

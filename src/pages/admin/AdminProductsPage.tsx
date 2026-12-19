@@ -22,6 +22,8 @@ export const AdminProductsPage: React.FC<AdminProductsPageProps> = ({
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'archived'>('all');
   const [archiveSuccess, setArchiveSuccess] = useState<string | null>(null);
   const [pendingArchive, setPendingArchive] = useState<{ id: string; name: string } | null>(null);
+  // Supplier links are fetched on demand from the admin route, never from the product row.
+  const [supplierLinks, setSupplierLinks] = useState<Record<string, string | null | undefined>>({});
 
   const loadProducts = async () => {
     setIsLoading(true);
@@ -374,16 +376,27 @@ export const AdminProductsPage: React.FC<AdminProductsPageProps> = ({
 
                       <td className="py-3 px-4">
                         <div className="flex items-center justify-center gap-2">
-                          {String(product.fabric_details_en || '').trim().startsWith('http') ? (
-                            <a
-                              href={String(product.fabric_details_en).trim()}
-                              target="_blank"
-                              rel="noopener noreferrer"
+                          {supplierLinks[product.id] !== null ? (
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                let url = supplierLinks[product.id];
+                                if (!url) {
+                                  const source = await api.adminGetSupplierSource(product.id);
+                                  url = source?.url || '';
+                                  setSupplierLinks((prev) => ({ ...prev, [product.id]: url }));
+                                }
+                                if (url) {
+                                  window.open(url, '_blank', 'noopener,noreferrer');
+                                } else {
+                                  alert('مفيش رابط مورد محفوظ للمنتج ده.');
+                                }
+                              }}
                               className="p-1.5 rounded-lg bg-emerald-950 hover:bg-emerald-900 text-emerald-300 hover:text-emerald-200 transition-colors"
                               title="فتح عند المورد ↗"
                             >
                               <ExternalLink className="w-3.5 h-3.5" />
-                            </a>
+                            </button>
                           ) : (
                             <span
                               className="p-1.5 rounded-lg bg-neutral-900 text-neutral-600 cursor-not-allowed"

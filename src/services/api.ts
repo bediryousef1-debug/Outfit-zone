@@ -2084,6 +2084,26 @@ export const api = {
   },
 
   /**
+   * Supplier link for one product. It is no longer part of the public catalogue
+   * record, so it comes from an authenticated admin route instead.
+   */
+  async adminGetSupplierSource(
+    productId: string
+  ): Promise<{ slug: string; url: string } | null> {
+    try {
+      const authHeaders = await getAuthHeaders();
+      const res = await fetch(
+        `${API_BASE}/admin/products/${productId}/supplier-source`,
+        { headers: authHeaders }
+      );
+      if (!res.ok) return null;
+      return await res.json();
+    } catch {
+      return null;
+    }
+  },
+
+  /**
    * Save only the storefront position of a product.
    * Deliberately narrow: the admin list edits the position inline, and a full
    * product update would overwrite the rest of the record with empty values.

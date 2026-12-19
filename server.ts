@@ -28,7 +28,32 @@ const __dirname = path.dirname(__filename);
 const PRODUCT_RESPONSE_TTL_MS = 30_000;
 const productResponseCache = new Map<string, { at: number; body: any }>();
 
+// Supplier source links live outside the public catalogue: the products row no
+// longer carries them, so an unauthenticated read of the API cannot see them.
+const SUPPLIER_SOURCES: Record<string, { slug: string; url: string }> = (() => {
+  try {
+    return JSON.parse(
+      fs.readFileSync(path.join(__dirname, 'data', 'supplier-sources.json'), 'utf8')
+    );
+  } catch {
+    return {};
+  }
+})();
+
 const app = express();
+
+app.get(
+  '/api/admin/products/:id/supplier-source',
+  requireAdmin,
+  (req: Request, res: Response) => {
+    const entry = SUPPLIER_SOURCES[req.params.id];
+    if (!entry) {
+      return res.status(404).json({ error: 'لا يوجد رابط مورد مسجّل لهذا المنتج.' });
+    }
+    res.json(entry);
+  }
+);
+
 const PORT = process.env.PORT || 3000;
 const isProduction = process.env.NODE_ENV === 'production';
 const SITE_URL = (process.env.SITE_URL || 'https://outfitzone-eg.vercel.app').replace(/\/+$/, '');
