@@ -29,10 +29,30 @@ React.useEffect(() => {
 
 const { isDark } = useTheme();
 
+const galleryImages = React.useMemo(() => {
+  const seen = new Set<string>();
+
+  return (product.images || [])
+    .slice()
+    .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
+    .map((img) => img.image_url)
+    .filter((url): url is string => {
+      if (typeof url !== 'string' || !url.trim()) return false;
+      if (url.trim().toLowerCase().startsWith('data:')) return false;
+      if (seen.has(url)) return false;
+      seen.add(url);
+      return true;
+    })
+    .map((url) => resolveImageUrl(url));
+}, [product.images]);
+
 const rawImage =
 product.images?.find((img) => img.is_primary)?.image_url ||
 product.images?.[0]?.image_url;
 const primaryImage = resolveImageUrl(rawImage);
+
+const [activeImage, setActiveImage] = React.useState(0);
+const galleryRef = React.useRef<HTMLDivElement | null>(null);
 
 const hasDiscount =
 product.compare_at_price !== null &&
@@ -73,19 +93,77 @@ className={`group cursor-pointer oz-card-hover flex flex-col rounded-2xl overflo
           : 'bg-white border-neutral-200 hover:border-neutral-400 hover:shadow-lg'
       }`}
 >
-{/* Product Image Slot */} <div className="relative aspect-[3/4] w-full overflow-hidden bg-neutral-900/10"> <img
-       src={primaryImage}
-       srcSet={getResponsiveImageSrcSet(rawImage)}
-       sizes="(max-width: 639px) 50vw, (max-width: 1023px) 33vw, 25vw"
-       alt={localizedName}
-       width={600}
-       height={800}
-       loading={priority ? "eager" : "lazy"}
-       fetchPriority={priority ? "high" : "auto"}
-       decoding={priority ? "sync" : "async"}
-       referrerPolicy="no-referrer"
-       className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500 ease-out"
-     />
+{/* Product Image Slot */}
+  <div className="relative aspect-[3/4] w-full overflow-hidden bg-neutral-900/10">
+    {galleryImages.length > 1 ? (
+      <>
+        {/* A native horizontal scroller: touch swipes between the photos, and a
+            vertical drag still scrolls the page. */}
+        <div
+          ref={galleryRef}
+          className="oz-card-gallery flex h-full w-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden"
+          style={{
+            scrollbarWidth: 'none',
+            msOverflowStyle: 'none',
+            WebkitOverflowScrolling: 'touch',
+            overscrollBehaviorX: 'contain',
+          }}
+          onScroll={(event) => {
+            const el = event.currentTarget;
+            const index = Math.round(el.scrollLeft / Math.max(1, el.clientWidth));
+
+            setActiveImage(Math.max(0, Math.min(galleryImages.length - 1, index)));
+          }}
+          aria-label={
+            language === 'en'
+              ? `${galleryImages.length} photos, swipe to see them`
+              : `${galleryImages.length} صور، اسحب لرؤيتها`
+          }
+        >
+          {galleryImages.map((src, index) => (
+            <img
+              key={src + index}
+              src={src}
+              alt={index === 0 ? localizedName : `${localizedName} ${index + 1}`}
+              width={600}
+              height={800}
+              loading={priority && index === 0 ? 'eager' : 'lazy'}
+              fetchPriority={priority && index === 0 ? 'high' : 'auto'}
+              decoding={priority && index === 0 ? 'sync' : 'async'}
+              referrerPolicy="no-referrer"
+              draggable={false}
+              className="h-full w-full shrink-0 snap-center object-cover object-center"
+            />
+          ))}
+        </div>
+
+        {/* Dots: the hint that there is more than one photo. */}
+        <div className="pointer-events-none absolute bottom-2 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full bg-black/45 px-1.5 py-1 backdrop-blur-sm">
+          {galleryImages.map((src, index) => (
+            <span
+              key={src + index}
+              className={`h-1.5 rounded-full transition-all ${
+                index === activeImage ? 'w-3.5 bg-white' : 'w-1.5 bg-white/55'
+              }`}
+            />
+          ))}
+        </div>
+      </>
+    ) : (
+      <img
+        src={primaryImage}
+        srcSet={getResponsiveImageSrcSet(rawImage)}
+        sizes="(max-width: 639px) 50vw, (max-width: 1023px) 33vw, 25vw"
+        alt={localizedName}
+        width={600}
+        height={800}
+        loading={priority ? 'eager' : 'lazy'}
+        fetchPriority={priority ? 'high' : 'auto'}
+        decoding={priority ? 'sync' : 'async'}
+        referrerPolicy="no-referrer"
+        className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500 ease-out"
+      />
+    )}
 
     {/* Status flags */}
     <div className="absolute top-2.5 right-2.5 flex flex-col gap-1.5 items-end">

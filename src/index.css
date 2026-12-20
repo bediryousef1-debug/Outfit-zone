@@ -1268,3 +1268,13 @@ html.light footer .text-neutral-500 {
     transform: perspective(900px) rotateX(1.8deg) rotateY(1.8deg) translate3d(0, -6px, 0) scale(1.012);
   }
 }
+
+/* Product card gallery: a native horizontal scroller, no visible scrollbar. */
+.oz-card-gallery {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.oz-card-gallery::-webkit-scrollbar {
+  display: none;
+}
