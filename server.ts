@@ -1004,9 +1004,9 @@ async function requireAdmin(
         .select(
           'id, email'
         )
-        .ilike(
-          'email',
-          user.email
+        .eq(
+          'user_id',
+          user.id
         )
         .maybeSingle();
 
@@ -1229,9 +1229,9 @@ app.get(
           await supabaseClient
             .from('admin_users')
             .select('id, email')
-            .ilike(
-              'email',
-              user.email
+            .eq(
+              'user_id',
+              user.id
             )
             .maybeSingle();
 
@@ -2687,7 +2687,7 @@ app.post(
       } = await supabaseClient
         .from('admin_users')
         .select('id, email, created_at')
-        .ilike('email', cleanEmail)
+        .eq('user_id', authData.user.id)
         .maybeSingle();
 
       if (adminError || !adminRecord) {
@@ -2840,9 +2840,9 @@ app.get(
           await supabaseClient
             .from('admin_users')
             .select('id, email')
-            .ilike(
-              'email',
-              user.email
+            .eq(
+              'user_id',
+              user.id
             )
             .maybeSingle();
 
@@ -3760,7 +3760,7 @@ app.get(
           const { data: adminRecord } = await supabaseClient
             .from('admin_users')
             .select('id')
-            .ilike('email', userData.user.email)
+            .eq('user_id', userData.user.id)
             .maybeSingle();
           if (adminRecord) {
             isCallerAdmin = true;
