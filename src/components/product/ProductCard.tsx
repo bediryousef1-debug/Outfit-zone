@@ -110,7 +110,9 @@ className={`group cursor-pointer oz-card-hover flex flex-col rounded-2xl overflo
           }}
           onScroll={(event) => {
             const el = event.currentTarget;
-            const index = Math.round(el.scrollLeft / Math.max(1, el.clientWidth));
+            // The storefront is RTL, where scrollLeft runs negative as the
+            // strip moves toward the later photos.
+            const index = Math.round(Math.abs(el.scrollLeft) / Math.max(1, el.clientWidth));
 
             setActiveImage(Math.max(0, Math.min(galleryImages.length - 1, index)));
           }}
