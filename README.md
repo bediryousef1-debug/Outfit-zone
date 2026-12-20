@@ -21,6 +21,59 @@ View your app in AI Studio: https://ai.studio/apps/e12086fe-488b-4f0c-87f5-d19d3
 
 ---
 
+## Handover — catalogue paging and security pass, December 2026
+
+**Status:** committed to `main` and deployed. Everything below was measured on https://outfitzone-eg.vercel.app, not only locally.
+
+**Why the paging work:** every visitor downloaded the whole catalogue. `GET /api/products` returned all 200 products in one 1,122,799-byte body (137,986 gzipped, ~1.0 s) and ignored `?limit`. The homepage called the same endpoint to show 8 models, `/products` server-rendered all 200 products into 133 KB of HTML and then the browser fetched the same 1.12 MB again, and the browser also queried Supabase directly for the same full set. At the measured ~5.6 KB per product that is 5.6 MB at 1,000 products and 56 MB at 10,000.
+
+### What changed
+
+| File | Change | Why |
+| --- | --- | --- |
+| `server.ts` | `/api/products` pages (default 24, max 60) with `offset`, and filters for category, search, price, size, colour, stock, new arrivals, ids and featured; sort is server-side; `X-Total-Count` carries the total | One page per request instead of the whole catalogue |
+| `server.ts` | The `/products` server-rendered fallback renders 24 cards plus a plain link for every product; the homepage fallback renders links only | Keeps every product crawlable without shipping 200 cards |
+| `server.ts` | `/api/admin/orders` pages (25/page) and runs search and status in SQL | The admin list selected every order with its items |
+| `src/services/api.ts` | `getProductsPage`, `getProductsByIds`, `adminGetOrders` returning `{ orders, total }`, `adminGetAllOrders`; the direct Supabase path applies the same filters and range as the API | Both paths had to respect the page |
+| `src/pages/HomePage.tsx` | Asks for the 8 featured models only | It showed 8 and downloaded 200 |
+| `src/pages/ProductsPage.tsx` | Filters and sorts on the server, 24 at a time, with a load-more button | Filtering used to require the whole catalogue in the browser |
+| `src/pages/CheckoutPage.tsx` | Verifies stock for the cart's products only | Checkout downloaded the catalogue to check two items |
+| `src/pages/admin/AdminOrdersPage.tsx` | Paged list with server-side search and status | Same |
+| `supabase/migrations/012_catalog_and_order_indexes.sql` | Indexes on `order_items(order_id)`, `product_images(product_id)`, `products(is_active, sort_order, created_at)`, `orders(created_at)`, `orders(status, created_at)` | Postgres does not index foreign keys; the nested selects were scanning |
+| `supabase/migrations/013_revoke_anon_create_guest_order.sql` | EXECUTE on `create_guest_order` is now service-role only | See the security section below |
+| `supabase/migrations/010_harden_function_permissions.sql` | One comment line pointing at 013 | The old comment told the next person to keep the anon grant |
+| `vercel.json` | The four security headers moved into the routes array as an entry with `continue: true` | With the legacy `builds` + `routes` form a top-level `headers` block is ignored |
+| `server.ts` | Admin identity checks match `user_id` instead of `ilike('email', ...)` | `%` and `_` are wildcards in ILIKE, and the database's own `is_admin()` uses `user_id` |
+| `server.ts` | `/api/health` no longer returns `ordersCount` or `customersCount` | They were public |
+| `server.ts` | `enforcePublicRateLimit()` on `/api/orders` (6 per 10 min), `/api/coupons/validate` (15 per 10 min), `/api/orders/track` (30 per 10 min), `/api/checkout/start` (30 per 10 min), `/api/analytics/event` (240 per min) | Public writes had no limit; coupon validation allowed code enumeration |
+
+`product_variants(product_id)` was left alone on purpose: `unique_product_color_size (product_id, color, size)` already covers that lookup, so a second index would only cost writes.
+
+### Measured on the live domain
+
+| Check | Before | After |
+| --- | --- | --- |
+| `GET /api/products` | 200 rows, 1,122,799 B (137,986 gzip), ~1.11 s | 24 rows, 159,998 B (19,942 gzip), 0.18 s warm |
+| `/products` HTML | 133,505 B | 69,859 B |
+| Homepage HTML | 43,506 B | 29,458 B |
+| Sitemap | 204 URLs | 204 URLs, and all 200 product URLs answered 200 on a full crawl |
+
+Also checked after deploy: a category filter (`?category=jackets`) returns its 8 products, a product page answers 200, search and price/size filters return the expected rows, and page 2 has no overlap with page 1.
+
+### Security, verified
+
+- **Order creation:** a direct `POST /rest/v1/rpc/create_guest_order` with the legacy anon key and with the publishable key both return `401` / `42501 permission denied for function create_guest_order`. A real order placed through the site still succeeds: the row landed in `public.orders`, stock moved from 3 to 2, and the test order was then deleted with the stock restored.
+- **Headers:** `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` and `Permissions-Policy` now arrive on `/`, `/api/products`, `/favicon.svg` and a 404.
+- **Admin identity:** a real non-admin Supabase session gets `403` on `/api/admin/users`, `/api/admin/orders` and `/api/products?admin=true`; no session gets `401`. The temporary user was deleted afterwards.
+- **Rate limit:** 15 coupon validations pass and the 16th answers `429` with `Retry-After`, so a normal shopper is untouched and enumeration is capped.
+- **Storage:** `site-images` already allowed public read only; insert, update and delete all require `is_admin()`. No anonymous upload path existed, so nothing changed.
+
+### Still open
+
+1. The rate limiter is an in-memory map. On Vercel it protects each warm instance, not the fleet; a shared store is the next step if abuse actually shows up.
+2. `adminGetAllOrders()` walks pages up to 10,000 orders for the dashboard totals. Past that the dashboard would need a server-side aggregate endpoint.
+3. `/api/products` sends `s-maxage=30` but Vercel answers `cache-control: public`, so the page is not edge-cached. Worth a look if the catalogue gets busy.
+
 ## Handover — storefront fixes, December 2026
 
 **Status:** the fixes are committed on a branch. They are **not pushed and not deployed**. The push is blocked because the GitHub token in the vault can read this repo but GitHub refuses writes from it.
