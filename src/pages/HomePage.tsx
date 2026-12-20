@@ -362,8 +362,10 @@ export const HomePage: React.FC<HomePageProps> = ({
     setError(null);
 
     try {
-      const data = await api.getProducts();
-      setProducts(data);
+      // Only the models the homepage actually shows: the featured ones when the
+      // admin marked any, otherwise the top of the storefront order.
+      const page = await api.getProductsPage({ limit: 8, featured: 'auto' });
+      setProducts(page.items);
     } catch (err: any) {
       console.error('Error fetching homepage products:', err);
       setError(

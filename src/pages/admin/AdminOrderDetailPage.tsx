@@ -52,7 +52,7 @@ export const AdminOrderDetailPage: React.FC<AdminOrderDetailPageProps> = ({ orde
     } catch (err: any) {
       // Fallback
       try {
-        const orders = await api.adminGetOrders();
+        const orders = await api.adminGetAllOrders();
         const found = orders.find((o) => o.id === orderId || o.order_number === orderId);
         if (found) {
           setOrder(found);

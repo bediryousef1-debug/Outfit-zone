@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { SlidersHorizontal, Search, RotateCcw } from 'lucide-react';
 import { Product } from '../types';
-import { api } from '../services/api';
+import { api, ProductPageQuery } from '../services/api';
 import { getFavorites } from '../utils/favorites';
 import { useStore } from '../context/StoreContext';
 import { useTheme } from '../context/ThemeContext';
@@ -29,6 +29,8 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
   const { language } = useLanguage();
 
   const [products, setProducts] = useState<Product[]>([]);
+  const [total, setTotal] = useState(0);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
@@ -94,13 +96,48 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
     );
   }, [filters.categoryId, resolvedCategoryId, activeCategories]);
 
-  const loadProducts = async () => {
+  const PAGE_SIZE = 24; // one screenful, matching the API's default page
+
+  const favouriteIds = useMemo(
+    () => (initialFilter === 'favorites' ? getFavorites() : []),
+    [initialFilter]
+  );
+
+  const buildQuery = (offset: number): ProductPageQuery => ({
+    limit: PAGE_SIZE,
+    offset,
+    q: searchQuery.trim() || undefined,
+    category: filters.categoryId || undefined,
+    sort: filters.sortBy,
+    minPrice: filters.minPrice,
+    maxPrice: filters.maxPrice,
+    size: filters.size || undefined,
+    color: filters.color || undefined,
+    inStock: filters.inStockOnly,
+    isNew: initialFilter === 'new',
+    ids: initialFilter === 'favorites' ? favouriteIds : undefined,
+  });
+
+  // The server applies search, category, price, size, colour and sort, so the
+  // page that comes back is already exactly what the customer should see.
+  const filteredProducts = products;
+  const hasMore = products.length < total;
+
+  const loadFirstPage = async () => {
+    if (initialFilter === 'favorites' && favouriteIds.length === 0) {
+      setProducts([]);
+      setTotal(0);
+      setIsLoading(false);
+      return;
+    }
+
     setIsLoading(true);
     setError(null);
 
     try {
-      const data = await api.getProducts();
-      setProducts(data);
+      const page = await api.getProductsPage(buildQuery(0));
+      setProducts(page.items);
+      setTotal(page.total);
     } catch (err: any) {
       console.error('Failed to load products:', err);
       setError(
@@ -109,8 +146,26 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
             ? 'Unable to load products right now'
             : 'تعذر تحميل المنتجات حاليًا')
       );
+      setProducts([]);
+      setTotal(0);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const loadMore = async () => {
+    if (isLoadingMore || !hasMore) return;
+
+    setIsLoadingMore(true);
+
+    try {
+      const page = await api.getProductsPage(buildQuery(products.length));
+      setProducts((prev) => [...prev, ...page.items]);
+      setTotal(page.total);
+    } catch (err) {
+      console.error('Failed to load more products:', err);
+    } finally {
+      setIsLoadingMore(false);
     }
   };
 
@@ -121,124 +176,23 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
     }));
   }, [resolvedCategoryId]);
 
+  // Every search or filter change asks the server for a fresh first page. The
+  // short delay keeps typing from firing one request per keystroke.
   useEffect(() => {
-    loadProducts();
-  }, []);
+    const timer = setTimeout(() => {
+      void loadFirstPage();
+    }, 250);
 
-  const filteredProducts = useMemo(() => {
-    return products
-      .filter((p) => {
-        // Search
-        if (searchQuery.trim()) {
-          const q = searchQuery.trim().toLowerCase();
-
-          const matchName =
-            (p.name || '').toLowerCase().includes(q) ||
-            (p.name_en || '').toLowerCase().includes(q);
-
-          const matchDesc =
-            (p.description || '').toLowerCase().includes(q) ||
-            (p.description_en || '').toLowerCase().includes(q);
-
-          // fabric_details_en holds the supplier link for our own admin use, so it
-          // is never searched: a customer typing "ledger" must not match products.
-          const matchFabric = (p.fabric_details || '').toLowerCase().includes(q);
-
-          if (!matchName && !matchDesc && !matchFabric) {
-            return false;
-          }
-        }
-
-        // Category
-        if (
-          filters.categoryId &&
-          p.category_id !== filters.categoryId
-        ) {
-          return false;
-        }
-
-        // New arrivals
-        if (initialFilter === 'new' && !p.is_new) {
-          return false;
-        }
-
-        // Favourites
-        if (initialFilter === 'favorites' && !getFavorites().includes(p.id)) {
-          return false;
-        }
-
-        // Price
-        if (p.price < filters.minPrice) {
-          return false;
-        }
-
-        // 2000 is the slider's upper bound and means "no upper limit";
-        // otherwise products priced above it would silently disappear.
-        if (filters.maxPrice < 2000 && p.price > filters.maxPrice) {
-          return false;
-        }
-
-        // Size
-        if (filters.size) {
-          const hasSize = p.variants?.some(
-            (v) =>
-              v.size === filters.size &&
-              v.stock_quantity > 0
-          );
-
-          if (!hasSize) return false;
-        }
-
-        // Color
-        if (filters.color) {
-          const hasColor = p.variants?.some(
-            (v) =>
-              v.color === filters.color &&
-              v.stock_quantity > 0
-          );
-
-          if (!hasColor) return false;
-        }
-
-        // In stock
-        if (filters.inStockOnly) {
-          const totalStock =
-            p.variants?.reduce(
-              (sum, v) => sum + v.stock_quantity,
-              0
-            ) || 0;
-
-          if (totalStock <= 0) return false;
-        }
-
-        return true;
-      })
-      .sort((a, b) => {
-        if (filters.sortBy === 'price_asc') {
-          return a.price - b.price;
-        }
-
-        if (filters.sortBy === 'price_desc') {
-          return b.price - a.price;
-        }
-
-        if (filters.sortBy === 'recommended') {
-          // Admin-set position first (lower number = earlier); anything without a
-          // position falls to the end, newest first.
-          const aPos = a.sort_order ?? Number.MAX_SAFE_INTEGER;
-          const bPos = b.sort_order ?? Number.MAX_SAFE_INTEGER;
-          if (aPos !== bPos) return aPos - bPos;
-        }
-
-        return (
-          (new Date(b.created_at || '').getTime() || 0) -
-          (new Date(a.created_at || '').getTime() || 0)
-        );
-      });
+    return () => clearTimeout(timer);
   }, [
-    products,
     searchQuery,
-    filters,
+    filters.categoryId,
+    filters.size,
+    filters.color,
+    filters.inStockOnly,
+    filters.minPrice,
+    filters.maxPrice,
+    filters.sortBy,
     initialFilter,
   ]);
 
@@ -460,8 +414,8 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
             }`}
           >
             {language === 'en'
-              ? `All Models (${products.length})`
-              : `جميع الموديلات (${products.length})`}
+              ? `All Models (${total})`
+              : `جميع الموديلات (${total})`}
           </button>
 
           {activeCategories.map((cat) => (
@@ -494,7 +448,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
           </p>
 
           <button
-            onClick={loadProducts}
+            onClick={loadFirstPage}
             className="inline-flex items-center gap-2 py-2.5 px-6 bg-white text-black font-bold text-xs rounded-lg hover:bg-neutral-200 transition-colors"
           >
             <RotateCcw className="w-3.5 h-3.5" />
@@ -547,19 +501,48 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
-          {filteredProducts.map((product, index) => (
-            <ProductCard
-              key={product.id}
-              product={product}
-              priority={index < 2}
-              headingLevel={2}
-              onSelect={(slug) =>
-                onSelectProduct(slug)
-              }
-            />
-          ))}
-        </div>
+        <>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
+            {filteredProducts.map((product, index) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                priority={index < 2}
+                headingLevel={2}
+                onSelect={(slug) =>
+                  onSelectProduct(slug)
+                }
+              />
+            ))}
+          </div>
+
+          {/* One page at a time: the next page is fetched only when asked for. */}
+          {hasMore && (
+            <div className="mt-8 flex flex-col items-center gap-2">
+              <button
+                onClick={loadMore}
+                disabled={isLoadingMore}
+                className={`py-3 px-8 rounded-lg border text-xs font-bold transition-colors cursor-pointer disabled:opacity-60 ${
+                  isDark
+                    ? 'bg-white text-black border-white hover:bg-neutral-200'
+                    : 'bg-black text-white border-black hover:bg-neutral-800'
+                }`}
+              >
+                {isLoadingMore
+                  ? language === 'en'
+                    ? 'Loading...'
+                    : 'بيتحمّل...'
+                  : language === 'en'
+                  ? 'Load more models'
+                  : 'عرض المزيد من الموديلات'}
+              </button>
+
+              <span className="text-[11px] text-neutral-500 font-mono-numbers">
+                {filteredProducts.length} / {total}
+              </span>
+            </div>
+          )}
+        </>
       )}
 
       <div className="-mx-3.5 sm:-mx-6 my-10" aria-hidden="true">

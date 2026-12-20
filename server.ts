@@ -1695,31 +1695,73 @@ app.get(['/', '/products', '/about', '/contact'], async (req: Request, res: Resp
     .replace(/'/g, '&#39;');
 
   try {
+    // The crawlable fallback carries two things: full cards for the first page of
+    // the catalogue, and a plain link for every product so nothing drops out of
+    // the internal link graph as the catalogue grows.
+    const SSR_CARD_LIMIT = 24;
     let products: any[] = [];
+    let catalogue: Array<{ name: string; slug: string }> = [];
+
     if (routePath === '/' || routePath === '/products') {
       if (supabaseClient) {
-        const { data, error } = await supabaseClient
-          .from('products')
-          .select('id, name, slug, description, price, images:product_images(image_url, sort_order, is_primary)')
-          .eq('is_active', true)
-          .not('slug', 'is', null)
-          .order('sort_order', { ascending: true, nullsFirst: false })
-          .order('created_at', { ascending: false });
-        if (error) {
-          console.error('[SEO storefront HTML] Product query failed:', error.message);
+        // Lightweight list of every public product: name + slug only.
+        const cataloguePageSize = 500;
+        try {
+          for (let from = 0; ; from += cataloguePageSize) {
+            const { data, error } = await supabaseClient
+              .from('products')
+              .select('name, slug')
+              .eq('is_active', true)
+              .not('slug', 'is', null)
+              .order('slug', { ascending: true })
+              .range(from, from + cataloguePageSize - 1);
+            if (error) throw error;
+            const rows = data || [];
+            catalogue.push(...rows.map((row: any) => ({
+              name: String(row.name || 'Outfit Zone'),
+              slug: String(row.slug),
+            })));
+            if (rows.length < cataloguePageSize) break;
+          }
+        } catch (error: any) {
+          console.error('[SEO storefront HTML] Catalogue query failed:', error?.message || error);
           // Keep the public collection URL crawlable during a temporary catalog outage.
           // The client app can retry loading products; do not return a transient 503 to crawlers.
-          products = [];
-        } else {
-          products = data || [];
+          catalogue = [];
+        }
+
+        if (routePath === '/products') {
+          const { data, error } = await supabaseClient
+            .from('products')
+            .select('id, name, slug, description, price, images:product_images(image_url, sort_order, is_primary)')
+            .eq('is_active', true)
+            .not('slug', 'is', null)
+            .order('sort_order', { ascending: true, nullsFirst: false })
+            .order('created_at', { ascending: false })
+            .limit(SSR_CARD_LIMIT);
+          if (error) {
+            console.error('[SEO storefront HTML] Product query failed:', error.message);
+            products = [];
+          } else {
+            products = data || [];
+          }
         }
       } else {
-        products = db.products
-          .filter((product: any) => product.is_active !== false && product.slug)
-          .map((product: any) => ({
-            ...product,
-            images: db.product_images.filter((image: any) => image.product_id === product.id),
-          }));
+        const activeProducts = db.products.filter(
+          (product: any) => product.is_active !== false && product.slug
+        );
+
+        catalogue = activeProducts.map((product: any) => ({
+          name: String(product.name || 'Outfit Zone'),
+          slug: String(product.slug),
+        }));
+
+        products = routePath === '/products'
+          ? activeProducts.slice(0, SSR_CARD_LIMIT).map((product: any) => ({
+              ...product,
+              images: db.product_images.filter((image: any) => image.product_id === product.id),
+            }))
+          : [];
       }
     }
 
@@ -1774,6 +1816,11 @@ app.get(['/', '/products', '/about', '/contact'], async (req: Request, res: Resp
         '</article>';
     }).join('');
 
+    const catalogueLinks = catalogue.map((item) =>
+      '<li><a href="/products/' + escapeHtml(encodeURIComponent(item.slug)) + '">' +
+      escapeHtml(item.name) + '</a></li>'
+    ).join('');
+
     let fallbackContent = '';
     if (routePath === '/' || routePath === '/products') {
       const heading = routePath === '/' ? 'ملابس رجالي وستريت وير من Outfit Zone' : 'تشكيلة ملابس رجالي من Outfit Zone';
@@ -1784,8 +1831,10 @@ app.get(['/', '/products', '/about', '/contact'], async (req: Request, res: Resp
           ? (productCards
             ? '<section aria-label="المنتجات المتاحة">' + productCards + '</section>'
             : '<p>لا توجد منتجات متاحة حاليًا.</p>')
-          : '<p><a href="/products">تصفح جميع المنتجات المتاحة</a></p>' +
-            (productCards ? '<section aria-label="منتجات من المتجر">' + productCards + '</section>' : '')) +
+          : '<p><a href="/products">تصفح جميع المنتجات المتاحة</a></p>') +
+        (catalogueLinks
+          ? '<section aria-label="كل الموديلات"><ul>' + catalogueLinks + '</ul></section>'
+          : '') +
         '</main>';
     } else {
       fallbackContent = '<main class="oz-seo-fallback" dir="rtl" lang="ar">' +
@@ -1830,11 +1879,11 @@ app.get(['/', '/products', '/about', '/contact'], async (req: Request, res: Resp
         url: canonical,
         mainEntity: {
           '@type': 'ItemList',
-          itemListElement: products.map((product: any, index: number) => ({
+          itemListElement: catalogue.map((product, index: number) => ({
             '@type': 'ListItem',
             position: index + 1,
-            url: siteUrl + '/products/' + encodeURIComponent(String(product.slug)),
-            name: String(product.name || 'Outfit Zone'),
+            url: siteUrl + '/products/' + encodeURIComponent(product.slug),
+            name: product.name,
           })),
         },
       };
@@ -2676,6 +2725,56 @@ app.post(
 // Products
 // ==============================================================================
 
+// Catalogue pages are paged. The storefront asks for one page at a time so a
+// growing catalogue never lands on the customer's phone in a single payload.
+const PRODUCTS_DEFAULT_LIMIT = 24;
+const PRODUCTS_MAX_LIMIT = 60;
+
+function toInt(value: unknown, fallback: number): number {
+  const parsed = Number.parseInt(String(value ?? ''), 10);
+  return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+function clampInt(value: unknown, fallback: number, min: number, max: number): number {
+  return Math.min(Math.max(toInt(value, fallback), min), max);
+}
+
+// PostgREST reads commas, parentheses, `%` and `*` inside an `or()` filter as
+// syntax or wildcards, so a search such as "t-shirt, blue" must be neutralised
+// before it reaches the query.
+function escapeSearchTerm(value: string): string {
+  return value
+    .replace(/[,()%*\\"]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 80);
+}
+
+function applyProductSort(query: any, sortKey: string) {
+  switch (sortKey) {
+    case 'price_asc':
+      return query.order('price', { ascending: true });
+    case 'price_desc':
+      return query.order('price', { ascending: false });
+    case 'newest':
+      return query.order('created_at', { ascending: false });
+    default:
+      // Admin-set position first (lower number = earlier), newest as the tiebreak.
+      return query
+        .order('sort_order', { ascending: true, nullsFirst: false })
+        .order('created_at', { ascending: false });
+  }
+}
+
+function sortProductImages(product: any) {
+  return {
+    ...product,
+    images: (product.images || [])
+      .slice()
+      .sort((a: any, b: any) => (a.sort_order ?? 0) - (b.sort_order ?? 0)),
+  };
+}
+
 app.get(
   '/api/products',
   async (req: Request, res: Response) => {
@@ -2778,108 +2877,214 @@ app.get(
       }
     }
 
+    // One page per request: limit + offset, plus the filters the storefront
+    // actually offers so filtering happens in Postgres rather than in the browser.
+    const limit = clampInt(req.query.limit, PRODUCTS_DEFAULT_LIMIT, 1, PRODUCTS_MAX_LIMIT);
+    const offset = clampInt(req.query.offset, 0, 0, 1000000);
+    const searchTerm = escapeSearchTerm(typeof req.query.q === 'string' ? req.query.q : '');
+    const sortKey = String(req.query.sort || 'recommended');
+    const minPrice = toInt(req.query.minPrice, 0);
+    const maxPrice = toInt(req.query.maxPrice, 0);
+    const sizeFilter = String(req.query.size || '').trim();
+    const colorFilter = String(req.query.color || '').trim();
+    const inStockOnly = req.query.inStock === 'true';
+    const newOnly = req.query.isNew === 'true';
+    const featuredMode = String(req.query.featured || '');
+    const categoryParam = String(req.query.category || '').trim();
+    const idFilter = String(req.query.ids || '')
+      .split(',')
+      .map((id) => id.trim())
+      .filter(Boolean)
+      .slice(0, 200);
+
+    res.set('X-Limit', String(limit));
+    res.set('X-Offset', String(offset));
+
+    if (!includeInactive) {
+      // A page of the public catalogue is identical for every visitor, so let the
+      // edge answer repeat requests for a short window.
+      res.set('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=120');
+    }
+
     if (supabaseClient) {
-      let query = supabaseClient
-        .from('products')
-        .select(
-          '*, category:categories(*), images:product_images(*), variants:product_variants(*)'
-        );
+      try {
+        // A category arrives from the storefront as a slug (or an id from a chip).
+        // Resolve it once so the products query stays a plain equality filter.
+        let categoryId = '';
 
-      if (!includeInactive) {
-        query = query.eq(
-          'is_active',
-          true
-        );
-      }
+        if (categoryParam) {
+          if (/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(categoryParam)) {
+            categoryId = categoryParam;
+          } else {
+            const { data: categoryRow } = await supabaseClient
+              .from('categories')
+              .select('id')
+              .ilike('slug', categoryParam)
+              .maybeSingle();
 
-      const {
-        data,
-        error,
-      } = await query.order(
-        'created_at',
-        {
-          ascending: false,
+            categoryId = categoryRow?.id || '';
+
+            if (!categoryId) {
+              res.set('X-Total-Count', '0');
+              return res.json([]);
+            }
+          }
         }
-      );
 
-      if (error) {
-        console.error(
-          '[Products] Supabase error:',
-          error
-        );
+        // Filtering on variants needs an inner join; without one the filter is
+        // ignored and every product comes back.
+        const variantFiltered = Boolean(sizeFilter || colorFilter || inStockOnly);
+        const variantEmbed = variantFiltered
+          ? 'variants:product_variants!inner(*)'
+          : 'variants:product_variants(*)';
+
+        const runQuery = async (featuredOnly: boolean) => {
+          let query = supabaseClient!
+            .from('products')
+            .select(
+              '*, category:categories(*), images:product_images(*), ' + variantEmbed,
+              { count: 'exact' }
+            );
+
+          if (!includeInactive) query = query.eq('is_active', true);
+          if (featuredOnly) query = query.eq('is_featured', true);
+          if (categoryId) query = query.eq('category_id', categoryId);
+          if (idFilter.length) query = query.in('id', idFilter);
+          if (newOnly) query = query.eq('is_new', true);
+
+          if (searchTerm) {
+            const like = '%' + searchTerm + '%';
+            query = query.or(
+              ['name', 'name_en', 'description', 'description_en', 'fabric_details']
+                .map((column) => column + '.ilike.' + like)
+                .join(',')
+            );
+          }
+
+          if (minPrice > 0) query = query.gte('price', minPrice);
+          // 2000 is the storefront slider's upper bound and means "no limit".
+          if (maxPrice > 0 && maxPrice < 2000) query = query.lte('price', maxPrice);
+          if (sizeFilter) query = query.eq('variants.size', sizeFilter);
+          if (colorFilter) query = query.eq('variants.color', colorFilter);
+          if (inStockOnly) query = query.gt('variants.stock_quantity', 0);
+
+          return applyProductSort(query, sortKey).range(offset, offset + limit - 1);
+        };
+
+        const featuredAuto = featuredMode === 'auto';
+        let { data, error, count } = await runQuery(featuredMode === 'true' || featuredAuto);
+
+        // The homepage asks for "auto": the admin-marked models when there are any,
+        // otherwise the top of the normal storefront order.
+        if (featuredAuto && !error && (!data || data.length === 0) && offset === 0) {
+          ({ data, error, count } = await runQuery(false));
+        }
+
+        // PostgREST answers 416 when the offset is past the last row; that is an
+        // empty page, not a failure.
+        if (error && (error as any).code !== 'PGRST103' && !/range/i.test(error.message || '')) {
+          console.error('[Products] Supabase error:', error);
+
+          return res.status(500).json({
+            error: 'تعذر جلب المنتجات.',
+          });
+        }
+
+        if (error) {
+          res.set('X-Total-Count', '0');
+          return res.json([]);
+        }
+
+        let rows: any[] = data || [];
+
+        // An inner-joined variant filter makes PostgREST return only the matching
+        // variant rows, so fetch every variant for this page's products.
+        if (variantFiltered && rows.length > 0) {
+          const { data: variantRows } = await supabaseClient
+            .from('product_variants')
+            .select('*')
+            .in('product_id', rows.map((row: any) => row.id));
+
+          if (variantRows) {
+            const byProduct = new Map<string, any[]>();
+
+            for (const variant of variantRows as any[]) {
+              const list = byProduct.get(variant.product_id) || [];
+              list.push(variant);
+              byProduct.set(variant.product_id, list);
+            }
+
+            rows = rows.map((row: any) => ({
+              ...row,
+              variants: byProduct.get(row.id) || [],
+            }));
+          }
+        }
+
+        res.set('X-Total-Count', String(typeof count === 'number' ? count : rows.length));
+
+        return res.json(rows.map(sortProductImages));
+      } catch (err) {
+        console.error('[Products] Supabase error:', err);
 
         return res.status(500).json({
-          error:
-            'تعذر جلب المنتجات.',
+          error: 'تعذر جلب المنتجات.',
         });
-      }
-
-      if (data) {
-        const enriched =
-          data.map((p: any) => ({
-            ...p,
-            images: (
-              p.images || []
-            ).sort(
-              (
-                a: any,
-                b: any
-              ) =>
-                (a.sort_order ?? 0) -
-                (b.sort_order ?? 0)
-            ),
-          }));
-
-        return res.json(
-          enriched
-        );
       }
     }
 
-    const products =
-      db.products
-        .filter(
-          (p) =>
-            includeInactive ||
-            p.is_active
+    // Local JSON fallback (no Supabase configured): same filters, applied in memory.
+    const localCategory = categoryParam
+      ? db.categories.find(
+          (category: any) =>
+            category.id === categoryParam ||
+            String(category.slug || '').toLowerCase() === categoryParam.toLowerCase()
         )
-        .map((product) => {
-          const category =
-            db.categories.find(
-              (c) =>
-                c.id ===
-                product.category_id
-            );
+      : null;
 
-          const images =
-            db.product_images
-              .filter(
-                (img) =>
-                  img.product_id ===
-                  product.id
-              )
-              .sort(
-                (a, b) =>
-                  a.sort_order -
-                  b.sort_order
-              );
+    const localRows = db.products
+      .filter((product: any) => includeInactive || product.is_active)
+      .filter((product: any) => !categoryParam || product.category_id === (localCategory?.id || categoryParam))
+      .filter((product: any) => !idFilter.length || idFilter.includes(product.id))
+      .filter((product: any) => !newOnly || product.is_new)
+      .filter((product: any) =>
+        !searchTerm ||
+        [product.name, product.name_en, product.description, product.description_en, product.fabric_details]
+          .some((value: any) => String(value || '').toLowerCase().includes(searchTerm.toLowerCase()))
+      )
+      .filter((product: any) => !(minPrice > 0) || product.price >= minPrice)
+      .filter((product: any) => !(maxPrice > 0 && maxPrice < 2000) || product.price <= maxPrice)
+      .map((product: any) => ({
+        ...product,
+        category: db.categories.find((category) => category.id === product.category_id),
+        images: db.product_images
+          .filter((image) => image.product_id === product.id)
+          .sort((a, b) => a.sort_order - b.sort_order),
+        variants: db.product_variants.filter((variant) => variant.product_id === product.id),
+      }))
+      .filter((product: any) => !sizeFilter || product.variants.some((v: any) => v.size === sizeFilter && v.stock_quantity > 0))
+      .filter((product: any) => !colorFilter || product.variants.some((v: any) => v.color === colorFilter && v.stock_quantity > 0))
+      .filter((product: any) => !inStockOnly || product.variants.some((v: any) => v.stock_quantity > 0));
 
-          const variants =
-            db.product_variants.filter(
-              (v) =>
-                v.product_id ===
-                product.id
-            );
+    const featuredRows = featuredMode === 'auto'
+      ? (localRows.some((product: any) => product.is_featured)
+          ? localRows.filter((product: any) => product.is_featured)
+          : localRows)
+      : localRows.filter((product: any) => featuredMode !== 'true' || product.is_featured);
 
-          return {
-            ...product,
-            category,
-            images,
-            variants,
-          };
-        });
+    const sortedRows = featuredRows.slice().sort((a: any, b: any) => {
+      if (sortKey === 'price_asc') return a.price - b.price;
+      if (sortKey === 'price_desc') return b.price - a.price;
+      if (sortKey !== 'newest') {
+        const aPos = a.sort_order ?? Number.MAX_SAFE_INTEGER;
+        const bPos = b.sort_order ?? Number.MAX_SAFE_INTEGER;
+        if (aPos !== bPos) return aPos - bPos;
+      }
+      return (new Date(b.created_at || '').getTime() || 0) - (new Date(a.created_at || '').getTime() || 0);
+    });
 
-    res.json(products);
+    res.set('X-Total-Count', String(sortedRows.length));
+    res.json(sortedRows.slice(offset, offset + limit));
   }
 );
 
@@ -3641,144 +3846,86 @@ app.get(
   '/api/admin/orders',
   requireAdmin,
   async (req: Request, res: Response) => {
-    const {
-      status,
-      search,
-    } = req.query;
+    const status = String(req.query.status || 'all');
+    const search = String(req.query.search || '').trim();
+    const limit = clampInt(req.query.limit, 25, 1, 100);
+    const offset = clampInt(req.query.offset, 0, 0, 1000000);
 
-    let remoteOrders: any[] =
-      [];
+    let remoteOrders: any[] = [];
+    let total = 0;
 
     if (supabaseClient) {
       try {
-        let query =
-          supabaseClient
-            .from('orders')
-            .select(
-              '*, order_items(*)'
-            )
-            .order(
-              'created_at',
-              {
-                ascending:
-                  false,
-              }
-            );
+        let query = supabaseClient
+          .from('orders')
+          .select('*, order_items(*)', { count: 'exact' })
+          .order('created_at', { ascending: false });
 
-        if (
-          status &&
-          status !== 'all'
-        ) {
-          query =
-            query.eq(
-              'status',
-              status as string
-            );
+        if (status && status !== 'all') {
+          query = query.eq('status', status);
         }
 
-        const {
-          data,
-          error,
-        } = await query;
+        if (search) {
+          const term = search.replace(/[,()%*\\"]/g, ' ').trim();
 
-        if (
-          !error &&
-          data &&
-          data.length > 0
-        ) {
-          remoteOrders =
-            data;
+          if (term) {
+            const like = '%' + term + '%';
+            query = query.or(
+              ['order_number', 'customer_name', 'phone', 'city', 'governorate']
+                .map((column) => column + '.ilike.' + like)
+                .join(',')
+            );
+          }
         }
+
+        const { data, error, count } = await query.range(offset, offset + limit - 1);
+
+        if (error) throw error;
+
+        remoteOrders = data || [];
+        total = typeof count === 'number' ? count : remoteOrders.length;
       } catch (err) {
-        console.warn(
-          'Supabase orders fetch warning:',
-          err
-        );
+        console.warn('Supabase orders fetch warning:', err);
       }
     }
 
-    const combinedMap =
-      new Map<string, any>();
+    // Seed orders from the local JSON store belong to the first page only; the
+    // database is the source of truth for everything else.
+    if (offset === 0 && db.orders.length > 0) {
+      const term = search.toLowerCase();
+      const localOrders = db.orders
+        .filter((order) => !status || status === 'all' || order.status === status)
+        .filter((order) => {
+          if (!term) return true;
 
-    for (const o of db.orders) {
-      combinedMap.set(
-        o.order_number,
-        {
-          ...o,
-          order_items:
-            db.order_items.filter(
-              (item) =>
-                item.order_id ===
-                o.id
-            ),
-        }
-      );
-    }
+          return [order.order_number, order.customer_name, order.phone, order.city, order.governorate]
+            .some((value) => String(value || '').toLowerCase().includes(term));
+        })
+        .map((order) => ({
+          ...order,
+          order_items: db.order_items.filter((item) => item.order_id === order.id),
+        }));
 
-    for (const ro of remoteOrders) {
-      combinedMap.set(
-        ro.order_number,
-        ro
-      );
-    }
+      if (localOrders.length > 0) {
+        const seen = new Set(remoteOrders.map((order) => order.order_number));
+        const merged = [
+          ...localOrders.filter((order) => !seen.has(order.order_number)),
+          ...remoteOrders,
+        ];
 
-    let results =
-      Array.from(
-        combinedMap.values()
-      );
-
-    results.sort(
-      (a, b) =>
-        new Date(
-          b.created_at
-        ).getTime() -
-        new Date(
-          a.created_at
-        ).getTime()
-    );
-
-    if (
-      status &&
-      status !== 'all'
-    ) {
-      results =
-        results.filter(
-          (o) =>
-            o.status ===
-            status
+        merged.sort(
+          (a: any, b: any) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
         );
+
+        remoteOrders = merged.slice(0, limit);
+        total = Math.max(total, merged.length);
+      }
     }
 
-    if (search) {
-      const term =
-        (
-          search as string
-        )
-          .toLowerCase()
-          .trim();
-
-      results =
-        results.filter(
-          (o) =>
-            o.order_number
-              ?.toLowerCase()
-              .includes(term) ||
-            o.customer_name
-              ?.toLowerCase()
-              .includes(term) ||
-            o.phone?.includes(
-              term
-            ) ||
-            o.city
-              ?.toLowerCase()
-              .includes(term) ||
-            o.governorate
-              ?.toLowerCase()
-              .includes(term)
-        );
-    }
-
-    res.json(results);
+    res.set('X-Total-Count', String(total));
+    res.set('X-Limit', String(limit));
+    res.set('X-Offset', String(offset));
+    res.json(remoteOrders);
   }
 );
 

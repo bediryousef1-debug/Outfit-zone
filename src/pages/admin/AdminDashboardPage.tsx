@@ -105,7 +105,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
       setReviewsLoading(true);
       try {
         const [ordersData, reviewsData, analyticsData] = await Promise.all([
-          api.adminGetOrders().catch((err) => {
+          api.adminGetAllOrders().catch((err) => {
             console.warn('Failed to load admin orders:', err);
             return [];
           }),

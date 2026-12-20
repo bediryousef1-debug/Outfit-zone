@@ -275,7 +275,10 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
       // If the cart is stale, update it and ask the customer to review before retrying.
       let currentProducts: any[];
       try {
-        currentProducts = await api.getProducts({ fresh: true });
+        currentProducts = await api.getProductsByIds(
+          items.map((cartItem) => cartItem.productId),
+          { fresh: true }
+        );
       } catch {
         setSubmitError(
           isRtl

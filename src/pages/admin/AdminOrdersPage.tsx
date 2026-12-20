@@ -16,11 +16,16 @@ interface AdminOrdersPageProps {
   onSelectOrder: (orderId: string) => void;
 }
 
+const PAGE_SIZE = 25;
+
 export const AdminOrdersPage: React.FC<AdminOrdersPageProps> = ({ onSelectOrder }) => {
   const [orders, setOrders] = useState<Order[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  // One page at a time: the list endpoint pages server-side now.
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(0);
 
   // Delete order state
   const [orderToDelete, setOrderToDelete] = useState<Order | null>(null);
@@ -29,25 +34,39 @@ export const AdminOrdersPage: React.FC<AdminOrdersPageProps> = ({ onSelectOrder 
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const loadOrders = async () => {
+  const loadOrders = async (offset = 0) => {
     setIsLoading(true);
 
     try {
-      const data = await api.adminGetOrders();
-      setOrders(data);
+      const result = await api.adminGetOrders({
+        status: statusFilter,
+        search,
+        limit: PAGE_SIZE,
+        offset,
+      });
+      setOrders(result.orders);
+      setTotal(result.total);
+      setPage(Math.floor(offset / PAGE_SIZE));
       setSelectedOrderIds(new Set());
     } catch (err: any) {
       console.warn('Notice loading admin orders:', err?.message || err);
       setOrders([]);
+      setTotal(0);
       setSelectedOrderIds(new Set());
     } finally {
       setIsLoading(false);
     }
   };
 
+  // Searching and status tabs both re-query the server, so only one page of
+  // orders ever travels to the browser.
   useEffect(() => {
-    loadOrders();
-  }, []);
+    const timer = setTimeout(() => {
+      void loadOrders(0);
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [search, statusFilter]);
 
   const toggleOrderSelection = (orderId: string) => {
     setSelectedOrderIds((prev) => {
@@ -181,27 +200,9 @@ export const AdminOrdersPage: React.FC<AdminOrdersPageProps> = ({ onSelectOrder 
     }
   };
 
-  const filteredOrders = useMemo(() => {
-    return orders.filter((o) => {
-      if (statusFilter !== 'all' && o.status !== statusFilter) {
-        return false;
-      }
-
-      if (search) {
-        const q = search.toLowerCase().trim();
-
-        return (
-          o.order_number.toLowerCase().includes(q) ||
-          o.customer_name.toLowerCase().includes(q) ||
-          o.phone.includes(q) ||
-          o.city.toLowerCase().includes(q) ||
-          o.governorate.toLowerCase().includes(q)
-        );
-      }
-
-      return true;
-    });
-  }, [orders, search, statusFilter]);
+  // The server already applied the status tab and the search term.
+  const filteredOrders = orders;
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   const selectedFilteredCount = filteredOrders.filter((order) =>
     selectedOrderIds.has(order.id)
@@ -509,6 +510,39 @@ export const AdminOrdersPage: React.FC<AdminOrdersPageProps> = ({ onSelectOrder 
                 })}
               </tbody>
             </table>
+          </div>
+        )}
+
+        {/* Paging */}
+        {total > PAGE_SIZE && (
+          <div className="flex items-center justify-between gap-3 border-t border-neutral-800 px-4 py-3 text-xs text-neutral-400">
+            <span className="font-mono-numbers">
+              {page * PAGE_SIZE + 1}-{Math.min((page + 1) * PAGE_SIZE, total)} / {total}
+            </span>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={page === 0 || isLoading}
+                onClick={() => loadOrders((page - 1) * PAGE_SIZE)}
+                className="px-3 py-1.5 rounded-lg border border-neutral-800 bg-[#121216] hover:border-neutral-600 text-neutral-300 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              >
+                السابق
+              </button>
+
+              <span className="font-mono-numbers text-neutral-500">
+                {page + 1} / {pageCount}
+              </span>
+
+              <button
+                type="button"
+                disabled={page + 1 >= pageCount || isLoading}
+                onClick={() => loadOrders((page + 1) * PAGE_SIZE)}
+                className="px-3 py-1.5 rounded-lg border border-neutral-800 bg-[#121216] hover:border-neutral-600 text-neutral-300 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              >
+                التالي
+              </button>
+            </div>
           </div>
         )}
       </div>
