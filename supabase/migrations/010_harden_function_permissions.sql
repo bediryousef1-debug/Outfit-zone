@@ -25,5 +25,9 @@ REVOKE ALL ON FUNCTION public.set_shipping_rate_updated_at() FROM PUBLIC, anon, 
 
 -- Do not revoke anon access from create_guest_order or get_guest_order_receipt:
 -- guest checkout and token-based receipt lookup depend on those public RPCs.
+--
+-- SUPERSEDED for create_guest_order by 013_revoke_anon_create_guest_order.sql:
+-- the server calls it with the service-role key, and leaving it callable by anon
+-- let anyone holding the publishable key create orders and drain stock directly.
 
 COMMIT;
