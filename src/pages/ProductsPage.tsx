@@ -77,14 +77,20 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
     return bySlug?.id || '';
   }, [initialCategory, activeCategories]);
 
+  // Filters and sort are seeded from the query string so a shared link, a
+  // refresh and the back button all restore the same view.
+  const initialParams = useMemo(() => new URLSearchParams(window.location.search), []);
+
   const [filters, setFilters] = useState<FilterState>({
     categoryId: resolvedCategoryId,
-    size: '',
-    color: '',
-    inStockOnly: false,
-    minPrice: 0,
-    maxPrice: 2000,
-    sortBy: 'recommended',
+    size: initialParams.get('size') || '',
+    color: initialParams.get('color') || '',
+    inStockOnly: initialParams.get('stock') === '1',
+    minPrice: Number(initialParams.get('min')) || 0,
+    maxPrice: Number(initialParams.get('max')) || 2000,
+    sortBy: (['newest', 'price_asc', 'price_desc'].includes(initialParams.get('sort') || '')
+      ? (initialParams.get('sort') as FilterState['sortBy'])
+      : 'recommended'),
   });
 
   // The heading follows whatever the customer actually selected, not only the
@@ -185,14 +191,29 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
     setSearchQuery(initialSearch);
   }, [initialSearch]);
 
-  // Keep ?search= in the address bar in step with the box, so a link can be
-  // shared and a refresh or the back button lands on the same results.
+  // Keep the search term, the filters and the sort in the address bar, so a link
+  // can be shared and a refresh or the back button lands on the same view.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const term = searchQuery.trim();
+    const put = (key: string, value: string) => {
+      if (value) params.set(key, value);
+      else params.delete(key);
+    };
 
-    if (term) params.set('search', term);
-    else params.delete('search');
+    put('search', searchQuery.trim());
+
+    const categorySlug = filters.categoryId
+      ? activeCategories.find((category) => category.id === filters.categoryId)?.slug ||
+        filters.categoryId
+      : '';
+    put('category', categorySlug);
+
+    put('sort', filters.sortBy === 'recommended' ? '' : filters.sortBy);
+    put('size', filters.size);
+    put('color', filters.color);
+    put('stock', filters.inStockOnly ? '1' : '');
+    put('min', filters.minPrice > 0 ? String(filters.minPrice) : '');
+    put('max', filters.maxPrice < 2000 ? String(filters.maxPrice) : '');
 
     const query = params.toString();
     const next = window.location.pathname + (query ? '?' + query : '');
@@ -200,7 +221,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
     if (next !== window.location.pathname + window.location.search) {
       window.history.replaceState({}, '', next);
     }
-  }, [searchQuery]);
+  }, [searchQuery, filters, activeCategories]);
 
   // Every search or filter change asks the server for a fresh first page. The
   // short delay keeps typing from firing one request per keystroke.
