@@ -179,6 +179,12 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
     }));
   }, [resolvedCategoryId]);
 
+  // The header search navigates in-app, so this page is already mounted when
+  // ?search= changes: the box has to follow the prop, not only read it once.
+  useEffect(() => {
+    setSearchQuery(initialSearch);
+  }, [initialSearch]);
+
   // Keep ?search= in the address bar in step with the box, so a link can be
   // shared and a refresh or the back button lands on the same results.
   useEffect(() => {
