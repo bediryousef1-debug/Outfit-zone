@@ -2630,6 +2630,58 @@ function clearAdminLoginRateLimit(key: string): void {
   adminLoginAttempts.delete(key);
 }
 
+// ------------------------------------------------------------------------------
+// Public write rate limiting
+//
+// Per-IP counters for the endpoints a stranger can hit without a session. Kept
+// in memory, so on Vercel it protects each warm instance rather than the whole
+// fleet; it is the cheap first line, not a substitute for a shared store.
+// ------------------------------------------------------------------------------
+
+interface RateLimitBucket {
+  count: number;
+  resetAt: number;
+}
+
+const publicWriteBuckets = new Map<string, RateLimitBucket>();
+
+function enforcePublicRateLimit(
+  req: Request,
+  res: Response,
+  name: string,
+  max: number,
+  windowMs: number
+): boolean {
+  const now = Date.now();
+
+  // Keep the map from growing without bound on a long-lived instance.
+  if (publicWriteBuckets.size > 5000) {
+    for (const [key, bucket] of publicWriteBuckets) {
+      if (bucket.resetAt <= now) publicWriteBuckets.delete(key);
+    }
+  }
+
+  const key = name + ':' + getClientIp(req);
+  const bucket = publicWriteBuckets.get(key);
+
+  if (!bucket || bucket.resetAt <= now) {
+    publicWriteBuckets.set(key, { count: 1, resetAt: now + windowMs });
+    return true;
+  }
+
+  if (bucket.count >= max) {
+    const retryAfterSeconds = Math.max(1, Math.ceil((bucket.resetAt - now) / 1000));
+    res.set('Retry-After', String(retryAfterSeconds));
+    res.status(429).json({
+      error: 'عدد المحاولات كبير. يرجى المحاولة بعد قليل.',
+    });
+    return false;
+  }
+
+  bucket.count += 1;
+  return true;
+}
+
 app.post(
   '/api/admin/login',
   async (req: Request, res: Response) => {
@@ -3286,6 +3338,8 @@ app.get(
 app.post(
   '/api/orders',
   async (req: Request, res: Response) => {
+    // A stranger can reach this without a session: cap order creation per IP.
+    if (!enforcePublicRateLimit(req, res, 'order-create', 6, 10 * 60 * 1000)) return;
     const {
       customer,
       items,
@@ -5182,6 +5236,7 @@ app.delete(
 // ==============================================================================
 
 app.post('/api/analytics/event', async (req: Request, res: Response) => {
+  if (!enforcePublicRateLimit(req, res, 'analytics-event', 240, 60 * 1000)) return;
   try {
     const { event_type, product_id, product_name, metadata } = req.body;
     if (!event_type) return res.status(400).json({ error: 'event_type is required' });
@@ -5299,6 +5354,7 @@ app.get('/api/admin/analytics', requireAdmin, async (_req: Request, res: Respons
 // ==============================================================================
 
 app.post('/api/checkout/start', async (req: Request, res: Response) => {
+  if (!enforcePublicRateLimit(req, res, 'checkout-start', 30, 10 * 60 * 1000)) return;
   try {
     const { session_id, items_count, subtotal, customer_name, phone } = req.body;
     const record = {
@@ -5382,6 +5438,8 @@ app.get('/api/admin/abandoned-checkouts', requireAdmin, async (_req: Request, re
 // ==============================================================================
 
 app.post('/api/coupons/validate', async (req: Request, res: Response) => {
+  // Without a cap this endpoint is a code-enumeration oracle.
+  if (!enforcePublicRateLimit(req, res, 'coupon-validate', 15, 10 * 60 * 1000)) return;
   try {
     const { code, subtotal, phone } = req.body;
     if (!code || typeof code !== 'string') {
@@ -5612,6 +5670,7 @@ app.get('/api/account/orders', async (req: Request, res: Response) => {
 });
 
 app.post('/api/orders/track', async (req: Request, res: Response) => {
+  if (!enforcePublicRateLimit(req, res, 'order-track', 30, 10 * 60 * 1000)) return;
   try {
     const { order_number, phone } = req.body;
     if (!order_number || !phone) {
