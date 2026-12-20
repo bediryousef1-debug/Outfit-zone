@@ -5730,10 +5730,6 @@ app.get(
           process.env.TELEGRAM_BOT_TOKEN?.trim() &&
           process.env.TELEGRAM_CHAT_ID?.trim()
         ),
-      ordersCount:
-        db.orders.length,
-      customersCount:
-        db.customers.length,
       timestamp:
         new Date().toISOString(),
     });
