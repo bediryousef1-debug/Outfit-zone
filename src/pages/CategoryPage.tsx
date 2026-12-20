@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, MessageCircle } from 'lucide-react';
+import { ChevronLeft, MessageCircle, SlidersHorizontal } from 'lucide-react';
 import { api } from '../services/api';
 import { Product } from '../types';
 import { ProductCard } from '../components/product/ProductCard';
 import { getSeoCategory } from '../data/seoCategories';
 import { SEO_GUIDES } from '../data/seoGuides';
 import { useLanguage } from '../context/LanguageContext';
+import { FilterState, ProductFilterModal } from '../components/product/ProductFilterModal';
 
 interface CategoryPageProps {
   slug: string;
@@ -17,24 +18,58 @@ interface CategoryPageProps {
  * A category landing page: the Arabic buying copy that the server also renders,
  * plus the live product grid for this category.
  */
+const PAGE_SIZE = 24;
+
 export const CategoryPage: React.FC<CategoryPageProps> = ({ slug, onNavigate, onSelectProduct }) => {
   const { language } = useLanguage();
   const isAr = language === 'ar';
   const copy = useMemo(() => getSeoCategory(slug), [slug]);
 
   const [products, setProducts] = useState<Product[]>([]);
+  const [total, setTotal] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+
+  // The same filter and sort controls the products page offers, seeded from the
+  // query string so a shared link or a refresh keeps them.
+  const initialParams = useMemo(() => new URLSearchParams(window.location.search), []);
+
+  const [filters, setFilters] = useState<FilterState>({
+    categoryId: '',
+    size: initialParams.get('size') || '',
+    color: initialParams.get('color') || '',
+    inStockOnly: initialParams.get('stock') === '1',
+    minPrice: Number(initialParams.get('min')) || 0,
+    maxPrice: Number(initialParams.get('max')) || 2000,
+    sortBy: (['newest', 'price_asc', 'price_desc'].includes(initialParams.get('sort') || '')
+      ? (initialParams.get('sort') as FilterState['sortBy'])
+      : 'recommended'),
+  });
+
+  const buildQuery = (offset: number) => ({
+    category: slug,
+    limit: PAGE_SIZE,
+    offset,
+    sort: filters.sortBy,
+    minPrice: filters.minPrice,
+    maxPrice: filters.maxPrice,
+    size: filters.size || undefined,
+    color: filters.color || undefined,
+    inStock: filters.inStockOnly,
+  });
 
   useEffect(() => {
     let cancelled = false;
     setIsLoading(true);
     setError(null);
     api
-      .getProductsPage({ category: slug, limit: 60 })
+      .getProductsPage(buildQuery(0))
       .then((page) => {
         if (cancelled) return;
         setProducts(page.items || []);
+        setTotal(page.total || 0);
       })
       .catch((err: any) => {
         if (cancelled) return;
@@ -47,7 +82,46 @@ export const CategoryPage: React.FC<CategoryPageProps> = ({ slug, onNavigate, on
     return () => {
       cancelled = true;
     };
-  }, [slug, isAr]);
+  }, [slug, isAr, filters]);
+
+  // Keep the chosen filters in the address bar.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const put = (key: string, value: string) => {
+      if (value) params.set(key, value);
+      else params.delete(key);
+    };
+
+    put('sort', filters.sortBy === 'recommended' ? '' : filters.sortBy);
+    put('size', filters.size);
+    put('color', filters.color);
+    put('stock', filters.inStockOnly ? '1' : '');
+    put('min', filters.minPrice > 0 ? String(filters.minPrice) : '');
+    put('max', filters.maxPrice < 2000 ? String(filters.maxPrice) : '');
+
+    const query = params.toString();
+    const next = window.location.pathname + (query ? '?' + query : '');
+
+    if (next !== window.location.pathname + window.location.search) {
+      window.history.replaceState({}, '', next);
+    }
+  }, [filters]);
+
+  const loadMore = async () => {
+    if (isLoadingMore || products.length >= total) return;
+
+    setIsLoadingMore(true);
+
+    try {
+      const page = await api.getProductsPage(buildQuery(products.length));
+      setProducts((prev) => [...prev, ...page.items]);
+      setTotal(page.total || 0);
+    } catch (err) {
+      console.warn('[category] load more failed', err);
+    } finally {
+      setIsLoadingMore(false);
+    }
+  };
 
   if (!copy) {
     return (
@@ -98,6 +172,21 @@ export const CategoryPage: React.FC<CategoryPageProps> = ({ slug, onNavigate, on
       </header>
 
       <section aria-label={isAr ? 'المنتجات في القسم' : 'Products in this category'} className="mb-10">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <p className="text-xs opacity-70">
+            {total > 0 ? `${products.length} / ${total}` : ''}
+          </p>
+
+          <button
+            type="button"
+            onClick={() => setIsFilterOpen(true)}
+            className="inline-flex items-center gap-2 rounded-lg border border-neutral-300 dark:border-neutral-700 px-4 py-2.5 text-xs font-semibold"
+          >
+            <SlidersHorizontal size={16} />
+            {isAr ? 'تصفية وترتيب' : 'Filter & sort'}
+          </button>
+        </div>
+
         {isLoading ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
             {Array.from({ length: 4 }).map((_, index) => (
@@ -115,18 +204,52 @@ export const CategoryPage: React.FC<CategoryPageProps> = ({ slug, onNavigate, on
             .
           </p>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
-            {products.map((product, index) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                onSelect={onSelectProduct}
-                priority={index < 4}
-                headingLevel={2}
-              />
-            ))}
-          </div>
+          <>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
+              {products.map((product, index) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  onSelect={onSelectProduct}
+                  priority={index < 4}
+                  headingLevel={2}
+                />
+              ))}
+            </div>
+
+            {products.length < total && (
+              <div className="mt-6 flex justify-center">
+                <button
+                  type="button"
+                  onClick={loadMore}
+                  disabled={isLoadingMore}
+                  className="rounded-lg bg-black px-6 py-3 text-xs font-bold text-white disabled:opacity-60 dark:bg-white dark:text-black"
+                >
+                  {isLoadingMore ? 'بيتحمّل...' : 'عرض المزيد'}
+                </button>
+              </div>
+            )}
+          </>
         )}
+
+        <ProductFilterModal
+          isOpen={isFilterOpen}
+          onClose={() => setIsFilterOpen(false)}
+          categories={[]}
+          filters={filters}
+          onApplyFilters={(next) => setFilters(next)}
+          onResetFilters={() =>
+            setFilters({
+              categoryId: '',
+              size: '',
+              color: '',
+              inStockOnly: false,
+              minPrice: 0,
+              maxPrice: 2000,
+              sortBy: 'recommended',
+            })
+          }
+        />
       </section>
 
       {copy.sections.map((section) => (
