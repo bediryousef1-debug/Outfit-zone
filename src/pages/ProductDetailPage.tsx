@@ -489,7 +489,15 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
 
     setCustomColorImage(null);
 
-    if (
+    // Prefer the photo that says which colour it shows; fall back to the older
+    // position-based gallery for products whose photos carry no colour.
+    const colorImageIndex = images.findIndex(
+      (img) => (img as { color?: string | null }).color === col
+    );
+
+    if (colorImageIndex > -1) {
+      setSelectedImageIndex(colorImageIndex);
+    } else if (
       COLOR_SWATCH_GALLERIES.includes(product.slug) &&
       colorOrder.length > 1 &&
       images.length >= colorOrder.length &&

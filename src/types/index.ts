@@ -29,6 +29,8 @@ export interface ProductImage {
   sort_order: number;
   is_primary: boolean;
   created_at?: string;
+  /** The colour this photo shows, when the product comes in several. */
+  color?: string | null;
 }
 
 export interface ProductVariant {

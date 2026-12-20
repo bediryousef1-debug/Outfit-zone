@@ -351,6 +351,42 @@ async function fetchProductsPage(query: ProductPageQuery = {}): Promise<ProductP
   };
 }
 
+/** The product a merged-away slug now belongs to, if any. */
+async function resolveProductRedirect(slug: string): Promise<string | null> {
+  if (!slug) return null;
+
+  if (isSupabaseConfigured && supabase) {
+    try {
+      const { data } = await supabase
+        .from('product_redirects')
+        .select('products:product_id(slug, is_active)')
+        .eq('old_slug', slug)
+        .maybeSingle();
+
+      const target = (data as any)?.products;
+
+      if (target?.slug && target.is_active !== false) {
+        return String(target.slug);
+      }
+    } catch {
+      // fall through to the API
+    }
+  }
+
+  try {
+    const res = await fetch(`${API_BASE}/products/redirect/${encodeURIComponent(slug)}`);
+
+    if (res.ok) {
+      const json = await res.json();
+      if (json?.slug) return String(json.slug);
+    }
+  } catch {
+    // no redirect
+  }
+
+  return null;
+}
+
 async function fetchProductsByIds(ids: string[], options?: { fresh?: boolean }): Promise<Product[]> {
   const wanted = Array.from(new Set((ids || []).filter(Boolean)));
   if (wanted.length === 0) return [];
@@ -1144,6 +1180,13 @@ export const api = {
     );
 
     if (res.status === 404) {
+      // A merged product answers for the slugs that folded into it.
+      const redirected = await resolveProductRedirect(normalizedSlug);
+
+      if (redirected && redirected !== normalizedSlug) {
+        return api.getProductBySlug(redirected);
+      }
+
       throw notFound();
     }
 

@@ -2024,6 +2024,32 @@ app.get('/products/:slug', async (req: Request, res: Response) => {
     }
   }
 
+  // A merged product answers for every slug that folded into it.
+  if (!product && supabaseClient) {
+    try {
+      const { data: redirect } = await supabaseClient
+        .from('product_redirects')
+        .select('product_id')
+        .eq('old_slug', slug)
+        .maybeSingle();
+
+      if (redirect?.product_id) {
+        const { data: target } = await supabaseClient
+          .from('products')
+          .select('slug, is_active')
+          .eq('id', redirect.product_id)
+          .maybeSingle();
+
+        if (target?.slug && target.is_active !== false) {
+          res.set('Cache-Control', 'public, max-age=0, s-maxage=86400');
+          return res.redirect(301, '/products/' + encodeURIComponent(String(target.slug)));
+        }
+      }
+    } catch (redirectError) {
+      console.error('[SEO product metadata] Redirect lookup failed:', redirectError);
+    }
+  }
+
   if (!product) return sendNotFoundPage(res);
 
   const escapeHtml = (value: unknown) => String(value ?? '')
@@ -3139,6 +3165,43 @@ app.get(
     res.json(sortedRows.slice(offset, offset + limit));
   }
 );
+
+// A slug that folded into another product after a merge.
+app.get('/api/products/redirect/:slug', async (req: Request, res: Response) => {
+  const slug = String(req.params.slug || '').trim();
+
+  if (!slug || !supabaseClient) {
+    return res.status(404).json({ error: 'لا يوجد منتج بهذا الرابط.' });
+  }
+
+  try {
+    const { data: redirect } = await supabaseClient
+      .from('product_redirects')
+      .select('product_id')
+      .eq('old_slug', slug)
+      .maybeSingle();
+
+    if (!redirect?.product_id) {
+      return res.status(404).json({ error: 'لا يوجد منتج بهذا الرابط.' });
+    }
+
+    const { data: target } = await supabaseClient
+      .from('products')
+      .select('slug, is_active')
+      .eq('id', redirect.product_id)
+      .maybeSingle();
+
+    if (!target?.slug || target.is_active === false) {
+      return res.status(404).json({ error: 'لا يوجد منتج بهذا الرابط.' });
+    }
+
+    res.set('Cache-Control', 'public, s-maxage=86400');
+    return res.json({ slug: target.slug });
+  } catch (error) {
+    console.error('[Products redirect] Lookup failed:', error);
+    return res.status(500).json({ error: 'تعذر التحقق من رابط المنتج.' });
+  }
+});
 
 app.get(
   '/api/products/id/:id',
