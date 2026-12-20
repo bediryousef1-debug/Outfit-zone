@@ -17,12 +17,15 @@ interface ProductsPageProps {
   onSelectProduct: (slug: string) => void;
   initialCategory?: string;
   initialFilter?: string;
+  /** The header search box lands here as /products?search=... */
+  initialSearch?: string;
 }
 
 export const ProductsPage: React.FC<ProductsPageProps> = ({
   onSelectProduct,
   initialCategory = '',
   initialFilter = '',
+  initialSearch = '',
 }) => {
   const { categories } = useStore();
   const { isDark } = useTheme();
@@ -34,7 +37,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(initialSearch);
 
   const activeCategories = useMemo(
     () =>
@@ -175,6 +178,23 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
       categoryId: resolvedCategoryId,
     }));
   }, [resolvedCategoryId]);
+
+  // Keep ?search= in the address bar in step with the box, so a link can be
+  // shared and a refresh or the back button lands on the same results.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const term = searchQuery.trim();
+
+    if (term) params.set('search', term);
+    else params.delete('search');
+
+    const query = params.toString();
+    const next = window.location.pathname + (query ? '?' + query : '');
+
+    if (next !== window.location.pathname + window.location.search) {
+      window.history.replaceState({}, '', next);
+    }
+  }, [searchQuery]);
 
   // Every search or filter change asks the server for a fresh first page. The
   // short delay keeps typing from firing one request per keystroke.

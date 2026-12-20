@@ -527,6 +527,7 @@ function AppContent() {
             onSelectProduct={(slug) => navigate(`/products/${slug}`)}
             initialCategory={new URLSearchParams(search).get('category') || ''}
             initialFilter={new URLSearchParams(search).get('filter') || ''}
+            initialSearch={new URLSearchParams(search).get('search') || ''}
           />
         )}
 
