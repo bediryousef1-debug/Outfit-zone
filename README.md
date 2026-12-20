@@ -21,6 +21,51 @@ View your app in AI Studio: https://ai.studio/apps/e12086fe-488b-4f0c-87f5-d19d3
 
 ---
 
+## Handover — category pages, buying guides and a size calculator, December 2026
+
+**Status:** committed and deployed to `main`. Verified on https://outfitzone-eg.vercel.app.
+
+**Why:** the sitemap held 197 product pages of roughly 50-90 words each, all carrying the same
+cash-on-delivery and exchange boilerplate, and no page for the categories people actually search
+for. Categories only existed as a query parameter (`/products?category=shoes`), which is not a URL a
+search engine can rank. A product grid with no category pages and no advice content is the classic
+"crawled, currently not indexed" shape.
+
+### What changed
+
+| Area | Change | Why |
+| --- | --- | --- |
+| `src/data/seoCategories.ts` | Arabic buying copy for the nine live categories (intro, two or three sections, FAQ, nav label) | One source of truth, imported by both the server renderer and the React page |
+| `src/data/seoGuides.ts` | Three guides (shoe sizing, winter jacket fabric and fit, cash on delivery step by step) plus the size-calculator copy | Advice pages that answer real questions and can earn links |
+| `server.ts` | New server-rendered routes: `/category/:slug`, `/guides`, `/guides/:slug`, `/size-calculator`. Each one sets title, description, canonical, Open Graph and a JSON-LD graph (CollectionPage or Article, BreadcrumbList, ItemList, FAQPage). Unknown slugs return the real 404 page | The copy has to exist in the HTML a crawler receives, not only after React mounts |
+| `server.ts` | Product pages now emit a `BreadcrumbList` alongside the `Product` node | Breadcrumbs in search results, and a link path back to the category |
+| `server.ts` | Sitemap now lists the nine category URLs, the guides hub, the three guides and the calculator | They were invisible to crawlers before |
+| `src/pages/CategoryPage.tsx`, `GuidesPage.tsx`, `GuidePage.tsx`, `SizeCalculatorPage.tsx` | Client routes for the same pages, so navigation and refresh work | SSR and the hydrated page show the same thing |
+| `src/App.tsx` | Known routes, titles and render blocks for the new paths | Otherwise the client would render "not found" over a valid page |
+| `Footer.tsx` | Sitewide links to every category, the guides and the calculator | Internal linking from every page |
+| `vercel.json` | Routes for the four new path patterns | Send them to the server instead of the static shell |
+
+### The size calculator
+
+It estimates a men's top size from height and weight, and a shoe size from foot length, then says
+plainly that it is an estimate and that the size table on the product page is the reference. It stores
+nothing and sends nothing. No supplier size charts were available, so nothing here claims to be one.
+
+### Held for the owner (not invented anywhere in this pass)
+
+- the real shipping table per governorate (the guide explains the cash-on-delivery steps without
+  quoting a price or a delivery time);
+- the return window he actually honours (the copy only repeats the 14-day size exchange the store
+  already states);
+- supplier size charts per category, to replace the estimate with real tables.
+
+### Next
+
+IndexNow submission for the new URLs, then watch Search Console for which category queries start
+impressions, and deepen the copy for those categories first.
+
+---
+
 ## Handover — catalogue paging and security pass, December 2026
 
 **Status:** committed to `main` and deployed. Everything below was measured on https://outfitzone-eg.vercel.app, not only locally.

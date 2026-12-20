@@ -17,6 +17,8 @@ import {
   telegramSendMessage,
   deleteCustomerAuthoritative,
 } from './src/services/customerManagement.ts';
+import { SEO_CATEGORIES, getSeoCategory } from './src/data/seoCategories.ts';
+import { SEO_GUIDES, getSeoGuide, SIZE_CALCULATOR_COPY } from './src/data/seoGuides.ts';
 
 dotenv.config();
 
@@ -1911,6 +1913,456 @@ app.get(['/', '/products', '/about', '/contact'], async (req: Request, res: Resp
   }
 });
 
+
+// ============================================================================
+// Category, guide and calculator landing pages
+//
+// These are the pages that can rank for what people actually type (كوتشي رجالي،
+// مقاس الكوتاكي، الدفع عند الاستلام). Each one is server-rendered with the same
+// Arabic copy the React page shows, so the crawler and the visitor see one page.
+// ============================================================================
+const seoEscape = (value: unknown): string =>
+  String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
+const SEO_CONTENT_STYLE = '<style>' +
+  '.oz-seo-page{max-width:1100px;margin:0 auto;padding:24px 16px 64px;line-height:1.85}' +
+  '.oz-seo-page h1{font-size:26px;margin:0 0 12px;font-weight:800}' +
+  '.oz-seo-page h2{font-size:19px;margin:26px 0 8px;font-weight:700}' +
+  '.oz-seo-page h3{font-size:15px;margin:8px 0 4px;font-weight:600}' +
+  '.oz-seo-page p{margin:0 0 12px}' +
+  '.oz-seo-page ul{padding-inline-start:22px;margin:0 0 12px}' +
+  '.oz-seo-breadcrumb{font-size:13px;opacity:.72;margin:0 0 16px;padding:0;list-style:none}' +
+  '.oz-seo-breadcrumb li{display:inline}' +
+  '.oz-seo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin:18px 0}' +
+  '.oz-seo-product{border:1px solid rgba(128,128,128,.35);border-radius:12px;padding:10px}' +
+  '.oz-seo-product img{width:100%;height:auto;border-radius:8px;display:block}' +
+  '.oz-seo-product p{margin:0;font-size:14px;opacity:.85}' +
+  '.oz-seo-faq details{border:1px solid rgba(128,128,128,.35);border-radius:10px;padding:10px 12px;margin:0 0 8px}' +
+  '.oz-seo-faq summary{cursor:pointer;font-weight:600}' +
+  '.oz-seo-links{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:26px;font-size:14px}' +
+  '.oz-seo-nav{border-top:1px solid rgba(128,128,128,.35);margin-top:40px;padding-top:18px;font-size:14px}' +
+  '.oz-seo-nav ul{padding-inline-start:18px}' +
+  '</style>';
+
+function seoBreadcrumb(trail: Array<{ name: string; path?: string }>): string {
+  const items = trail
+    .map((crumb) =>
+      crumb.path
+        ? '<li><a href="' + seoEscape(crumb.path) + '">' + seoEscape(crumb.name) + '</a></li>'
+        : '<li aria-current="page">' + seoEscape(crumb.name) + '</li>'
+    )
+    .join('<li aria-hidden="true">‹</li>');
+  return '<ol class="oz-seo-breadcrumb">' + items + '</ol>';
+}
+
+function seoFaqHtml(faq: Array<{ q: string; a: string }>): string {
+  return '<section class="oz-seo-faq"><h2>أسئلة شائعة</h2>' +
+    faq.map((item) =>
+      '<details><summary>' + seoEscape(item.q) + '</summary><p>' + seoEscape(item.a) + '</p></details>'
+    ).join('') +
+    '</section>';
+}
+
+function seoSiteNav(): string {
+  const categories = Object.values(SEO_CATEGORIES)
+    .map((category) => '<li><a href="/category/' + category.slug + '">' + seoEscape(category.nav) + '</a></li>')
+    .join('');
+  const guides = Object.values(SEO_GUIDES)
+    .map((guide) => '<li><a href="/guides/' + guide.slug + '">' + seoEscape(guide.h1) + '</a></li>')
+    .join('');
+  return '<nav class="oz-seo-nav" aria-label="أقسام الموقع وأدلة الشراء">' +
+    '<h2>الأقسام</h2><ul>' + categories + '</ul>' +
+    '<h2>أدلة الشراء</h2><ul>' + guides +
+    '<li><a href="/size-calculator">حاسبة المقاسات</a></li></ul>' +
+    '<p><a href="/products">تصفح كل المنتجات</a></p></nav>';
+}
+
+function renderSeoPage(
+  res: Response,
+  options: {
+    title: string;
+    description: string;
+    canonicalPath: string;
+    bodyHtml: string;
+    jsonLd?: Record<string, any>;
+  }
+): Response {
+  const canonical = SITE_URL + options.canonicalPath;
+  let html: string;
+  try {
+    html = fs.readFileSync(path.join(__dirname, 'dist', 'index.html'), 'utf8');
+  } catch (readError) {
+    console.error('[SEO landing] Could not read dist/index.html; using embedded shell:', readError);
+    html = buildSeoHtmlShell(options.title, options.description, canonical);
+  }
+  html = html.replaceAll('https://outfitzone-eg.vercel.app', SITE_URL);
+
+  const titleStart = html.indexOf('<title>');
+  const titleEnd = html.indexOf('</title>');
+  if (titleStart >= 0 && titleEnd > titleStart) {
+    html = html.slice(0, titleStart) + '<title>' + seoEscape(options.title) + '</title>' + html.slice(titleEnd + 8);
+  }
+
+  const setMeta = (attribute: string, key: string, value: string) => {
+    const prefix = '<meta ' + attribute + '="' + key + '"';
+    const tag = '<meta ' + attribute + '="' + key + '" content="' + seoEscape(value) + '" />';
+    const start = html.indexOf(prefix);
+    if (start >= 0) {
+      const end = html.indexOf('>', start);
+      if (end >= 0) html = html.slice(0, start) + tag + html.slice(end + 1);
+    } else {
+      html = html.replace('</head>', '    ' + tag + '\n  </head>');
+    }
+  };
+  setMeta('name', 'description', options.description);
+  setMeta('property', 'og:title', options.title);
+  setMeta('property', 'og:description', options.description);
+  setMeta('property', 'og:type', 'website');
+  setMeta('property', 'og:url', canonical);
+  setMeta('name', 'twitter:title', options.title);
+  setMeta('name', 'twitter:description', options.description);
+
+  const canonicalTag = '<link rel="canonical" href="' + seoEscape(canonical) + '" />';
+  const canonicalStart = html.indexOf('<link rel="canonical"');
+  if (canonicalStart >= 0) {
+    const canonicalEnd = html.indexOf('>', canonicalStart);
+    if (canonicalEnd >= 0) html = html.slice(0, canonicalStart) + canonicalTag + html.slice(canonicalEnd + 1);
+  } else {
+    html = html.replace('</head>', '    ' + canonicalTag + '\n  </head>');
+  }
+
+  const head = SEO_CONTENT_STYLE +
+    (options.jsonLd
+      ? '<script type="application/ld+json">' + JSON.stringify(options.jsonLd).replace(/</g, '\\u003c') + '</script>'
+      : '');
+  html = html.replace('</head>', head + '\n</head>');
+  html = html.replace('<div id="root"></div>', '<div id="root">' + options.bodyHtml + '</div>');
+
+  res.removeHeader('X-Robots-Tag');
+  res.set('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=1800');
+  return res.status(200).type('html').send(html);
+}
+
+function seoProductCards(products: any[]): string {
+  return products
+    .map((product) => {
+      const images = Array.isArray(product.images) ? product.images : [];
+      const sorted = [...images].sort((a: any, b: any) => {
+        if (a.is_primary !== b.is_primary) return a.is_primary ? -1 : 1;
+        return (a.sort_order ?? 0) - (b.sort_order ?? 0);
+      });
+      const rawImage = sorted.find((item: any) =>
+        typeof item.image_url === 'string' && item.image_url.trim() &&
+        !item.image_url.trim().toLowerCase().startsWith('data:')
+      )?.image_url;
+      const image = rawImage
+        ? (/^https?:\/\//i.test(rawImage) ? rawImage : new URL(rawImage, SITE_URL).toString())
+        : '';
+      const href = '/products/' + encodeURIComponent(String(product.slug));
+      const price = Number(product.price);
+      return '<article class="oz-seo-product">' +
+        (image ? '<a href="' + seoEscape(href) + '"><img src="' + seoEscape(image) +
+          '" alt="' + seoEscape(product.name) + '" loading="lazy" decoding="async" width="320" height="429"></a>' : '') +
+        '<h3><a href="' + seoEscape(href) + '">' + seoEscape(product.name) + '</a></h3>' +
+        (Number.isFinite(price) ? '<p>' + seoEscape(price.toLocaleString('en-EG')) + ' جنيه مصري</p>' : '') +
+        '</article>';
+    })
+    .join('');
+}
+
+app.get('/category/:slug', async (req: Request, res: Response) => {
+  const copy = getSeoCategory(String(req.params.slug || ''));
+  if (!copy) return sendNotFoundPage(res);
+
+  const canonicalPath = '/category/' + copy.slug;
+  let products: any[] = [];
+
+  try {
+    if (supabaseClient) {
+      const { data: categoryRow } = await supabaseClient
+        .from('categories')
+        .select('id, slug, is_active')
+        .eq('slug', copy.slug)
+        .maybeSingle();
+
+      if (categoryRow && categoryRow.is_active !== false) {
+        const { data, error } = await supabaseClient
+          .from('products')
+          .select('id, name, slug, price, images:product_images(image_url, sort_order, is_primary)')
+          .eq('is_active', true)
+          .eq('category_id', categoryRow.id)
+          .not('slug', 'is', null)
+          .order('sort_order', { ascending: true, nullsFirst: false })
+          .order('created_at', { ascending: false })
+          .limit(24);
+        if (!error) products = data || [];
+      }
+    } else {
+      const categoryRow = (db.categories || []).find(
+        (category: any) => String(category.slug || '').trim().toLowerCase() === copy.slug
+      );
+      if (categoryRow) {
+        products = (db.products || [])
+          .filter((product: any) =>
+            product.is_active !== false && product.slug && product.category_id === categoryRow.id
+          )
+          .slice(0, 24)
+          .map((product: any) => ({
+            ...product,
+            images: (db.product_images || []).filter((image: any) => image.product_id === product.id),
+          }));
+      }
+    }
+  } catch (error: any) {
+    console.error('[SEO category] product query failed for ' + copy.slug + ':', error?.message || error);
+    products = [];
+  }
+
+  const body =
+    '<main class="oz-seo-page" dir="rtl" lang="ar">' +
+    seoBreadcrumb([
+      { name: 'الرئيسية', path: '/' },
+      { name: 'كل المنتجات', path: '/products' },
+      { name: copy.nav },
+    ]) +
+    '<h1>' + seoEscape(copy.h1) + '</h1>' +
+    copy.intro.map((paragraph) => '<p>' + seoEscape(paragraph) + '</p>').join('') +
+    '<section aria-label="المنتجات في القسم">' +
+    (products.length
+      ? '<div class="oz-seo-grid">' + seoProductCards(products) + '</div>'
+      : '<p>مفيش موديلات متاحة في القسم ده دلوقتي. <a href="/products">شوف كل المنتجات</a>.</p>') +
+    '</section>' +
+    copy.sections
+      .map((section) =>
+        '<section><h2>' + seoEscape(section.h2) + '</h2>' +
+        section.paragraphs.map((paragraph) => '<p>' + seoEscape(paragraph) + '</p>').join('') +
+        (section.list
+          ? '<ul>' + section.list.map((item) => '<li>' + seoEscape(item) + '</li>').join('') + '</ul>'
+          : '') +
+        '</section>'
+      )
+      .join('') +
+    seoFaqHtml(copy.faq) +
+    '<p class="oz-seo-links"><a href="/products">تصفح كل المنتجات</a>' +
+    (copy.guides || [])
+      .map((slug) => {
+        const guide = getSeoGuide(slug);
+        return guide ? '<a href="/guides/' + guide.slug + '">' + seoEscape(guide.h1) + '</a>' : '';
+      })
+      .join('') +
+    '</p>' +
+    seoSiteNav() +
+    '</main>';
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        name: copy.title,
+        description: copy.description,
+        url: SITE_URL + canonicalPath,
+        inLanguage: 'ar',
+        isPartOf: { '@type': 'WebSite', name: 'Outfit Zone', url: SITE_URL + '/' },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'الرئيسية', item: SITE_URL + '/' },
+          { '@type': 'ListItem', position: 2, name: 'كل المنتجات', item: SITE_URL + '/products' },
+          { '@type': 'ListItem', position: 3, name: copy.nav, item: SITE_URL + canonicalPath },
+        ],
+      },
+      {
+        '@type': 'ItemList',
+        itemListElement: products.map((product, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          url: SITE_URL + '/products/' + encodeURIComponent(String(product.slug)),
+          name: String(product.name || ''),
+        })),
+      },
+      {
+        '@type': 'FAQPage',
+        mainEntity: copy.faq.map((item) => ({
+          '@type': 'Question',
+          name: item.q,
+          acceptedAnswer: { '@type': 'Answer', text: item.a },
+        })),
+      },
+    ],
+  };
+
+  return renderSeoPage(res, {
+    title: copy.title,
+    description: copy.description,
+    canonicalPath,
+    bodyHtml: body,
+    jsonLd,
+  });
+});
+
+app.get('/guides', (_req: Request, res: Response) => {
+  const body =
+    '<main class="oz-seo-page" dir="rtl" lang="ar">' +
+    seoBreadcrumb([{ name: 'الرئيسية', path: '/' }, { name: 'أدلة الشراء' }]) +
+    '<h1>أدلة الشراء</h1>' +
+    '<p>أدلة قصيرة عن المقاسات والخامات والدفع عند الاستلام، مكتوبة عشان تختار صح من أول مرة.</p>' +
+    '<ul>' +
+    Object.values(SEO_GUIDES)
+      .map((guide) =>
+        '<li><a href="/guides/' + guide.slug + '">' + seoEscape(guide.h1) + '</a> — ' + seoEscape(guide.description) + '</li>'
+      )
+      .join('') +
+    '<li><a href="/size-calculator">حاسبة المقاسات</a> — تقدير مبدئي للمقاس من الطول والوزن وطول القدم.</li>' +
+    '</ul>' +
+    seoSiteNav() +
+    '</main>';
+
+  return renderSeoPage(res, {
+    title: 'أدلة الشراء | Outfit Zone',
+    description: 'أدلة شراء عن المقاسات والخامات والدفع عند الاستلام من Outfit Zone.',
+    canonicalPath: '/guides',
+    bodyHtml: body,
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: 'أدلة الشراء',
+      url: SITE_URL + '/guides',
+      inLanguage: 'ar',
+    },
+  });
+});
+
+app.get('/guides/:slug', (req: Request, res: Response) => {
+  const guide = getSeoGuide(String(req.params.slug || ''));
+  if (!guide) return sendNotFoundPage(res);
+
+  const canonicalPath = '/guides/' + guide.slug;
+  const body =
+    '<article class="oz-seo-page" dir="rtl" lang="ar">' +
+    seoBreadcrumb([
+      { name: 'الرئيسية', path: '/' },
+      { name: 'أدلة الشراء', path: '/guides' },
+      { name: guide.h1 },
+    ]) +
+    '<h1>' + seoEscape(guide.h1) + '</h1>' +
+    '<p style="font-size:13px;opacity:.65">آخر تحديث: ' + seoEscape(guide.updated) + '</p>' +
+    guide.intro.map((paragraph) => '<p>' + seoEscape(paragraph) + '</p>').join('') +
+    guide.sections
+      .map((section) =>
+        '<section><h2>' + seoEscape(section.h2) + '</h2>' +
+        section.paragraphs.map((paragraph) => '<p>' + seoEscape(paragraph) + '</p>').join('') +
+        (section.list
+          ? '<ul>' + section.list.map((item) => '<li>' + seoEscape(item) + '</li>').join('') + '</ul>'
+          : '') +
+        '</section>'
+      )
+      .join('') +
+    seoFaqHtml(guide.faq) +
+    '<p class="oz-seo-links"><a href="/products">تصفح كل المنتجات</a><a href="/guides">كل الأدلة</a></p>' +
+    seoSiteNav() +
+    '</article>';
+
+  return renderSeoPage(res, {
+    title: guide.title,
+    description: guide.description,
+    canonicalPath,
+    bodyHtml: body,
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'Article',
+          headline: guide.h1,
+          description: guide.description,
+          inLanguage: 'ar',
+          datePublished: '2026-12-20',
+          dateModified: '2026-12-20',
+          mainEntityOfPage: { '@id': SITE_URL + canonicalPath },
+          author: { '@type': 'Organization', name: 'Outfit Zone' },
+          publisher: { '@type': 'Organization', name: 'Outfit Zone' },
+        },
+        {
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'الرئيسية', item: SITE_URL + '/' },
+            { '@type': 'ListItem', position: 2, name: 'أدلة الشراء', item: SITE_URL + '/guides' },
+            { '@type': 'ListItem', position: 3, name: guide.h1, item: SITE_URL + canonicalPath },
+          ],
+        },
+        {
+          '@type': 'FAQPage',
+          mainEntity: guide.faq.map((item) => ({
+            '@type': 'Question',
+            name: item.q,
+            acceptedAnswer: { '@type': 'Answer', text: item.a },
+          })),
+        },
+      ],
+    },
+  });
+});
+
+app.get('/size-calculator', (_req: Request, res: Response) => {
+  const copy = SIZE_CALCULATOR_COPY;
+  const body =
+    '<main class="oz-seo-page" dir="rtl" lang="ar">' +
+    seoBreadcrumb([
+      { name: 'الرئيسية', path: '/' },
+      { name: 'أدلة الشراء', path: '/guides' },
+      { name: 'حاسبة المقاسات' },
+    ]) +
+    '<h1>' + seoEscape(copy.h1) + '</h1>' +
+    copy.intro.map((paragraph) => '<p>' + seoEscape(paragraph) + '</p>').join('') +
+    '<p><strong>الحاسبة التفاعلية بتفتح مع الصفحة.</strong> اكتب الطول والوزن وطول القدم، والنتيجة بتظهر على طول.</p>' +
+    copy.sections
+      .map((section) =>
+        '<section><h2>' + seoEscape(section.h2) + '</h2>' +
+        section.paragraphs.map((paragraph) => '<p>' + seoEscape(paragraph) + '</p>').join('') +
+        '</section>'
+      )
+      .join('') +
+    seoFaqHtml(copy.faq) +
+    '<p class="oz-seo-links"><a href="/guides/shoe-size-guide">إزاي تختار مقاس الكوتشي</a><a href="/products">تصفح كل المنتجات</a></p>' +
+    seoSiteNav() +
+    '</main>';
+
+  return renderSeoPage(res, {
+    title: copy.title,
+    description: copy.description,
+    canonicalPath: '/size-calculator',
+    bodyHtml: body,
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'WebApplication',
+          name: 'حاسبة المقاسات',
+          applicationCategory: 'UtilityApplication',
+          operatingSystem: 'Any',
+          inLanguage: 'ar',
+          url: SITE_URL + '/size-calculator',
+          offers: { '@type': 'Offer', price: '0', priceCurrency: 'EGP' },
+        },
+        {
+          '@type': 'FAQPage',
+          mainEntity: copy.faq.map((item) => ({
+            '@type': 'Question',
+            name: item.q,
+            acceptedAnswer: { '@type': 'Answer', text: item.a },
+          })),
+        },
+      ],
+    },
+  });
+});
+
 // Dynamic XML sitemap: include every public, active product and keep it fresh for crawlers.
 app.get('/sitemap.xml', async (_req: Request, res: Response) => {
   const siteUrl = SITE_URL;
@@ -1967,6 +2419,10 @@ app.get('/sitemap.xml', async (_req: Request, res: Response) => {
     { loc: siteUrl + '/products', lastmod: latestProductUpdate },
     { loc: siteUrl + '/about' },
     { loc: siteUrl + '/contact' },
+    { loc: siteUrl + '/guides' },
+    { loc: siteUrl + '/size-calculator' },
+    ...Object.keys(SEO_CATEGORIES).map((slug) => ({ loc: siteUrl + '/category/' + slug })),
+    ...Object.keys(SEO_GUIDES).map((slug) => ({ loc: siteUrl + '/guides/' + slug })),
     ...productSlugs.map((product) => ({
       loc: siteUrl + '/products/' + encodeURIComponent(product.slug.trim()),
       lastmod: validDate(product.updated_at),
@@ -2112,16 +2568,29 @@ app.get('/products/:slug', async (req: Request, res: Response) => {
       : 'https://schema.org/OutOfStock';
   }
   if (Number.isFinite(price) && price >= 0) offer.price = price;
-  const jsonLd: Record<string, any> = {
-    '@context': 'https://schema.org',
+  const productNode: Record<string, any> = {
     '@type': 'Product',
     name,
     description,
     url: canonical,
     brand: { '@type': 'Brand', name: 'Outfit Zone' },
-    offers: offer
+    offers: offer,
   };
-  if (image) jsonLd.image = [image];
+  if (image) productNode.image = [image];
+  const jsonLd: Record<string, any> = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'الرئيسية', item: siteUrl + '/' },
+          { '@type': 'ListItem', position: 2, name: 'كل المنتجات', item: siteUrl + '/products' },
+          { '@type': 'ListItem', position: 3, name: name, item: canonical },
+        ],
+      },
+      productNode,
+    ],
+  };
 
   try {
     let html: string;
@@ -6121,6 +6590,10 @@ const STOREFRONT_ROUTE_PATTERNS: RegExp[] = [
   /^\/$/,
   /^\/products\/?$/,
   /^\/products\/[^/]+\/?$/,
+  /^\/category\/[^/]+\/?$/,
+  /^\/guides\/?$/,
+  /^\/guides\/[^/]+\/?$/,
+  /^\/size-calculator\/?$/,
   /^\/cart\/?$/,
   /^\/checkout\/?$/,
   /^\/order-success\/[^/]+\/?$/,

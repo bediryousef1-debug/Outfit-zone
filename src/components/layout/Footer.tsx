@@ -3,6 +3,7 @@ import { ShieldCheck, Truck, RotateCcw } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { SEO_CATEGORIES } from '../../data/seoCategories';
 import { OutfitZoneLogo } from '../common/OutfitZoneLogo';
 
 interface FooterProps {
@@ -319,6 +320,38 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                   className="hover:text-white transition-colors text-right cursor-pointer"
                   >
                   {t('footer.all_products', 'جميع المنتجات')}
+                </a>
+              </li>
+
+              {Object.values(SEO_CATEGORIES).map((category) => (
+                <li key={category.slug}>
+                  <a
+                    href={`/category/${category.slug}`}
+                    onClick={(event) => { event.preventDefault(); onNavigate(`/category/${category.slug}`); }}
+                    className="hover:text-white transition-colors text-right cursor-pointer"
+                  >
+                    {category.nav}
+                  </a>
+                </li>
+              ))}
+
+              <li>
+                <a
+                  href="/guides"
+                  onClick={(event) => { event.preventDefault(); onNavigate('/guides'); }}
+                  className="hover:text-white transition-colors text-right cursor-pointer"
+                >
+                  أدلة الشراء
+                </a>
+              </li>
+
+              <li>
+                <a
+                  href="/size-calculator"
+                  onClick={(event) => { event.preventDefault(); onNavigate('/size-calculator'); }}
+                  className="hover:text-white transition-colors text-right cursor-pointer"
+                >
+                  حاسبة المقاسات
                 </a>
               </li>
 

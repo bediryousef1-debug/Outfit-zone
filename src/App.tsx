@@ -13,6 +13,8 @@ import { SocialBar } from './components/layout/SocialBar';
 import { WhatsAppFloatingButton } from './components/layout/WhatsAppFloatingButton';
 import { HomePage } from './pages/HomePage';
 import { initSourceTracker } from './utils/sourceTracker';
+import { getSeoCategory } from './data/seoCategories';
+import { getSeoGuide } from './data/seoGuides';
 import type { AdminTab } from './pages/admin/AdminLayout';
 
 const CartDrawer = React.lazy(() => import('./components/cart/CartDrawer').then(m => ({ default: m.CartDrawer })));
@@ -29,6 +31,10 @@ const OrderTrackingPage = React.lazy(() => import('./pages/OrderTrackingPage').t
 const AccountPage = React.lazy(() => import('./pages/account/AccountPage'));
 const AccountAuthPage = React.lazy(() => import('./pages/account/AccountAuthPage'));
 const NotFoundPage = React.lazy(() => import('./pages/NotFoundPage').then(m => ({ default: m.NotFoundPage })));
+const CategoryPage = React.lazy(() => import('./pages/CategoryPage').then(m => ({ default: m.CategoryPage })));
+const GuidesPage = React.lazy(() => import('./pages/GuidesPage').then(m => ({ default: m.GuidesPage })));
+const GuidePage = React.lazy(() => import('./pages/GuidePage').then(m => ({ default: m.GuidePage })));
+const SizeCalculatorPage = React.lazy(() => import('./pages/SizeCalculatorPage').then(m => ({ default: m.SizeCalculatorPage })));
 
 const AdminLayout = React.lazy(() => import('./pages/admin/AdminLayout').then(m => ({ default: m.AdminLayout })));
 const AdminLoginPage = React.lazy(() => import('./pages/admin/AdminLoginPage').then(m => ({ default: m.AdminLoginPage })));
@@ -152,6 +158,10 @@ function AppContent() {
     pathname === '/' ||
     pathname === '/products' ||
     pathname.startsWith('/products/') ||
+    pathname.startsWith('/category/') ||
+    pathname === '/guides' ||
+    pathname.startsWith('/guides/') ||
+    pathname === '/size-calculator' ||
     pathname === '/cart' ||
     pathname === '/checkout' ||
     pathname.startsWith('/order-success/') ||
@@ -184,6 +194,16 @@ function AppContent() {
       document.title = isAr
         ? 'Outfit Zone | ملابس رجالي وستريت وير في مصر - Wear In The Zone'
         : 'Outfit Zone | Men’s Streetwear in Egypt - Wear In The Zone';
+    } else if (pathname.startsWith('/category/')) {
+      const categoryCopy = getSeoCategory(pathname.slice('/category/'.length));
+      document.title = categoryCopy ? categoryCopy.title : (isAr ? 'القسم غير موجود | Outfit Zone' : 'Category not found | Outfit Zone');
+    } else if (pathname === '/guides') {
+      document.title = isAr ? 'أدلة الشراء | Outfit Zone' : 'Buying guides | Outfit Zone';
+    } else if (pathname.startsWith('/guides/')) {
+      const guideCopy = getSeoGuide(pathname.slice('/guides/'.length));
+      document.title = guideCopy ? guideCopy.title : (isAr ? 'الدليل غير موجود | Outfit Zone' : 'Guide not found | Outfit Zone');
+    } else if (pathname === '/size-calculator') {
+      document.title = isAr ? 'حاسبة المقاسات | Outfit Zone' : 'Size calculator | Outfit Zone';
     } else if (pathname.startsWith('/products/')) {
       document.title = isAr ? 'تفاصيل الموديل | Outfit Zone' : 'Product Details | Outfit Zone';
     } else if (pathname.startsWith('/products')) {
@@ -538,6 +558,31 @@ function AppContent() {
             onBack={() => navigate('/products')}
             onNavigate={(path) => navigate(path)}
           />
+        )}
+
+        {/* /category/:slug */}
+        {pathname.startsWith('/category/') && (
+          <CategoryPage
+            slug={pathname.slice('/category/'.length)}
+            onNavigate={(path) => navigate(path)}
+            onSelectProduct={(slug) => navigate(`/products/${slug}`)}
+          />
+        )}
+
+        {/* /guides and /guides/:slug */}
+        {pathname === '/guides' && (
+          <GuidesPage onNavigate={(path) => navigate(path)} />
+        )}
+        {pathname.startsWith('/guides/') && (
+          <GuidePage
+            slug={pathname.slice('/guides/'.length)}
+            onNavigate={(path) => navigate(path)}
+          />
+        )}
+
+        {/* /size-calculator */}
+        {pathname === '/size-calculator' && (
+          <SizeCalculatorPage onNavigate={(path) => navigate(path)} />
         )}
 
         {/* /cart */}

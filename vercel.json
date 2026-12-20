@@ -62,6 +62,22 @@
       "dest": "server.ts"
     },
     {
+      "src": "^/category/([^/]+)/?$",
+      "dest": "server.ts"
+    },
+    {
+      "src": "^/guides/?$",
+      "dest": "server.ts"
+    },
+    {
+      "src": "^/guides/([^/]+)/?$",
+      "dest": "server.ts"
+    },
+    {
+      "src": "^/size-calculator/?$",
+      "dest": "server.ts"
+    },
+    {
       "handle": "filesystem"
     },
     {
