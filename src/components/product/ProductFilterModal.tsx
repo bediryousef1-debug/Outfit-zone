@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { X, Check } from 'lucide-react';
 import { Category } from '../../types';
 import {
@@ -65,7 +66,7 @@ label: t('filters.price_high', 'Price: High to Low'),
 },
 ];
 
-return ( <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200"> <div className="bg-[#121216] border-t sm:border border-neutral-800 rounded-t-2xl sm:rounded-2xl w-full max-w-lg max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+return createPortal( <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200"> <div className="bg-[#121216] border-t sm:border border-neutral-800 rounded-t-2xl sm:rounded-2xl w-full max-w-lg max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
 
 ```
     {/* Modal Header */}
@@ -318,6 +319,5 @@ return ( <div className="fixed inset-0 z-50 flex items-end sm:items-center justi
     </div>
   </div>
 </div>
-
-);
+, document.body);
 };
