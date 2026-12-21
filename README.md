@@ -203,3 +203,34 @@ Also checked after deploy: a category filter (`?category=jackets`) returns its 8
 
 1. A brand-new 404 page does not itself fix "Discovered — not indexed". It stops the crawl-budget leak; the sitemap resubmission and the indexing requests are what move the pages.
 2. Anything that links to a URL with a typo will now show the 404 page instead of the homepage. That is intended, but if a real route is missing from `isStorefrontRoute()` it will 404 — add the path there and in `isKnownRoute` in `src/App.tsx` together.
+
+---
+
+## Handover — indexing checklist pass, December 2026
+
+**Status:** committed to `main`; verified on https://outfitzone-eg.vercel.app after deploy.
+
+**Why:** a seven-point indexing checklist was applied to the store. Each item was checked on the live HTML a crawler receives (not in the source), across all 215 URLs in the sitemap.
+
+### What changed
+
+| File | Change | Why |
+| --- | --- | --- |
+| `server.ts` | The `setMeta` helper for `/`, `/products`, `/about` and `/contact` used `new RegExp('<meta\s+...')`; in a JS string `\s` is just `s`, so the pattern never matched and every meta tag was appended instead of replaced. It now replaces in place by index. | Those four pages carried two `<meta name="description">`, two `og:title`, two `og:description` and two `og:url`, and the first `og:url` on `/products`, `/about` and `/contact` pointed at the homepage |
+| `server.ts` | `renderSeoPage` now sets `og:image`, `og:image:width/height` and `twitter:image` | The 14 category, guide and size-calculator pages had no `og:image` at all |
+| `server.ts`, `index.html` | Default social image is `og-image.png` (1200×630 raster) instead of `og-image.svg` | Facebook, WhatsApp, X and LinkedIn do not render SVG previews, so those pages previewed with no image |
+| `server.ts` | Category cards use `<h2>` instead of `<h3>`, with a matching style rule | The nine category pages went `h1` → `h3`, skipping a level |
+| `server.ts`, `src/pages/ProductDetailPage.tsx` | Gallery thumbnails carry `alt` text (`<product> — صورة N`) instead of `alt=""` | 248 product photos were marked decorative |
+| `server.ts` | A product whose display name is shared with another active product gets the available sizes (or the price) in its `<title>` | Three pairs of different products share a name, so six pages had duplicate titles |
+| `public/og-image.png` | New raster social card | Same artwork as the SVG, 1200×630 |
+
+### What was already right
+
+- Titles and descriptions are unique per page; one `<h1>` per page on all 215 URLs.
+- `sitemap.xml` lists every indexable URL on the canonical host; `robots.txt` allows crawling, blocks `/admin`, `/cart`, `/checkout`, `/order-success/` and `/track`, and points at the sitemap on the same host.
+- Product pages carry `Product` + `BreadcrumbList`, categories `CollectionPage` + `ItemList` + `FAQPage`, guides `Article` + `FAQPage`; prices in the markup match the price on the page and availability follows real stock.
+
+### Still open
+
+1. Product `og:image` is the product's WebP photo. Facebook's crawler only accepts JPEG/PNG/GIF, so those previews may fall back to no image. A JPEG sibling per product would fix it.
+2. Three products share a display name with another product (`جاكيت — اسود`, `حذاء جلد طبيعي — اسود`, `حذاء كلاسيك — كحلي`). The meta titles are now distinct, but the visible names are still duplicated — renaming one of each pair is a catalog decision.

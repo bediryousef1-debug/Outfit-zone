@@ -909,7 +909,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                         /-1200\.webp/,
                         '-640.webp'
                       )}
-                      alt=""
+                      alt={`${product?.name || 'Outfit Zone'} — صورة ${idx + 1}`}
                       loading="lazy"
                       decoding="async"
                       className="w-full h-full object-cover"

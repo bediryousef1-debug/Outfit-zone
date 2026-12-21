@@ -73,7 +73,8 @@ function buildSeoHtmlShell(title: string, description: string, canonical: string
     '<meta property="og:type" content="website" /><meta property="og:title" content="' + escape(title) + '" />' +
     '<meta property="og:description" content="' + escape(description) + '" />' +
     '<meta property="og:url" content="' + escape(canonical) + '" />' +
-    '<meta property="og:image" content="' + escape(SITE_URL + '/og-image.svg') + '" />' +
+    '<meta property="og:image" content="' + escape(SITE_URL + '/og-image.png') + '" />' +
+    '<meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" />' +
     '<script type="application/ld+json">' + JSON.stringify({ '@context': 'https://schema.org', '@graph': [
       { '@type': 'Organization', '@id': SITE_URL + '/#organization', name: 'Outfit Zone', url: SITE_URL + '/' },
       { '@type': 'WebSite', '@id': SITE_URL + '/#website', name: 'Outfit Zone', url: SITE_URL + '/', publisher: { '@id': SITE_URL + '/#organization' } }
@@ -1853,10 +1854,15 @@ app.get(['/', '/products', '/about', '/contact'], async (req: Request, res: Resp
       html = buildSeoHtmlShell(page.title, page.description, canonical);
     }
     const setMeta = (attribute: string, key: string, value: string) => {
+      const prefix = '<meta ' + attribute + '="' + key + '"';
       const tag = '<meta ' + attribute + '="' + key + '" content="' + escapeHtml(value) + '" />';
-      const pattern = new RegExp('<meta\s+' + attribute + '="' + key + '"[^>]*>', 'i');
-      if (pattern.test(html)) html = html.replace(pattern, tag);
-      else html = html.replace('</head>', '    ' + tag + '\n  </head>');
+      const start = html.indexOf(prefix);
+      if (start >= 0) {
+        const end = html.indexOf('>', start);
+        if (end >= 0) html = html.slice(0, start) + tag + html.slice(end + 1);
+      } else {
+        html = html.replace('</head>', '    ' + tag + '\n  </head>');
+      }
     };
 
     html = html.replace(/<title>[\s\S]*?<\/title>/i, '<title>' + escapeHtml(page.title) + '</title>');
@@ -1864,7 +1870,9 @@ app.get(['/', '/products', '/about', '/contact'], async (req: Request, res: Resp
     setMeta('property', 'og:title', page.title);
     setMeta('property', 'og:description', page.description);
     setMeta('property', 'og:url', canonical);
-    setMeta('property', 'og:image', SITE_URL + '/og-image.svg');
+    setMeta('property', 'og:image', SITE_URL + '/og-image.png');
+    setMeta('property', 'og:image:width', '1200');
+    setMeta('property', 'og:image:height', '630');
     html = html.replaceAll('https://outfitzone-eg.vercel.app', SITE_URL);
 
     const canonicalTag = '<link rel="canonical" href="' + escapeHtml(canonical) + '" />';
@@ -1942,6 +1950,7 @@ const SEO_CONTENT_STYLE = '<style>' +
   '.oz-seo-product{border:1px solid rgba(128,128,128,.35);border-radius:12px;padding:10px}' +
   '.oz-seo-product img{width:100%;height:auto;border-radius:8px;display:block}' +
   '.oz-seo-product p{margin:0;font-size:14px;opacity:.85}' +
+  '.oz-seo-product h2{font-size:15px;margin:8px 0 4px;font-weight:600}' +
   '.oz-seo-faq details{border:1px solid rgba(128,128,128,.35);border-radius:10px;padding:10px 12px;margin:0 0 8px}' +
   '.oz-seo-faq summary{cursor:pointer;font-weight:600}' +
   '.oz-seo-links{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:26px;font-size:14px}' +
@@ -2026,6 +2035,10 @@ function renderSeoPage(
   setMeta('property', 'og:url', canonical);
   setMeta('name', 'twitter:title', options.title);
   setMeta('name', 'twitter:description', options.description);
+  setMeta('property', 'og:image', SITE_URL + '/og-image.png');
+  setMeta('property', 'og:image:width', '1200');
+  setMeta('property', 'og:image:height', '630');
+  setMeta('name', 'twitter:image', SITE_URL + '/og-image.png');
 
   const canonicalTag = '<link rel="canonical" href="' + seoEscape(canonical) + '" />';
   const canonicalStart = html.indexOf('<link rel="canonical"');
@@ -2068,7 +2081,7 @@ function seoProductCards(products: any[]): string {
       return '<article class="oz-seo-product">' +
         (image ? '<a href="' + seoEscape(href) + '"><img src="' + seoEscape(image) +
           '" alt="' + seoEscape(product.name) + '" loading="lazy" decoding="async" width="320" height="429"></a>' : '') +
-        '<h3><a href="' + seoEscape(href) + '">' + seoEscape(product.name) + '</a></h3>' +
+        '<h2><a href="' + seoEscape(href) + '">' + seoEscape(product.name) + '</a></h2>' +
         (Number.isFinite(price) ? '<p>' + seoEscape(price.toLocaleString('en-EG')) + ' جنيه مصري</p>' : '') +
         '</article>';
     })
@@ -2518,7 +2531,22 @@ app.get('/products/:slug', async (req: Request, res: Response) => {
   const description = String(product.description || '').trim() ||
     (name + ' من Outfit Zone. اكتشف تفاصيل المنتج واطلب أونلاين مع الدفع عند الاستلام داخل مصر.');
   const canonical = siteUrl + '/products/' + encodeURIComponent(String(product.slug || slug));
-  const title = name + ' | Outfit Zone';
+  // Two active products can share a display name; each still needs its own title.
+  let nameIsShared = false;
+  if (supabaseClient) {
+    try {
+      const { data: sameName } = await supabaseClient
+        .from('products')
+        .select('slug')
+        .eq('name', name)
+        .eq('is_active', true)
+        .limit(2);
+      nameIsShared = Array.isArray(sameName) && sameName.length > 1;
+    } catch (sameNameError) {
+      console.error('[SEO product metadata] Duplicate-name check failed:', sameNameError);
+    }
+  }
+  let title = name + ' | Outfit Zone';
   const imageRows = Array.isArray(product.images) ? [...product.images].sort((a: any, b: any) => {
     if (a.is_primary !== b.is_primary) return a.is_primary ? -1 : 1;
     return (a.sort_order ?? 0) - (b.sort_order ?? 0);
@@ -2554,6 +2582,23 @@ app.get('/products/:slug', async (req: Request, res: Response) => {
     stockKnown = true;
     totalStock = variants.reduce((sum: number, variant: any) =>
       sum + Math.max(0, Number(variant.stock_quantity) || 0), 0);
+  }
+
+  if (nameIsShared) {
+    const sizeList = Array.from(new Set(
+      variantRows
+        .filter((variant: any) => !stockKnown || Number(variant.stock_quantity) > 0)
+        .map((variant: any) => String(variant.size || '').trim())
+        .filter((size: string) => Boolean(size) && !size.includes('بدون'))
+    ));
+    const allNumeric = sizeList.length > 0 && sizeList.every((size) => /^\d+(\.\d+)?$/.test(size));
+    const sizeLabel = sizeList.length === 0
+      ? ''
+      : allNumeric
+        ? 'مقاس ' + Math.min(...sizeList.map(Number)) + '–' + Math.max(...sizeList.map(Number))
+        : 'مقاسات ' + sizeList.slice(0, 4).join('، ');
+    if (sizeLabel) title = name + ' — ' + sizeLabel + ' | Outfit Zone';
+    else if (Number.isFinite(price)) title = name + ' — ' + price.toLocaleString('en-EG') + ' جنيه | Outfit Zone';
   }
 
   const offer: Record<string, any> = {
@@ -2622,10 +2667,10 @@ app.get('/products/:slug', async (req: Request, res: Response) => {
     replaceMeta('property', 'og:description', description);
     replaceMeta('property', 'og:type', 'product');
     replaceMeta('property', 'og:url', canonical);
-    replaceMeta('property', 'og:image', image || SITE_URL + '/og-image.svg');
+    replaceMeta('property', 'og:image', image || SITE_URL + '/og-image.png');
     replaceMeta('name', 'twitter:title', title);
     replaceMeta('name', 'twitter:description', description);
-    replaceMeta('name', 'twitter:image', image || SITE_URL + '/og-image.svg');
+    replaceMeta('name', 'twitter:image', image || SITE_URL + '/og-image.png');
     const canonicalTag = '<link rel="canonical" href="' + escapeHtml(canonical) + '" />';
     const canonicalStart = html.indexOf('<link rel="canonical"');
     if (canonicalStart >= 0) {
@@ -2688,7 +2733,8 @@ app.get('/products/:slug', async (req: Request, res: Response) => {
 
     const thumbsHtml = galleryImages
       .slice(1)
-      .map((url: string) => '<img src="' + escapeHtml(url) + '" alt="" style="' + thumbStyle + '">')
+      .map((url: string, index: number) => '<img src="' + escapeHtml(url) + '" alt="' +
+        escapeHtml(name + ' — صورة ' + (index + 2)) + '" style="' + thumbStyle + '">')
       .join('');
 
     const sizeChipsHtml = sizeChips.length
