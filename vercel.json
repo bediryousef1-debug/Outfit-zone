@@ -78,6 +78,10 @@
       "dest": "server.ts"
     },
     {
+      "src": "/og/(.*)",
+      "dest": "server.ts"
+    },
+    {
       "handle": "filesystem"
     },
     {

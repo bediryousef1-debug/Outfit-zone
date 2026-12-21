@@ -225,6 +225,7 @@ Also checked after deploy: a category filter (`?category=jackets`) returns its 8
 | `public/og-image.png` | New raster social card | Same artwork as the SVG, 1200×630 |
 | `src/App.tsx` | The client no longer replaces a page's server-rendered description with one generic line | After hydration every category, guide, size-calculator and product page showed the same description (`اكتشف هذا الموديل من Outfit Zone...`), so the rendered DOM still repeated one string |
 | `server.ts` | The server's product JSON-LD now carries `id="oz-product-jsonld"` | The client adds its own Product block on hydration; with different ids the rendered page carried two Product entities |
+| `server.ts`, `vercel.json` | New `GET /og/product/<slug>.jpg` renders the product's own photo into a 1200×630 JPEG (padded, never cropped) and product pages point `og:image` and `twitter:image` at it, with the WebP still used on the page | Facebook, WhatsApp and X do not render WebP, so a shared product link previewed with no image. Generating it per request covers products added later without a backfill |
 
 ### What was already right
 

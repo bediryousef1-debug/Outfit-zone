@@ -3,6 +3,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import fs from 'fs';
 import crypto from 'crypto';
+import sharp from 'sharp';
 import dotenv from 'dotenv';
 import { createClient } from '@supabase/supabase-js';
 import {
@@ -2459,6 +2460,73 @@ app.get('/sitemap.xml', async (_req: Request, res: Response) => {
 });
 
 // Server-render product-specific SEO metadata for crawlers and social previews.
+// Social previews: Facebook, WhatsApp and X do not render WebP, so a product's
+// og:image is a JPEG sibling generated from the same photo, padded to the
+// preview ratio instead of cropped. Nothing is stored; Vercel's CDN holds it.
+const OG_IMAGE_WIDTH = 1200;
+const OG_IMAGE_HEIGHT = 630;
+const OG_IMAGE_BACKGROUND = { r: 12, g: 12, b: 14 };
+
+function ogImageVersion(imageUrl: string): string {
+  return crypto.createHash('sha1').update(imageUrl).digest('hex').slice(0, 10);
+}
+
+async function findProductImageUrl(slug: string): Promise<string> {
+  if (supabaseClient) {
+    const { data, error } = await supabaseClient
+      .from('products')
+      .select('images:product_images(image_url, sort_order, is_primary)')
+      .eq('slug', slug)
+      .eq('is_active', true)
+      .maybeSingle();
+    if (error) throw error;
+    const rows = Array.isArray(data?.images) ? [...data.images] : [];
+    rows.sort((a: any, b: any) => {
+      if (a.is_primary !== b.is_primary) return a.is_primary ? -1 : 1;
+      return (a.sort_order ?? 0) - (b.sort_order ?? 0);
+    });
+    const found = rows
+      .map((row: any) => String(row.image_url || '').trim())
+      .find((value: string) => value && !value.startsWith('data:'));
+    if (found) return /^https?:\/\//i.test(found) ? found : new URL(found, SITE_URL).toString();
+    return '';
+  }
+  const product = db.products.find((item: any) => item.slug === slug && item.is_active !== false);
+  if (!product) return '';
+  const image = (db.product_images || [])
+    .filter((row: any) => row.product_id === product.id)
+    .sort((a: any, b: any) => (a.sort_order ?? 0) - (b.sort_order ?? 0))[0];
+  const value = String(image?.image_url || '').trim();
+  if (!value) return '';
+  return /^https?:\/\//i.test(value) ? value : new URL(value, SITE_URL).toString();
+}
+
+app.get('/og/product/:file', async (req: Request, res: Response) => {
+  const slug = String(req.params.file || '').replace(/\.jpe?g$/i, '');
+  try {
+    const imageUrl = await findProductImageUrl(slug);
+    if (!imageUrl) return res.redirect(302, '/og-image.png');
+    const upstream = await fetch(imageUrl);
+    if (!upstream.ok) throw new Error('Upstream image responded ' + upstream.status);
+    const source = Buffer.from(await upstream.arrayBuffer());
+    const jpeg = await sharp(source)
+      .resize(OG_IMAGE_WIDTH, OG_IMAGE_HEIGHT, {
+        fit: 'contain',
+        background: { ...OG_IMAGE_BACKGROUND, alpha: 1 },
+      })
+      .flatten({ background: OG_IMAGE_BACKGROUND })
+      .jpeg({ quality: 86, mozjpeg: true })
+      .toBuffer();
+    res.set('Content-Type', 'image/jpeg');
+    res.set('Cache-Control', 'public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400');
+    return res.status(200).send(jpeg);
+  } catch (error: any) {
+    console.error('[OG image] Falling back to the default card:', error?.message || error);
+    res.set('Cache-Control', 'public, max-age=300');
+    return res.redirect(302, '/og-image.png');
+  }
+});
+
 app.get('/products/:slug', async (req: Request, res: Response) => {
   const slug = String(req.params.slug || '');
   const siteUrl = SITE_URL;
@@ -2667,10 +2735,18 @@ app.get('/products/:slug', async (req: Request, res: Response) => {
     replaceMeta('property', 'og:description', description);
     replaceMeta('property', 'og:type', 'product');
     replaceMeta('property', 'og:url', canonical);
-    replaceMeta('property', 'og:image', image || SITE_URL + '/og-image.png');
+    // A WebP never renders in a Facebook, WhatsApp or X preview, so the card
+    // points at the JPEG sibling of the same photo.
+    const socialImage = image
+      ? SITE_URL + '/og/product/' + encodeURIComponent(String(product.slug || slug)) +
+        '.jpg?v=' + ogImageVersion(image)
+      : SITE_URL + '/og-image.png';
+    replaceMeta('property', 'og:image', socialImage);
     replaceMeta('name', 'twitter:title', title);
     replaceMeta('name', 'twitter:description', description);
-    replaceMeta('name', 'twitter:image', image || SITE_URL + '/og-image.png');
+    replaceMeta('name', 'twitter:image', socialImage);
+    replaceMeta('property', 'og:image:width', '1200');
+    replaceMeta('property', 'og:image:height', '630');
     const canonicalTag = '<link rel="canonical" href="' + escapeHtml(canonical) + '" />';
     const canonicalStart = html.indexOf('<link rel="canonical"');
     if (canonicalStart >= 0) {
