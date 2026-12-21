@@ -273,12 +273,19 @@ function AppContent() {
           '/contact': 'Contact Outfit Zone about products, sizing and orders.',
         };
     if (!privateRoute) {
-      const description = descriptions[pathname] || (isAr
+      // The server renders a description that belongs to this page (category, guide,
+      // size calculator, product). Only fill one in when the page has none, so the
+      // generic line never replaces it in the rendered DOM.
+      const mappedDescription = descriptions[pathname];
+      const hasDescription = Boolean(document.head.querySelector('meta[name="description"]'));
+      const description = mappedDescription || (isAr
         ? 'اكتشف هذا الموديل من Outfit Zone، براند الستريت وير الرجالي المصري.'
         : 'Discover this style from Outfit Zone, an Egyptian men’s streetwear brand.');
-      setMeta('meta[name="description"]', 'name', 'description', description);
+      if (mappedDescription || !hasDescription) {
+        setMeta('meta[name="description"]', 'name', 'description', description);
+        setMeta('meta[property="og:description"]', 'property', 'og:description', description);
+      }
       setMeta('meta[property="og:title"]', 'property', 'og:title', document.title);
-      setMeta('meta[property="og:description"]', 'property', 'og:description', description);
       setMeta('meta[property="og:type"]', 'property', 'og:type', pathname.startsWith('/products/') ? 'product' : 'website');
     }
   }, [pathname, language]);

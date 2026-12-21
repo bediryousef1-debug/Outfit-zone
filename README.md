@@ -223,6 +223,8 @@ Also checked after deploy: a category filter (`?category=jackets`) returns its 8
 | `server.ts`, `src/pages/ProductDetailPage.tsx` | Gallery thumbnails carry `alt` text (`<product> — صورة N`) instead of `alt=""` | 248 product photos were marked decorative |
 | `server.ts` | A product whose display name is shared with another active product gets the available sizes (or the price) in its `<title>` | Three pairs of different products share a name, so six pages had duplicate titles |
 | `public/og-image.png` | New raster social card | Same artwork as the SVG, 1200×630 |
+| `src/App.tsx` | The client no longer replaces a page's server-rendered description with one generic line | After hydration every category, guide, size-calculator and product page showed the same description (`اكتشف هذا الموديل من Outfit Zone...`), so the rendered DOM still repeated one string |
+| `server.ts` | The server's product JSON-LD now carries `id="oz-product-jsonld"` | The client adds its own Product block on hydration; with different ids the rendered page carried two Product entities |
 
 ### What was already right
 

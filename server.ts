@@ -2689,7 +2689,8 @@ app.get('/products/:slug', async (req: Request, res: Response) => {
           ' media="print" onload="this.media=\'all\'">';
       });
 
-    html = html.replace('</head>', '    <script type="application/ld+json">' +
+    // Same id the client uses, so hydration replaces this block instead of adding a second Product.
+    html = html.replace('</head>', '    <script type="application/ld+json" id="oz-product-jsonld">' +
       JSON.stringify(jsonLd).replace(/</g, '\\u003c') + '</script>\n  </head>');
 
     const fmtPrice = (value: number) => Number(value).toLocaleString('en-US');
