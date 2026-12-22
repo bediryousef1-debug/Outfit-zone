@@ -46,7 +46,9 @@ export function ZoneMarquee() {
           {renderGroup('b')}
         </div>
       </div>
-      <div className="oz-marquee-band">
+      {/* One band on a phone: two counter-scrolling strips cost a phone a
+          screen's worth of noise for a detail only a wide screen can read. */}
+      <div className="oz-marquee-band hidden sm:block">
         <div className="oz-marquee-track oz-marquee-track--reverse">
           {renderGroup('c')}
           {renderGroup('d')}

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   ArrowLeft,
@@ -106,6 +106,11 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [customColorImage, setCustomColorImage] = useState<string | null>(null);
   const [selectedColor, setSelectedColor] = useState('');
+
+  // Tap to magnify, then drag to inspect. Kept local so the page needs no
+  // library for it; without JS the gallery is still a plain image.
+  const [zoom, setZoom] = useState({ on: false, x: 50, y: 50 });
+  const zoomDrag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   const [selectedSize, setSelectedSize] = useState('');
   const [quantity, setQuantity] = useState(1);
   // Bundle products: one size per piece, all of them required.
@@ -818,11 +823,11 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   const BackIcon = ArrowRight;
 
   return (
-    <div data-oz-scene className="max-w-7xl mx-auto px-3.5 sm:px-6 py-6 sm:py-10 w-full max-w-full overflow-x-hidden">
+    <div data-oz-scene className="max-w-7xl mx-auto px-3.5 sm:px-6 pt-2 pb-6 sm:py-10 w-full max-w-full overflow-x-hidden">
       {/* Back button */}
       <button
         onClick={onBack}
-        className={`inline-flex items-center gap-2 text-xs font-semibold transition-colors mb-6 group cursor-pointer ${
+        className={`inline-flex items-center gap-2 text-xs font-semibold transition-colors mb-3 group cursor-pointer ${
           isDark
             ? 'text-neutral-400 hover:text-white'
             : 'text-neutral-600 hover:text-black'
@@ -844,13 +849,41 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
         <div className="lg:col-span-7 space-y-4 min-w-0">
           <div
             data-reveal
-            data-tilt-surface
-            data-tilt-max="4"
-            className={`oz-tilt relative aspect-[3/4] w-full rounded-3xl overflow-hidden border shadow-2xl transition-all duration-300 ${
+            className={`relative aspect-[4/5] sm:aspect-[3/4] w-full overflow-hidden border shadow-2xl transition-all duration-300 -mx-3.5 sm:mx-0 rounded-none sm:rounded-3xl ${
               isDark
                 ? 'bg-[#141418] border-neutral-800'
                 : 'bg-neutral-100 border-neutral-200'
-            }`}
+            } ${zoom.on ? 'cursor-zoom-out' : 'cursor-zoom-in'}`}
+            style={{ touchAction: zoom.on ? 'none' : 'pan-y' }}
+            onPointerDown={(e) => {
+              zoomDrag.current = { x: e.clientX, y: e.clientY, moved: false };
+            }}
+            onPointerMove={(e) => {
+              const drag = zoomDrag.current;
+              if (!drag || !zoom.on) return;
+              if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 4) drag.moved = true;
+              if (!drag.moved) return;
+              const box = e.currentTarget.getBoundingClientRect();
+              const px = ((e.clientX - box.left) / box.width) * 100;
+              const py = ((e.clientY - box.top) / box.height) * 100;
+              setZoom({ on: true, x: Math.max(0, Math.min(100, px)), y: Math.max(0, Math.min(100, py)) });
+            }}
+            onPointerUp={(e) => {
+              const drag = zoomDrag.current;
+              zoomDrag.current = null;
+              if (!drag || drag.moved) return;
+              const box = e.currentTarget.getBoundingClientRect();
+              const px = ((e.clientX - box.left) / box.width) * 100;
+              const py = ((e.clientY - box.top) / box.height) * 100;
+              setZoom((prev) =>
+                prev.on
+                  ? { on: false, x: 50, y: 50 }
+                  : { on: true, x: Math.max(0, Math.min(100, px)), y: Math.max(0, Math.min(100, py)) }
+              );
+            }}
+            onPointerCancel={() => {
+              zoomDrag.current = null;
+            }}
           >
             <img
               data-oz-product-main-image
@@ -862,25 +895,24 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 product,
                 language
               )}
-              className="w-full h-full object-cover object-center transition-all duration-500 ease-out hover:scale-105 motion-reduce:transition-none"
+              className="w-full h-full object-cover object-center transition-transform duration-500 ease-out motion-reduce:transition-none"
+              style={{
+                transform: zoom.on ? 'scale(2.2)' : 'scale(1)',
+                transformOrigin: `${zoom.x}% ${zoom.y}%`,
+              }}
               fetchPriority="high"
             />
 
-            {hasDiscount && (
-              <span className="absolute top-4 end-4 bg-red-600 text-white text-xs font-black px-3 py-1 rounded-full shadow-lg font-mono-numbers">
-                {t(
-                  'product.discount',
-                  'Discount'
-                )}{' '}
-                {Math.round(
-                  ((comparePrice! -
-                    livePrice) /
-                    comparePrice!) *
-                    100
-                )}
-                %
-              </span>
-            )}
+            {/* One quiet hint, gone the moment it is used. */}
+            <span
+              className={`pointer-events-none absolute bottom-3 start-3 rounded-full bg-black/55 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-white/85 backdrop-blur-sm transition-opacity ${
+                zoom.on ? 'opacity-0' : 'opacity-100'
+              }`}
+            >
+              {t('product.tap_to_zoom', 'اضغط للتكبير')}
+            </span>
+
+
           </div>
 
           {/* Thumbnails row */}
@@ -1051,12 +1083,22 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               </span>
             </div>
 
-            <span className="mt-1.5 block text-[11px] text-neutral-400 sm:hidden">
-              {t(
-                'product.cash_on_delivery',
-                '(Cash on Delivery)'
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+              {hasDiscount && (
+                <span className="text-[11px] font-semibold tracking-wide text-[var(--oz-accent)]">
+                  {t('product.discount', 'خصم')}{' '}
+                  <span dir="ltr">
+                    {Math.round(((comparePrice! - livePrice) / comparePrice!) * 100)}%
+                  </span>
+                </span>
               )}
-            </span>
+              <span className="text-[11px] text-neutral-400">
+                {t(
+                  'product.cash_on_delivery',
+                  '(Cash on Delivery)'
+                )}
+              </span>
+            </div>
           </div>
 
           {/* =================================================================
