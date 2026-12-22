@@ -19,6 +19,50 @@ View your app in AI Studio: https://ai.studio/apps/e12086fe-488b-4f0c-87f5-d19d3
 3. Run the app:
    `npm run dev`
 
+## Handover — indexing checklist follow-up, December 2026
+
+**Status:** on branch `seo/indexing-checklist`; not merged.
+
+**Why:** the seven-point indexing checklist was re-applied to the live site, checked the way a crawler
+and a phone browser see it: the HTML of all 227 URLs in the sitemap, then the rendered DOM at 360px.
+The earlier pass is on `main` and holds. Six gaps were left over.
+
+### What changed
+
+| File | Change | Why |
+| --- | --- | --- |
+| `src/data/pageSeo.ts` (new) | The three policy pages' copy moved here from `PolicyPage.tsx`, each with a meta description, plus the four static pages' descriptions | Server and client now read the same strings instead of drifting apart |
+| `server.ts` | New handler for `/policies/returns`, `/policies/shipping`, `/policies/exchange`: own title, description, canonical, `h1`, breadcrumb and `WebPage` schema | They were served the plain SPA shell, which carries the home page's title and a canonical pointing at `/`, so a crawler saw three more copies of the home page |
+| `server.ts` | `/account`, `/account/login`, `/account/register`, `/account/forgot`, `/account/reset` answer with `noindex, nofollow`, no canonical and their own title | A customer login page was indexable under the home page's title |
+| `server.ts` | `robots.txt` adds `Disallow: /account` | Same treatment as `/cart`, `/checkout` and `/track` |
+| `server.ts` | Sitemap lists the three policy pages | Real footer-linked content that was missing from it |
+| `server.ts` | `twitter:title`, `twitter:description`, `twitter:image` on `/`, `/products`, `/about` and `/contact` | The category, guide, product and calculator pages already carried them |
+| `server.ts` | Guide `Article` schema gains `image` | Google's Article rich result expects one |
+| `server.ts`, `src/App.tsx` | The four static pages' server-rendered description is the one the page shows after hydration | The server still carried older copy, so the crawler and the visitor read different descriptions |
+| `src/pages/ProductDetailPage.tsx` | The two sub-headings in the product description block are `h2` instead of `h4` (same classes, same look) | The rendered product page went `h1` → `h4`, skipping two levels |
+
+### Verified
+
+- `npx tsc --noEmit` and `npx vite build` both pass.
+- Run locally in production mode: every policy page returns its own title, description, canonical and
+  one `h1`; `/account` returns `noindex, nofollow` with no canonical; `robots.txt` lists `/account`;
+  the sitemap contains the three policy URLs; the guide `Article` carries an image; the home page's
+  description is the same before and after hydration.
+- Checked at 360px in a mobile browser on the live site: one `h1` on every page, heading order without
+  skips apart from the product-page `h4`s fixed here, alt text on every image, no horizontal overflow.
+
+### Still open
+
+1. The home page's `h1` is the current hero slide's title, so it reads as a product name and changes
+   with the slider. It is a single `h1` and does not skip a level, so the checklist passes, but a
+   fixed store-level `h1` would be stronger. That is a copy decision, not a metadata one.
+2. `/policies/shipping` says shipping is calculated per governorate, while the store's shipping fee is
+   a flat 80 EGP (`/api/settings` → `shipping_fee: 80`). The policy page and the checkout disagree.
+3. Product copy can disagree with the catalogue: the Harley leather jacket's description lists sizes
+   M, L and XXL while only M is in stock. Catalog copy, not metadata.
+
+---
+
 ## Handover — supplier links moved out of the product row, December 2026
 
 **Status:** merged to `main` in `36a729f` and deployed. Verified in the admin on https://outfitzone-eg.vercel.app.
