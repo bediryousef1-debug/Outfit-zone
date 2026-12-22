@@ -19,6 +19,38 @@ View your app in AI Studio: https://ai.studio/apps/e12086fe-488b-4f0c-87f5-d19d3
 3. Run the app:
    `npm run dev`
 
+## Handover — supplier links moved out of the product row, December 2026
+
+**Status:** merged to `main` in `36a729f` and deployed. Verified in the admin on https://outfitzone-eg.vercel.app.
+
+**Why:** the supplier link used to live on the product row itself, which meant anyone reading the public
+catalogue API could see where every product came from. The admin "فتح عند المورد" button now reads a
+private map instead, so the link is only reachable by an authenticated admin request.
+
+### What changed
+
+| Area | Change | Why |
+| --- | --- | --- |
+| `data/supplier-sources.json` | One entry per product UUID: `{ slug, url }`. Grew from 200 to 212 entries | The only place a supplier link lives now; not served by the public catalogue API |
+| `server.ts` | `GET /api/admin/products/:id/supplier-source`, behind `requireAdmin`, reads the map at startup and answers `404` with `لا يوجد رابط مورد مسجّل لهذا المنتج.` when a product has no entry | The admin products list calls this for the "فتح عند المورد" button |
+| `src/pages/admin/AdminProductEditPage.tsx` | Still writes `fabric_details_en` | The edit form never carried the supplier link; that field is not rendered publicly |
+
+### This merge
+
+- Branch `target-affiliate-import`, commit `636c312`, cut from `main` at `e3c4f96`; `main` had not moved since, so the merge is a fast-forward in content terms (`36a729f`).
+- The branch changed exactly one file, `data/supplier-sources.json`: **+12 entries, 0 removed, 0 changed**. No source, style, route or config file is touched, so a build from the merged `main` is the live site plus those 12 keys.
+- The 12 entries are the Target Affiliate products added this week (`targetaffilliate.com/affiliate/products/<id>`).
+
+### Known gaps in the map
+
+- One active product has no entry: `tracksuit-adidas-soft-imported`. Its supplier URL is stored in `fabric_details_en` instead, which is the older mechanism and is what the order detail page falls back to.
+- 23 inactive products (demo rows and older imports) have no entry. They are not on the storefront.
+
+### Held for the owner
+
+- the supplier link for `tracksuit-adidas-soft-imported` should be moved into the map, so the products-list button works for it too;
+- whether older imports should be backfilled into the map or left in `fabric_details_en`.
+
 ---
 
 ## Handover — category pages, buying guides and a size calculator, December 2026
