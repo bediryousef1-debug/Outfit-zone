@@ -1308,7 +1308,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 product.description
               : product.description) && (
               <div>
-                <h4
+                <h2
                   className={`font-bold mb-1.5 text-sm ${
                     isDark
                       ? 'text-white'
@@ -1319,7 +1319,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                     'product.description',
                     'Product Description'
                   )}
-                </h4>
+                </h2>
 
                 <p className="text-neutral-400 whitespace-pre-line">
                   {customerCopy(
@@ -1339,7 +1339,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 : product.fabric_details
             ) && (
               <div>
-                <h4
+                <h2
                   className={`font-bold mb-1.5 text-sm ${
                     isDark
                       ? 'text-white'
@@ -1350,7 +1350,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                     'product.fabric_details',
                     'Fabric Details'
                   )}
-                </h4>
+                </h2>
 
                 <p className="text-neutral-400">
                   {customerCopy(
