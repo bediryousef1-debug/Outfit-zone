@@ -802,7 +802,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                     }
                   }}
                   aria-label={isRtl ? `عرض ${localizedSubtitle}` : `View ${localizedSubtitle}`}
-                  className={`oz-hero-3d-frame group relative mx-auto max-w-[560px] lg:max-w-none aspect-[4/5] sm:aspect-[5/4] lg:aspect-[5/4] max-h-[520px] sm:max-h-[400px] lg:max-h-[470px] w-full rounded-none sm:rounded-3xl -mx-4 sm:mx-auto overflow-hidden border-x-0 sm:border shadow-2xl cursor-pointer ${
+                  className={`oz-hero-3d-frame group relative -mx-4 w-[calc(100%+2rem)] sm:mx-auto sm:w-full sm:max-w-[560px] lg:max-w-none aspect-[4/5] sm:aspect-[5/4] lg:aspect-[5/4] max-h-[520px] sm:max-h-[400px] lg:max-h-[470px] rounded-none sm:rounded-3xl overflow-hidden border-x-0 border-y sm:border shadow-2xl cursor-pointer ${
                     isDark
                       ? 'bg-[#121216] border-white/15 hover:border-[var(--oz-accent-border)] shadow-black/60'
                       : 'bg-white border-black/10 hover:border-[var(--oz-accent-border)] shadow-black/15'
@@ -910,7 +910,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           <section className="oz-cv-section max-w-7xl mx-auto px-4 sm:px-6">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
               <div className="text-start">
-                <span className="oz-accent-text font-mono text-[11px] font-bold uppercase tracking-[0.18em] block mb-1.5">
+                <span className="oz-accent-text oz-eyebrow font-mono text-[11px] font-bold uppercase tracking-[0.18em] block mb-1.5">
                   {language === 'en' ? 'EXPLORE' : 'تصفح الأقسام'}
                 </span>
                 <h2
@@ -993,20 +993,12 @@ export const HomePage: React.FC<HomePageProps> = ({
                         />
                       ) : (
                         <div
-                          className={`w-full h-full flex items-end p-3.5 ${
+                          className={`w-full h-full ${
                             isDark
                               ? 'bg-gradient-to-br from-[#1b1b22] via-[#141419] to-[#0d0d11]'
                               : 'bg-gradient-to-br from-[#eeece6] via-[#e6e3da] to-[#dcd8ce]'
                           }`}
-                        >
-                          <span
-                            className={`font-syne text-[1.35rem] font-black leading-[1.05] tracking-[-0.02em] ${
-                              isDark ? 'text-white/85' : 'text-[#111114]/85'
-                            }`}
-                          >
-                            {localizedCategoryName}
-                          </span>
-                        </div>
+                        />
                       )}
                       <div
                         className="absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-300"
@@ -1014,10 +1006,10 @@ export const HomePage: React.FC<HomePageProps> = ({
                       />
                     </div>
 
-                    <div className="p-3.5 sm:p-4 flex items-center justify-between gap-3">
+                    <div className="p-3.5 sm:p-4 flex flex-col items-stretch gap-3">
                       <div className="text-start min-w-0">
                         <h3
-                          className={`text-sm sm:text-base font-extrabold truncate transition-colors ${
+                          className={`text-[12.5px] sm:text-base font-extrabold leading-snug whitespace-nowrap overflow-hidden text-ellipsis transition-colors ${
                             isDark
                               ? 'text-white group-hover:text-[var(--oz-accent)]'
                               : 'text-[#111114] group-hover:text-[var(--oz-accent)]'
@@ -1025,8 +1017,10 @@ export const HomePage: React.FC<HomePageProps> = ({
                         >
                           {localizedCategoryName}
                         </h3>
+                        {/* The English subtitle is a desktop flourish; on a
+                            phone it only produced clipped Latin fragments. */}
                         <span
-                          className={`text-[11px] font-medium block mt-0.5 truncate ${
+                          className={`hidden sm:block text-[11px] font-medium mt-0.5 line-clamp-1 ${
                             isDark ? 'text-neutral-400' : 'text-stone-500'
                           }`}
                         >
@@ -1035,7 +1029,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                       </div>
 
                       <div
-                        className={`shrink-0 w-9 h-9 rounded-full flex items-center justify-center transition-all duration-200 ${
+                        className={`self-end shrink-0 w-9 h-9 rounded-full flex items-center justify-center transition-all duration-200 ${
                           isDark
                             ? 'bg-white/6 text-white group-hover:bg-[var(--oz-accent)] group-hover:text-[#111114]'
                             : 'bg-[#f3f1eb] text-[#111114] group-hover:bg-[#111114] group-hover:text-white'
@@ -1057,7 +1051,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         <section className="oz-cv-section max-w-7xl mx-auto px-4 sm:px-6">
           <div className="flex items-end justify-between gap-4 mb-8">
             <div className="text-start">
-              <span className="oz-accent-text font-mono text-[11px] font-bold uppercase tracking-[0.18em] block mb-1.5">
+              <span className="oz-accent-text oz-eyebrow font-mono text-[11px] font-bold uppercase tracking-[0.18em] block mb-1.5">
                 {t('home.latest_collection', 'أحدث التشكيلات')}
               </span>
               <h2
@@ -1234,7 +1228,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           <section className="oz-cv-section max-w-7xl mx-auto px-4 sm:px-6">
             <div data-reveal className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8">
               <div className="text-start">
-                <span className="oz-accent-text font-mono text-[11px] font-bold uppercase tracking-[0.18em] block mb-1.5">
+                <span className="oz-accent-text oz-eyebrow font-mono text-[11px] font-bold uppercase tracking-[0.18em] block mb-1.5">
                   {t('home.reviews_title', 'آراء عملائنا')}
                 </span>
                 <h2
