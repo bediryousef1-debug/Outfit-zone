@@ -305,8 +305,15 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
       {/* Title */}
       <div className="mb-8 space-y-4">
         <div className="text-right">
+          <span
+            className={`mb-2 block font-mono text-[10px] font-bold uppercase tracking-[0.22em] ${
+              isDark ? 'text-[var(--oz-accent)]' : 'text-[#8a6a2f]'
+            }`}
+          >
+            {language === 'en' ? 'The Shop' : 'المتجر'}
+          </span>
           <h1
-            className={`text-2xl sm:text-3xl font-extrabold ${
+            className={`text-[1.65rem] leading-[1.05] tracking-[-0.03em] sm:text-4xl font-black ${
               isDark ? 'text-white' : 'text-neutral-900'
             }`}
           >
@@ -338,6 +345,44 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
                 ? 'Cash on delivery across Egypt, with a free look at the piece before you pay.'
                 : 'الدفع عند الاستلام داخل جميع محافظات مصر، وتقدر تعاين المنتج قبل ما تدفع.'}
           </p>
+
+          {/* Collection meta: count on one side, sort on the other (desktop).
+              Phones keep the single Filter & Sort sheet. */}
+          <div
+            className={`mt-4 flex items-center justify-between gap-4 border-t pt-3 ${
+              isDark ? 'border-white/10' : 'border-black/8'
+            }`}
+          >
+            <span className="font-mono-numbers text-[11px] font-semibold uppercase tracking-[0.16em] text-neutral-400">
+              {total} {language === 'en' ? 'pieces' : 'قطعة'}
+            </span>
+
+            <label className="hidden sm:flex items-center gap-2 text-[11px]">
+              <span className="uppercase tracking-[0.16em] text-neutral-400">
+                {language === 'en' ? 'Sort' : 'ترتيب'}
+              </span>
+              <select
+                value={filters.sortBy}
+                onChange={(event) =>
+                  setFilters((prev) => ({
+                    ...prev,
+                    sortBy: event.target.value as FilterState['sortBy'],
+                  }))
+                }
+                className={`cursor-pointer rounded-full border px-3 py-1.5 text-[11px] font-semibold outline-none focus-visible:border-[var(--oz-accent)] ${
+                  isDark
+                    ? 'border-white/15 bg-[#121216] text-neutral-200'
+                    : 'border-black/12 bg-white text-neutral-800'
+                }`}
+                aria-label={language === 'en' ? 'Sort products' : 'ترتيب المنتجات'}
+              >
+                <option value="recommended">{language === 'en' ? 'Recommended' : 'الأكثر ترشيحًا'}</option>
+                <option value="newest">{language === 'en' ? 'Newest' : 'الأحدث'}</option>
+                <option value="price_asc">{language === 'en' ? 'Price: low to high' : 'السعر: من الأقل'}</option>
+                <option value="price_desc">{language === 'en' ? 'Price: high to low' : 'السعر: من الأعلى'}</option>
+              </select>
+            </label>
+          </div>
         </div>
 
         {/* Search & Filter Controls */}
