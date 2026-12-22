@@ -303,7 +303,7 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
               // A name is never cut mid-word: two lines are reserved and the
               // hyphen in "Box Fit - أسود" is glued to the word before it so a
               // line can never start with it.
-              className={`text-sm sm:text-[15px] font-bold leading-snug line-clamp-2 min-h-[2.9em] break-words transition-colors ${
+              className={`text-sm sm:text-[15px] font-bold leading-snug whitespace-nowrap overflow-hidden text-ellipsis sm:line-clamp-2 sm:whitespace-normal sm:overflow-visible sm:min-h-[2.9em] transition-colors ${
                 isDark
                   ? 'text-white group-hover:text-[var(--oz-accent)]'
                   : 'text-[#111114] group-hover:text-[var(--oz-accent)]'
