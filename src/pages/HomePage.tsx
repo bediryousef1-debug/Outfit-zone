@@ -1162,7 +1162,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               }}
             />
             <div className="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12 items-center">
-              <div className="md:col-span-7 space-y-4 text-start">
+              <div className="md:col-span-5 space-y-4 text-start">
                 <div className="inline-flex items-center gap-2.5 text-[11px] font-mono font-bold tracking-[0.2em] uppercase text-[#d8ae73]">
                   <span className="w-8 h-[1px] bg-[#d8ae73]" aria-hidden="true" />
                   <span>OUTFIT ZONE</span>
@@ -1205,8 +1205,8 @@ export const HomePage: React.FC<HomePageProps> = ({
                 </div>
               </div>
 
-              <div className="md:col-span-5 relative flex justify-center md:justify-end">
-                <div className="relative w-full max-w-sm aspect-[4/3] rounded-2xl overflow-hidden border border-white/12 shadow-2xl bg-black">
+              <div className="md:col-span-7 relative flex justify-center md:justify-stretch">
+                <div className="relative w-full max-w-sm md:max-w-none aspect-[4/5] rounded-2xl overflow-hidden border border-white/20 shadow-2xl bg-black ring-1 ring-inset ring-white/10">
                   <img
                     src={resolveImageUrl(
                       content?.editorial_image_url ||
@@ -1222,7 +1222,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                         ? content?.editorial_title_en || 'Streetwear Detail'
                         : content?.editorial_title_ar || 'تفاصيل ستايل'
                     }
-                    className="w-full h-full object-cover object-[50%_30%] opacity-85"
+                    className="w-full h-full object-cover object-center opacity-95"
                     loading="lazy"
                     decoding="async"
                   />
