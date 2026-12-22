@@ -15,6 +15,7 @@ import { HomePage } from './pages/HomePage';
 import { initSourceTracker } from './utils/sourceTracker';
 import { getSeoCategory } from './data/seoCategories';
 import { getSeoGuide } from './data/seoGuides';
+import { PAGE_DESCRIPTIONS_AR, PAGE_DESCRIPTIONS_EN, POLICY_PAGES, getPolicyFromPath } from './data/pageSeo';
 import type { AdminTab } from './pages/admin/AdminLayout';
 
 const CartDrawer = React.lazy(() => import('./components/cart/CartDrawer').then(m => ({ default: m.CartDrawer })));
@@ -186,6 +187,7 @@ function AppContent() {
       pathname === '/checkout' ||
       pathname.startsWith('/order-success/') ||
       pathname === '/track' ||
+      pathname.startsWith('/account') ||
       pathname.startsWith('/admin');
 
     if (!isKnownRoute) {
@@ -230,6 +232,8 @@ function AppContent() {
         : 'Policies | Outfit Zone';
     } else if (pathname === '/track') {
       document.title = isAr ? 'تتبع حالة طلبك | Outfit Zone' : 'Track Your Order | Outfit Zone';
+    } else if (pathname.startsWith('/account')) {
+      document.title = isAr ? 'حسابي | Outfit Zone' : 'My account | Outfit Zone';
     } else if (pathname.startsWith('/admin')) {
       document.title = 'لوحة التحكم | Outfit Zone Admin';
     }
@@ -259,19 +263,13 @@ function AppContent() {
       setMeta('meta[property="og:url"]', 'property', 'og:url', canonical.href);
     }
 
+    const policyDescriptions: Record<string, string> = {};
+    const policyPage = getPolicyFromPath(pathname);
+    if (policyPage) policyDescriptions[policyPage.path] = POLICY_PAGES[policyPage.key].description;
+
     const descriptions: Record<string, string> = isAr
-      ? {
-          '/': 'Outfit Zone متجر أحذية وسنيكرز وملابس رجالي في مصر. أحذية من مقاس 38، سنيكرز وملابس مختارة، الدفع عند الاستلام ومعاينة المنتج قبل الدفع.',
-          '/products': 'تصفح أحذية وسنيكرز وملابس Outfit Zone الرجالي في مصر: موديلات مختارة بمقاسات حقيقية وصور للمنتج نفسه، مع الدفع عند الاستلام.',
-          '/about': 'تعرف على Outfit Zone: متجر مصري للأحذية والسنيكرز والملابس الرجالي بمقاسات حقيقية وصور للمنتج نفسه.',
-          '/contact': 'تواصل مع Outfit Zone للاستفسار عن المنتجات والمقاسات والطلبات.',
-        }
-      : {
-          '/': 'Outfit Zone is an Egyptian store for shoes, sneakers and men’s clothing, with sizes from 38, cash on delivery and a look at the product before you pay.',
-          '/products': 'Browse Outfit Zone men’s clothing and streetwear collection in Egypt, including available T-shirts, polos and shirts.',
-          '/about': 'Learn about Outfit Zone and our approach to modern men’s streetwear.',
-          '/contact': 'Contact Outfit Zone about products, sizing and orders.',
-        };
+      ? { ...PAGE_DESCRIPTIONS_AR, ...policyDescriptions }
+      : { ...PAGE_DESCRIPTIONS_EN, ...policyDescriptions };
     if (!privateRoute) {
       // The server renders a description that belongs to this page (category, guide,
       // size calculator, product). Only fill one in when the page has none, so the
