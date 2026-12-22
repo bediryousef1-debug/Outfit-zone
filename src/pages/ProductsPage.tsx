@@ -29,7 +29,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
 }) => {
   const { categories } = useStore();
   const { isDark } = useTheme();
-  const { language } = useLanguage();
+  const { t, language } = useLanguage();
 
   const [products, setProducts] = useState<Product[]>([]);
   const [total, setTotal] = useState(0);
@@ -376,10 +376,10 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
                 }`}
                 aria-label={language === 'en' ? 'Sort products' : 'ترتيب المنتجات'}
               >
-                <option value="recommended">{language === 'en' ? 'Recommended' : 'الأكثر ترشيحًا'}</option>
-                <option value="newest">{language === 'en' ? 'Newest' : 'الأحدث'}</option>
-                <option value="price_asc">{language === 'en' ? 'Price: low to high' : 'السعر: من الأقل'}</option>
-                <option value="price_desc">{language === 'en' ? 'Price: high to low' : 'السعر: من الأعلى'}</option>
+                <option value="recommended">{t('filters.recommended', 'Recommended')}</option>
+                <option value="newest">{t('filters.newest', 'Newest')}</option>
+                <option value="price_asc">{t('filters.price_low', 'Price: Low to High')}</option>
+                <option value="price_desc">{t('filters.price_high', 'Price: High to Low')}</option>
               </select>
             </label>
           </div>
