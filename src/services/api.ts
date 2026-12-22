@@ -2003,9 +2003,6 @@ export const api = {
                     color_hex:
                       v.color_hex ||
                       '#333333',
-                    image_url:
-                      v.image_url ||
-                      null,
                     size:
                       v.size,
                     stock_quantity:
@@ -2223,9 +2220,6 @@ export const api = {
                         color_hex:
                           v.color_hex ||
                           '#333333',
-                        image_url:
-                          v.image_url ||
-                          null,
                         size:
                           v.size,
                         stock_quantity:
