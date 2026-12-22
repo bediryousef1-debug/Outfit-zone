@@ -717,3 +717,33 @@ html.oz-reveal-ready [data-reveal] {
     transform: none;
   }
 }
+
+/* A very slow editorial push-in on the product still. Long enough to read as a
+   living photograph rather than a zoom, and off entirely for reduced motion. */
+@keyframes oz-slow-push {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.055);
+  }
+}
+
+.oz-pdp-push {
+  animation: oz-slow-push 26s ease-in-out infinite alternate;
+  transform-origin: 50% 45%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oz-pdp-push {
+    animation: none;
+  }
+}
+
+/* Arabic in a monospace face with wide tracking loses its joins, so an Arabic
+   eyebrow falls back to the normal Arabic face with no letter-spacing. */
+[dir='rtl'] .oz-eyebrow {
+  font-family: inherit;
+  letter-spacing: 0;
+  text-transform: none;
+}
