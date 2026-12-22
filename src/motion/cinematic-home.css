@@ -176,15 +176,15 @@ html.light .oz-hero-zone-word {
   z-index: 1;
 }
 
-.oz-hero-stage .oz-hero-slide-copy h1,
 .oz-hero-stage .oz-hero-slide-copy h2,
+.oz-hero-stage .oz-hero-slide-copy h3,
 .oz-hero-stage .oz-hero-slide-copy p {
   position: relative;
   z-index: 1;
   max-width: 100%;
 }
 
-.oz-hero-stage .oz-hero-slide-copy h1 {
+.oz-hero-stage .oz-hero-slide-copy h2 {
   overflow-wrap: anywhere;
   word-break: normal;
 }
@@ -201,11 +201,11 @@ html.light .oz-hero-zone-word {
 }
 
 @media (max-width: 1279px) and (min-width: 1024px) {
-  .oz-hero-stage .oz-hero-slide-copy h1 {
+  .oz-hero-stage .oz-hero-slide-copy h2 {
     font-size: clamp(2.25rem, 4.5vw, 4.5rem);
   }
 
-  .oz-hero-stage .oz-hero-slide-copy h2 {
+  .oz-hero-stage .oz-hero-slide-copy h3 {
     font-size: clamp(1.5rem, 2.6vw, 2.25rem);
   }
 }
