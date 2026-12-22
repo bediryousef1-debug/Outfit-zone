@@ -149,14 +149,14 @@
     transform-origin: center;
     backface-visibility: hidden;
   }
-  .oz-hero-stage .oz-hero-slide-copy h1 {
+  .oz-hero-stage .oz-hero-slide-copy h2 {
     text-wrap: balance;
   }
-  .oz-hero-stage .oz-hero-slide-copy h1 span {
+  .oz-hero-stage .oz-hero-slide-copy h2 span {
     display: inline-block;
     animation: ozCinematicFloat 6s ease-in-out 1.2s infinite;
   }
-  .oz-hero-stage .oz-hero-slide-copy h1 span:last-child {
+  .oz-hero-stage .oz-hero-slide-copy h2 span:last-child {
     animation-delay: 1.8s;
   }
 
@@ -256,7 +256,7 @@
   .oz-hero-stage::after { animation-duration: 9s; }
   .oz-hero-stage .oz-hero-slide-visual > div:first-child::after { animation-duration: 7.5s; }
   [data-oz-motion-card]:hover { box-shadow: none; }
-  .oz-hero-stage .oz-hero-slide-copy h1 span { animation-duration: 7s; }
+  .oz-hero-stage .oz-hero-slide-copy h2 span { animation-duration: 7s; }
 }
 
 @media (hover: none) {
@@ -270,7 +270,7 @@
   .oz-hero-stage::before, .oz-hero-stage::after,
   .oz-hero-stage .oz-hero-slide-visual > div:first-child::before,
   .oz-hero-stage .oz-hero-slide-visual > div:first-child::after,
-  .oz-hero-stage .oz-hero-slide-copy h1 span,
+  .oz-hero-stage .oz-hero-slide-copy h2 span,
   .oz-home-page .oz-motion-section:not(.oz-hero-stage) h2::after,
   .oz-page-motion h1::after,
   [data-oz-motion-card]::before {
@@ -355,8 +355,8 @@
   max-width: 80rem;
 }
 
-.oz-hero-stage .oz-hero-slide-copy h1,
 .oz-hero-stage .oz-hero-slide-copy h2,
+.oz-hero-stage .oz-hero-slide-copy h3,
 .oz-hero-stage .oz-hero-slide-copy p {
   max-width: 100%;
   overflow-wrap: anywhere;
@@ -396,14 +396,14 @@
     margin-top: 0.85rem !important;
   }
 
-  .oz-hero-stage .oz-hero-slide-copy h1 {
+  .oz-hero-stage .oz-hero-slide-copy h2 {
     font-size: clamp(1.55rem, 7.2vw, 2rem);
     line-height: 1.12;
     letter-spacing: -0.025em;
     text-wrap: balance;
   }
 
-  .oz-hero-stage .oz-hero-slide-copy h2 {
+  .oz-hero-stage .oz-hero-slide-copy h3 {
     font-size: clamp(1.05rem, 4.8vw, 1.4rem);
     line-height: 1.35;
   }
@@ -467,7 +467,7 @@
     padding-inline: 0.75rem;
   }
 
-  .oz-hero-stage .oz-hero-slide-copy h1 {
+  .oz-hero-stage .oz-hero-slide-copy h2 {
     font-size: clamp(1.4rem, 7.5vw, 1.65rem);
   }
 
@@ -491,7 +491,7 @@
   .oz-hero-stage::after,
   .oz-hero-stage .oz-hero-slide-visual > div:first-child::before,
   .oz-hero-stage .oz-hero-slide-visual > div:first-child::after,
-  .oz-hero-stage .oz-hero-slide-copy h1 span,
+  .oz-hero-stage .oz-hero-slide-copy h2 span,
   .oz-home-page .oz-hero-stage a[class*="bg-black"],
   .oz-home-page .oz-hero-stage button[class*="bg-black"] {
     animation: none !important;
