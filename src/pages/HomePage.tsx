@@ -63,6 +63,12 @@ export const HomePage: React.FC<HomePageProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [activeSlide, setActiveSlide] = useState(0);
   const [isHoverPaused, setIsHoverPaused] = useState(false);
+  // Directional slide choreography: the outgoing composition leaves, then the
+  // incoming one mounts and animates in as a single unit (copy + visual), so a
+  // slide change reads as motion rather than a cut.
+  const [slidePhase, setSlidePhase] = useState<'idle' | 'out' | 'in'>('idle');
+  const [slideDir, setSlideDir] = useState<1 | -1>(1);
+  const slideTimerRef = useRef<number | null>(null);
   const [isUserPaused, setIsUserPaused] = useState(false);
 
   // Subtle 3D perspective tilt state for the hero visual frame
@@ -182,14 +188,43 @@ export const HomePage: React.FC<HomePageProps> = ({
       : currentSlide.badge_bottom_ar
     : '';
 
+  const goToSlide = (target: number, dir: 1 | -1) => {
+    if (currentSlides.length <= 1 || target === activeSlide) return;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setSlideDir(dir);
+    if (slideTimerRef.current) {
+      window.clearTimeout(slideTimerRef.current);
+      slideTimerRef.current = null;
+    }
+    if (reduceMotion) {
+      setActiveSlide(target);
+      setSlidePhase('in');
+      slideTimerRef.current = window.setTimeout(() => setSlidePhase('idle'), 240);
+      return;
+    }
+    setSlidePhase('out');
+    slideTimerRef.current = window.setTimeout(() => {
+      setActiveSlide(target);
+      setSlidePhase('in');
+      slideTimerRef.current = window.setTimeout(() => setSlidePhase('idle'), 780);
+    }, 250);
+  };
+
+  useEffect(
+    () => () => {
+      if (slideTimerRef.current) window.clearTimeout(slideTimerRef.current);
+    },
+    []
+  );
+
   const nextSlide = () => {
     if (currentSlides.length <= 1) return;
-    setActiveSlide((prev) => (prev + 1) % currentSlides.length);
+    goToSlide((activeSlide + 1) % currentSlides.length, 1);
   };
 
   const prevSlide = () => {
     if (currentSlides.length <= 1) return;
-    setActiveSlide((prev) => (prev - 1 + currentSlides.length) % currentSlides.length);
+    goToSlide((activeSlide - 1 + currentSlides.length) % currentSlides.length, -1);
   };
 
   const handleHeroPointerDown = (event: React.PointerEvent<HTMLElement>) => {
@@ -245,10 +280,11 @@ export const HomePage: React.FC<HomePageProps> = ({
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     const interval = setInterval(() => {
-      setActiveSlide((prev) => (prev + 1) % currentSlides.length);
+      goToSlide((activeSlide + 1) % currentSlides.length, 1);
     }, 6000);
     return () => clearInterval(interval);
-  }, [isHoverPaused, isUserPaused, currentSlides.length]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isHoverPaused, isUserPaused, currentSlides.length, activeSlide]);
 
   useEffect(() => {
     if (activeSlide >= currentSlides.length) {
@@ -451,6 +487,8 @@ export const HomePage: React.FC<HomePageProps> = ({
         <section
           data-oz-motion="hero"
           className="oz-hero-stage relative border-b border-[var(--border-main)]"
+          data-slide-phase={slidePhase}
+          data-slide-dir={slideDir === 1 ? 'next' : 'prev'}
           onMouseEnter={() => setIsHoverPaused(true)}
           onMouseLeave={() => setIsHoverPaused(false)}
           onPointerDown={handleHeroPointerDown}
@@ -458,7 +496,12 @@ export const HomePage: React.FC<HomePageProps> = ({
           onPointerUp={handleHeroPointerUp}
           onPointerCancel={handleHeroPointerUp}
           onClickCapture={handleHeroClickCapture}
-          style={{ touchAction: 'pan-y' }}
+          style={
+            {
+              touchAction: 'pan-y',
+              '--oz-slide-sign': `${(isRtl ? -1 : 1) * slideDir}`,
+            } as React.CSSProperties
+          }
           aria-roledescription="carousel"
           aria-label={
             isRtl ? 'عروض وتشكيلات Outfit Zone' : 'Outfit Zone offers and collections'
@@ -604,7 +647,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                           <button
                             key={slide.id}
                             type="button"
-                            onClick={() => setActiveSlide(idx)}
+                            onClick={() => goToSlide(idx, idx > activeSlide ? 1 : -1)}
                             role="tab"
                             aria-selected={isActive}
                             aria-label={
@@ -616,14 +659,18 @@ export const HomePage: React.FC<HomePageProps> = ({
                           >
                             <span
                               aria-hidden="true"
-                              className={`block h-1.5 rounded-full transition-all duration-300 ${
+                              className={`relative block h-1.5 overflow-hidden rounded-full transition-all duration-300 ${
                                 isActive
                                   ? 'w-8 bg-[var(--oz-accent)]'
                                   : isDark
                                   ? 'w-2.5 bg-white/25 hover:bg-white/50'
                                   : 'w-2.5 bg-black/20 hover:bg-black/45'
                               }`}
-                            />
+                            >
+                              {isActive && !isUserPaused && !isHoverPaused && (
+                                <span className="oz-hero-dot-progress" aria-hidden="true" />
+                              )}
+                            </span>
                           </button>
                         );
                       })}

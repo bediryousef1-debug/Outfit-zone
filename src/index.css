@@ -310,16 +310,98 @@ html[dir='rtl'] .oz-scroll-progress {
   overflow: clip;
 }
 
-.oz-hero-slide-copy {
-  @media (prefers-reduced-motion: no-preference) {
-    animation: ozHeroSlideSwap 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
+/* ---- Hero slide choreography --------------------------------------------
+   The outgoing composition leaves as one unit, then the incoming copy arrives
+   in a short stagger while the visual card settles from a slight overshoot.
+   Direction comes from --oz-slide-sign (+1 next, -1 previous, mirrored RTL). */
+@media (prefers-reduced-motion: no-preference) {
+  .oz-hero-stage[data-slide-phase='out'] .oz-hero-slide-copy,
+  .oz-hero-stage[data-slide-phase='out'] .oz-hero-slide-visual {
+    animation: ozHeroSlideOut 250ms cubic-bezier(0.4, 0, 1, 1) both;
+  }
+
+  .oz-hero-stage[data-slide-phase='in'] .oz-hero-slide-copy > * {
+    animation: ozHeroChildIn 640ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .oz-hero-stage[data-slide-phase='in'] .oz-hero-slide-copy > *:nth-child(1) { animation-delay: 20ms; }
+  .oz-hero-stage[data-slide-phase='in'] .oz-hero-slide-copy > *:nth-child(2) { animation-delay: 80ms; }
+  .oz-hero-stage[data-slide-phase='in'] .oz-hero-slide-copy > *:nth-child(3) { animation-delay: 140ms; }
+  .oz-hero-stage[data-slide-phase='in'] .oz-hero-slide-copy > *:nth-child(4) { animation-delay: 200ms; }
+  .oz-hero-stage[data-slide-phase='in'] .oz-hero-slide-copy > *:nth-child(5) { animation-delay: 260ms; }
+
+  .oz-hero-stage[data-slide-phase='in'] .oz-hero-slide-visual {
+    animation: ozHeroVisualIn 780ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .oz-hero-stage[data-slide-phase='in'] .oz-hero-slide-visual .oz-hero-image {
+    animation: ozHeroImageIn 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 }
 
-.oz-hero-slide-visual .oz-hero-image {
-  @media (prefers-reduced-motion: no-preference) {
-    animation: ozHeroImgSettle 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+@keyframes ozHeroSlideOut {
+  to {
+    opacity: 0;
+    transform: translate3d(calc(var(--oz-slide-sign, 1) * -34px), 0, 0) scale(0.986);
   }
+}
+
+@keyframes ozHeroChildIn {
+  from {
+    opacity: 0;
+    transform: translate3d(calc(var(--oz-slide-sign, 1) * 40px), 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ozHeroVisualIn {
+  from {
+    opacity: 0;
+    transform: translate3d(calc(var(--oz-slide-sign, 1) * 48px), 0, 0) scale(0.955);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ozHeroImageIn {
+  from { transform: scale(1.07); }
+  to { transform: scale(1); }
+}
+
+/* Autoplay progress fills the active indicator over the 6s tick */
+.oz-hero-dot-progress {
+  position: absolute;
+  inset: 0;
+  background: rgba(17, 17, 20, 0.55);
+  transform-origin: left center;
+  animation: ozHeroDotFill 6s linear both;
+}
+
+html[dir='rtl'] .oz-hero-dot-progress {
+  transform-origin: right center;
+}
+
+@keyframes ozHeroDotFill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oz-hero-stage[data-slide-phase='in'] .oz-hero-slide-copy,
+  .oz-hero-stage[data-slide-phase='in'] .oz-hero-slide-visual {
+    animation: ozHeroCrossFade 180ms linear both;
+  }
+  .oz-hero-dot-progress {
+    display: none;
+  }
+}
+
+@keyframes ozHeroCrossFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .oz-hero-3d-frame {
