@@ -22,6 +22,15 @@ import { ProductCard } from '../components/product/ProductCard';
 import { useStore } from '../context/StoreContext';
 import { useTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
+
+
+// Bundled category covers, used when the catalogue row has no image_url.
+const CATEGORY_COVERS: Record<string, string> = {
+  'box-fit-t-shirts': '/category-covers/box-fit-t-shirts-1200.webp',
+  'oversized-t-shirts': '/category-covers/oversized-t-shirts-1200.webp',
+  'streetwear-polos': '/category-covers/streetwear-polos-1200.webp',
+  'streetwear-shirts': '/category-covers/streetwear-shirts-1200.webp',
+};
 import { getResponsiveImageSrcSet, resolveImageUrl } from '../utils/imageHelper';
 import { ZoneMarquee } from '../motion/ZoneMarquee';
 import { HeroWebGLCanvas } from '../components/webgl/HeroWebGLCanvas';
@@ -938,7 +947,12 @@ export const HomePage: React.FC<HomePageProps> = ({
 
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5" data-reveal>
               {activeCategories.map((cat, idx) => {
-                const categoryImage = cat.image_url ? resolveImageUrl(cat.image_url) : null;
+                // A category row can exist without a photo of its own. Fall
+                // back to the bundled cover so the grid is never four empty
+                // boxes; the -1200/-640 pair feeds the srcset below.
+                const categoryImage = cat.image_url
+                  ? resolveImageUrl(cat.image_url)
+                  : CATEGORY_COVERS[cat.slug] ?? null;
                 const localizedCategoryName =
                   language === 'en' ? cat.name_en || cat.name : cat.name;
                 const cleanSubtitle =
@@ -980,7 +994,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                       {categoryImage ? (
                         <img
                           src={categoryImage}
-                          srcSet={getResponsiveImageSrcSet(cat.image_url)}
+                          srcSet={getResponsiveImageSrcSet(categoryImage)}
                           sizes={
                             isWideFeature
                               ? '(max-width: 1023px) 100vw, 50vw'
