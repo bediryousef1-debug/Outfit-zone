@@ -468,11 +468,13 @@ export const api = {
       } catch {}
     }
 
-    const finalSettings =
-      result || {
+    const finalSettings = result
+      ? { ...result, shipping_fee_confirmed: true }
+      : {
         id: 'settings_default',
         store_name: 'Outfit Zone',
-        shipping_fee: 65,
+        shipping_fee: 80,
+        shipping_fee_confirmed: false,
         whatsapp_number: '201271061218',
         phone_number: '01271061218',
         inspection_available: true,

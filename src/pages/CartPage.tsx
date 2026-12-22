@@ -33,7 +33,11 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
 
   // The store's shipping fee comes from the admin settings row. `??` and not
   // `||`: a deliberate 0 (free shipping) is a real value, not a missing one.
-  const shippingFee = settings?.shipping_fee ?? 65;
+  const shippingFee = settings?.shipping_fee ?? 80;
+  // Only show a delivery price the store actually set. If the settings call
+  // failed we hide the shipping line and the total rather than show a guess
+  // that the order would not match.
+  const shippingKnown = settings?.shipping_fee_confirmed !== false;
   const grandTotal = subtotal - pairsOffer.discount + shippingFee;
   const totalRef = React.useRef<HTMLSpanElement>(null);
   const previousTotalRef = React.useRef<number | null>(null);
@@ -484,25 +488,28 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
               </div>
             )}
 
-            <div className="flex items-center justify-between">
-              <span>
-                {t(
-                  'cart.shipping',
-                  'Shipping & Delivery:'
-                )}
-              </span>
+            {shippingKnown && (
+              <div className="flex items-center justify-between">
+                <span>
+                  {t(
+                    'cart.shipping',
+                    'Shipping & Delivery:'
+                  )}
+                </span>
 
-              <span
-                className={`font-mono-numbers ${
-                  isDark
-                    ? 'text-neutral-200'
-                    : 'text-neutral-700'
-                }`}
-              >
-                {formatPrice(shippingFee, language)}
-              </span>
-            </div>
+                <span
+                  className={`font-mono-numbers ${
+                    isDark
+                      ? 'text-neutral-200'
+                      : 'text-neutral-700'
+                  }`}
+                >
+                  {formatPrice(shippingFee, language)}
+                </span>
+              </div>
+            )}
 
+            {shippingKnown ? (
             <div
               className={`pt-3 border-t flex items-baseline justify-between text-base ${
                 isDark
@@ -540,6 +547,20 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
                 </span>
               </div>
             </div>
+            ) : (
+              <div
+                className={`pt-3 border-t text-[11px] leading-relaxed ${
+                  isDark
+                    ? 'border-neutral-800 text-neutral-400'
+                    : 'border-neutral-100 text-neutral-500'
+                }`}
+              >
+                {t(
+                  'cart.total_pending',
+                  'Shipping and the total appear once the store data loads.'
+                )}
+              </div>
+            )}
           </div>
 
           <div className="space-y-3 pt-2">

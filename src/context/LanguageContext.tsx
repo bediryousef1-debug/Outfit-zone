@@ -230,6 +230,8 @@ const translations: Record<Language, Record<string, string>> = {
     'cart.pairs_offer': 'اشتري اتنين وخد 10%',
     'filters.recommended': 'الترتيب المقترح',
     'cart.shipping_included': 'شامل الشحن لجميع المحافظات',
+    'cart.total_pending':
+      'الشحن والإجمالي يظهران بعد تحميل البيانات.',
     'cart.checkout': 'المتابعة لإتمام الطلب',
     'cart.continue_shopping': 'متابعة التسوق',
     'cart.cod_all_egypt': 'الدفع نقدًا عند الاستلام فقط لجميع المحافظات داخل مصر',
@@ -528,6 +530,8 @@ const translations: Record<Language, Record<string, string>> = {
     'cart.pairs_offer': 'Buy 2, get 10% off the cheaper pair',
     'filters.recommended': 'Recommended',
     'cart.shipping_included': 'Shipping included for all governorates',
+    'cart.total_pending':
+      'Shipping and the total appear once the store data loads.',
     'cart.checkout': 'Continue to Checkout',
     'cart.continue_shopping': 'Continue Shopping',
     'cart.cod_all_egypt': 'Cash on Delivery only, available across all governorates in Egypt',

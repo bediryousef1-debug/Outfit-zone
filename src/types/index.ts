@@ -197,6 +197,9 @@ export interface StoreSettings {
   id: string;
   store_name: string;
   shipping_fee: number;
+  /** True only when the fee came from the store's settings row. A guessed
+   *  fallback must never be shown to a customer as the delivery price. */
+  shipping_fee_confirmed?: boolean;
   whatsapp_number: string;
   phone_number?: string;
   inspection_available: boolean;

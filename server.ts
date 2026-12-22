@@ -408,7 +408,7 @@ const db = {
   store_settings: {
     id: 'settings_default',
     store_name: 'Outfit Zone',
-    shipping_fee: 65,
+    shipping_fee: 80,
     whatsapp_number:
       process.env.VITE_WHATSAPP_NUMBER || '201271061218',
     phone_number: '01271061218',
