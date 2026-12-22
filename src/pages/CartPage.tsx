@@ -31,7 +31,9 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
   const { t, language } = useLanguage();
   const { isDark } = useTheme();
 
-  const shippingFee = settings?.shipping_fee || 65;
+  // The store's shipping fee comes from the admin settings row. `??` and not
+  // `||`: a deliberate 0 (free shipping) is a real value, not a missing one.
+  const shippingFee = settings?.shipping_fee ?? 65;
   const grandTotal = subtotal - pairsOffer.discount + shippingFee;
   const totalRef = React.useRef<HTMLSpanElement>(null);
   const previousTotalRef = React.useRef<number | null>(null);
