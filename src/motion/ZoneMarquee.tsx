@@ -1,7 +1,12 @@
 import { useEffect, useRef } from 'react';
-import './cinematic-home.css';
 
-const MARQUEE_TEXT = 'NEW DROP × WEAR IN THE ZONE × OUTFIT ZONE ×';
+const ITEMS = [
+  'OUTFIT ZONE',
+  'WEAR IN THE ZONE',
+  'NEW DROP',
+  'CASH ON DELIVERY',
+  'FREE INSPECTION',
+];
 
 export function ZoneMarquee() {
   const bandRef = useRef<HTMLDivElement>(null);
@@ -10,7 +15,11 @@ export function ZoneMarquee() {
     const band = bandRef.current;
     if (!band) return;
 
-    if (!('IntersectionObserver' in window)) return;
+    if (!('IntersectionObserver' in window)) {
+      band.classList.add('oz-marquee-visible');
+      return;
+    }
+
     const observer = new IntersectionObserver(([entry]) => {
       band.classList.toggle('oz-marquee-visible', entry.isIntersecting);
     });
@@ -18,19 +27,22 @@ export function ZoneMarquee() {
     return () => observer.disconnect();
   }, []);
 
+  const renderGroup = (keyPrefix: string) => (
+    <span key={keyPrefix} aria-hidden="true">
+      {ITEMS.map((text, idx) => (
+        <span key={`${keyPrefix}-${idx}`} className="inline-flex items-center gap-6">
+          <span>{text}</span>
+          <span className="h-1.5 w-1.5 rounded-full bg-[var(--oz-accent)] opacity-80" />
+        </span>
+      ))}
+    </span>
+  );
+
   return (
-    <div className="oz-marquee-band" ref={bandRef} aria-hidden="true">
-      <div className="oz-marquee-ribbon oz-marquee-ribbon-primary">
-        <div className="oz-marquee-track">
-          <span>{MARQUEE_TEXT}</span>
-          <span>{MARQUEE_TEXT}</span>
-        </div>
-      </div>
-      <div className="oz-marquee-ribbon oz-marquee-ribbon-secondary">
-        <div className="oz-marquee-track">
-          <span>{MARQUEE_TEXT}</span>
-          <span>{MARQUEE_TEXT}</span>
-        </div>
+    <div className="oz-marquee-band" ref={bandRef} aria-hidden="true" dir="ltr">
+      <div className="oz-marquee-track">
+        {renderGroup('a')}
+        {renderGroup('b')}
       </div>
     </div>
   );

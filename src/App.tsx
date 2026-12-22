@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import './styles/cinematic-motion.css';
 import { CartProvider, useCart } from './context/CartContext';
 import { StoreProvider, useStore } from './context/StoreContext';
 import { AdminAuthProvider, useAdminAuth } from './context/AdminAuthContext';
@@ -55,62 +54,15 @@ function AdminLoadingSpinner() {
   return (
     <div className="min-h-screen bg-[#09090b] flex items-center justify-center text-xs text-neutral-400">
       <div className="flex flex-col items-center gap-3">
-        <div className="w-6 h-6 border-2 border-white/20 border-t-white rounded-full animate-spin" />
-        <span>جاري تحميل لوحة التحكم...</span>
+        <div className="w-6 h-6 border-2 border-[#d8ae73]/30 border-t-[#d8ae73] rounded-full animate-spin" />
+        <span>جاري تحميل الصفحة...</span>
       </div>
     </div>
   );
 }
 
-function StorefrontMotionEffects({ pathname }: { pathname: string }) {
-  const progressRef = React.useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const main = document.querySelector('main');
-    if (!main) return;
-
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const progress = progressRef.current;
-    let ticking = false;
-    const updateProgress = () => {
-      if (!progress || ticking) return;
-      ticking = true;
-      window.requestAnimationFrame(() => {
-        const scrollable = document.documentElement.scrollHeight - window.innerHeight;
-        const amount = scrollable > 0 ? window.scrollY / scrollable : 0;
-        progress.style.transform = 'scaleX(' + Math.max(0, Math.min(1, amount)) + ')';
-        ticking = false;
-      });
-    };
-    updateProgress();
-    window.addEventListener('scroll', updateProgress, { passive: true });
-    window.addEventListener('resize', updateProgress);
-
-    if (!reduceMotion && 'IntersectionObserver' in window) {
-      const sections = main.querySelectorAll<HTMLElement>('.oz-page-motion section, .oz-page-motion [data-oz-scroll-scene]');
-      const revealObserver = new IntersectionObserver((entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) entry.target.classList.add('oz-scroll-visible');
-          else entry.target.classList.remove('oz-scroll-visible');
-        });
-      }, { threshold: 0.14, rootMargin: '0px 0px -6% 0px' });
-      sections.forEach((section) => { section.classList.add('oz-scroll-reveal'); revealObserver.observe(section); });
-      const mutationObserver = new MutationObserver(() => {
-        main.querySelectorAll<HTMLElement>('.oz-page-motion section:not(.oz-scroll-reveal), .oz-page-motion [data-oz-scroll-scene]:not(.oz-scroll-reveal)').forEach((section) => {
-          section.classList.add('oz-scroll-reveal');
-          revealObserver.observe(section);
-        });
-      });
-      mutationObserver.observe(main, { childList: true, subtree: true });
-      return () => {
-        window.removeEventListener('scroll', updateProgress);
-        window.removeEventListener('resize', updateProgress);
-        mutationObserver.disconnect(); revealObserver.disconnect();
-      };
-    }
-    return () => { window.removeEventListener('scroll', updateProgress); window.removeEventListener('resize', updateProgress); };
-  }, [pathname]);
-
-  return <div ref={progressRef} className="oz-scroll-progress" aria-hidden="true" />;
+function StorefrontScrollProgress() {
+  return <div className="oz-scroll-progress" aria-hidden="true" />;
 }
 function AppContent() {
   const { isAuthenticated, isLoading: authLoading } = useAdminAuth();
@@ -289,53 +241,6 @@ function AppContent() {
       setMeta('meta[property="og:type"]', 'property', 'og:type', pathname.startsWith('/products/') ? 'product' : 'website');
     }
   }, [pathname, language]);
-
-  // Observe product cards as they enter/leave the viewport, including async-loaded grids.
-  useEffect(() => {
-    const main = document.querySelector('main');
-    if (!main) return;
-
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    if (reduceMotion.matches) return;
-
-    const observedCards = new WeakSet<Element>();
-
-    if (!('IntersectionObserver' in window)) {
-      main.querySelectorAll<HTMLElement>('[data-oz-motion-card]').forEach((card) => {
-        card.classList.add('oz-card-motion-in-view');
-      });
-      return;
-    }
-
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        const card = entry.target as HTMLElement;
-        if (entry.isIntersecting) {
-          card.classList.add('oz-card-motion-in-view');
-        } else {
-          card.classList.remove('oz-card-motion-in-view');
-        }
-      });
-    }, { threshold: 0.12, rootMargin: '0px' });
-
-    const observeCards = () => {
-      main.querySelectorAll<HTMLElement>('[data-oz-motion-card]').forEach((card) => {
-        if (observedCards.has(card)) return;
-        observedCards.add(card);
-        observer.observe(card);
-      });
-    };
-
-    observeCards();
-
-    const mutationObserver = new MutationObserver(observeCards);
-    mutationObserver.observe(main, { childList: true, subtree: true });
-
-    return () => {
-      mutationObserver.disconnect();
-      observer.disconnect();
-    };
-  }, [pathname]);
 
   // Route Parsers
   // The slug is passed on exactly as it appears in the URL; the API layer decodes it,
@@ -516,10 +421,10 @@ function AppContent() {
   // ==============================================================================
   return (
     <div
-      className={`min-h-screen flex flex-col font-sans transition-colors w-full max-w-full overflow-x-hidden ${
+      className={`min-h-screen flex flex-col font-sans transition-colors w-full max-w-full overflow-x-clip ${
         isDark
-          ? 'bg-[#09090b] text-[#f4f4f5] selection:bg-neutral-800 selection:text-white'
-          : 'bg-[#f9f9fb] text-[#09090b] selection:bg-neutral-200 selection:text-black'
+          ? 'bg-[#09090b] text-[#f4f3ef]'
+          : 'bg-[#f7f6f2] text-[#111114]'
       }`}
     >
       {/* Customer Header */}
@@ -532,8 +437,8 @@ function AppContent() {
       />
 
       {/* Main Storefront Views */}
-      <main className="flex-1 pb-24 md:pb-16 w-full max-w-full overflow-x-hidden">
-        <StorefrontMotionEffects pathname={pathname} />
+      <main className="flex-1 w-full max-w-full overflow-x-clip">
+        <StorefrontScrollProgress />
         {/* / (Home) */}
         <ErrorBoundary resetKey={currentPath}>
         <React.Suspense fallback={<AdminLoadingSpinner />}>

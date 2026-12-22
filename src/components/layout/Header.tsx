@@ -6,8 +6,8 @@ import {
   Search,
   Sun,
   Moon,
-  ChevronRight,
   ChevronLeft,
+  ChevronRight,
   Globe,
 } from 'lucide-react';
 import { OutfitZoneLogo } from '../common/OutfitZoneLogo';
@@ -34,16 +34,15 @@ export const Header: React.FC<HeaderProps> = ({
   const [headerSearchQuery, setHeaderSearchQuery] = useState('');
 
   const { isDark, toggleTheme } = useTheme();
-  const { language, t } = useLanguage();
+  const { language, toggleLanguage, isRtl, t } = useLanguage();
 
   const navLinks = [
     { label: t('nav.home', 'الرئيسية'), path: '/' },
     { label: t('nav.products', 'الموديلات'), path: '/products' },
     { label: t('nav.track', 'تتبع طلبك'), path: '/track' },
-    { label: t('nav.about', 'قصة البراند'), path: '/about' },
+    { label: t('nav.about', 'عن البراند'), path: '/about' },
     { label: t('nav.account', 'حسابي'), path: '/account' },
   ];
-
 
   const handleNav = (path: string) => {
     setMobileMenuOpen(false);
@@ -53,9 +52,7 @@ export const Header: React.FC<HeaderProps> = ({
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-
     const normalized = headerSearchQuery.trim();
-
     if (!normalized) return;
 
     if (normalized.toLowerCase() === 'admin') {
@@ -69,112 +66,106 @@ export const Header: React.FC<HeaderProps> = ({
     setHeaderSearchQuery('');
     setIsSearchOpen(false);
     setMobileMenuOpen(false);
-
     onNavigate(`/products?search=${encodeURIComponent(normalized)}`);
   };
 
   const localizedAnnouncement =
     language === 'en'
-      ? t(
-          'announcement.cod_inspection',
-          'Cash on Delivery only across all governorates in Egypt · Free inspection before payment and receiving'
-        )
+      ? 'Cash on delivery across Egypt · Free inspection before you pay'
       : announcementText ||
-        t(
-          'announcement.cod_inspection',
-          'الدفع عند الاستلام فقط داخل جميع محافظات مصر · معاينة مجانية للطلب قبل الدفع والاستلام'
-        );
+        'الدفع عند الاستلام داخل جميع محافظات مصر · معاينة مجانية للطلب قبل الدفع';
+
+  const ChevronIcon = isRtl ? ChevronLeft : ChevronRight;
 
   return (
     <>
-      {/* Announcement Bar */}
-      <div className="bg-black text-white text-[10px] sm:text-xs py-2 px-3 text-center font-medium border-b border-neutral-800 select-none">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 px-2 min-w-0">
-          <ChevronRight className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
-
-          <span className="text-center leading-relaxed tracking-tight min-w-0 flex-1">
+      {/* Sleek Announcement Bar */}
+      <div
+        className={`text-[10px] sm:text-xs py-2 px-3 text-center font-semibold border-b select-none transition-colors ${
+          isDark
+            ? 'bg-[#050507] text-[#e7e5e4] border-white/10'
+            : 'bg-[#111114] text-[#f5f5f4] border-black/10'
+        }`}
+      >
+        <div className="max-w-7xl mx-auto flex items-center justify-center gap-2.5 px-2 min-w-0">
+          <span
+            className="hidden sm:inline-block h-1.5 w-1.5 rounded-full bg-[#d8ae73] shrink-0"
+            aria-hidden="true"
+          />
+          <span className="leading-relaxed tracking-tight truncate">
             {localizedAnnouncement}
           </span>
-
-          <ChevronLeft className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
+          <span
+            className="hidden sm:inline-block h-1.5 w-1.5 rounded-full bg-[#d8ae73] shrink-0"
+            aria-hidden="true"
+          />
         </div>
       </div>
 
-      {/* Main Header */}
+      {/* Main Sticky Header */}
       <header
         data-oz-layout-header
-        className={`sticky top-0 z-40 w-full border-b backdrop-blur-md transition-colors ${
+        className={`sticky top-0 z-40 w-full border-b backdrop-blur-xl transition-colors ${
           isDark
-            ? 'bg-black/95 border-neutral-800/80 text-white'
-            : 'bg-white/95 border-neutral-200 text-black shadow-xs'
+            ? 'bg-[#09090b]/88 border-white/10 text-[#f4f3ef]'
+            : 'bg-[#f7f6f2]/92 border-black/8 text-[#111114]'
         }`}
       >
-        <div className="max-w-7xl mx-auto w-full px-2.5 sm:px-6 h-18 min-w-0 flex items-center">
-          {/* =========================================================
-              MOBILE / DESKTOP LEFT AREA
-          ========================================================= */}
-          <div className="flex items-center min-w-0 flex-1">
-            <div className="flex items-center gap-0.5 sm:gap-4 shrink-0">
-              {/* Menu */}
-              <button
-                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className={`p-1.5 sm:p-2 rounded-lg transition-colors cursor-pointer ${
-                  isDark
-                    ? 'hover:bg-neutral-900 text-white'
-                    : 'hover:bg-neutral-100 text-black'
-                }`}
-                aria-label={t('nav.menu', 'Main Menu')}
-                aria-expanded={mobileMenuOpen}
-                aria-controls="oz-navigation-menu"
-              >
-                {mobileMenuOpen ? (
-                  <X className="w-5 h-5 sm:w-6 sm:h-6" />
-                ) : (
-                  <Menu className="w-5 h-5 sm:w-6 sm:h-6" />
-                )}
-              </button>
+        <div className="max-w-7xl mx-auto w-full px-3 sm:px-6 h-16 sm:h-[68px] min-w-0 flex items-center justify-between gap-2">
+          {/* Start: Mobile Menu Toggle + Desktop Inline Nav */}
+          <div className="flex items-center min-w-0 flex-1 gap-2 lg:gap-6">
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen((prev) => !prev);
+                setIsSearchOpen(false);
+              }}
+              className={`lg:hidden p-2 rounded-lg transition-colors cursor-pointer ${
+                isDark
+                  ? 'hover:bg-white/10 text-white'
+                  : 'hover:bg-black/6 text-[#111114]'
+              }`}
+              aria-label={t('nav.menu', 'القائمة الرئيسية')}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="oz-navigation-menu"
+            >
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
 
-              {/* Search */}
-              <button
-                onClick={() => setIsSearchOpen(!isSearchOpen)}
-                className={`p-1.5 sm:p-2 rounded-lg transition-colors cursor-pointer ${
-                  isDark
-                    ? 'hover:bg-neutral-900 text-white'
-                    : 'hover:bg-neutral-100 text-black'
-                }`}
-                aria-label={t('nav.search', 'Search')}
-              >
-                <Search className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Desktop Navigation */}
-            <nav data-oz-header-nav className="hidden lg:flex items-center gap-6 mr-4 text-xs font-semibold uppercase tracking-wider">
+            <nav
+              data-oz-header-nav
+              className="hidden lg:flex items-center gap-6 text-xs font-bold tracking-wide"
+              aria-label={t('nav.menu', 'التنقل الرئيسي')}
+            >
               {navLinks.map((link) => {
-                const isActive = currentPath === link.path;
+                const isActive =
+                  link.path === '/'
+                    ? currentPath === '/'
+                    : currentPath.startsWith(link.path);
 
                 return (
                   <a
                     key={link.path}
                     href={link.path}
-                    onClick={(event) => { event.preventDefault(); handleNav(link.path); }}
-                    className={`transition-colors py-1 cursor-pointer relative whitespace-nowrap ${
+                    onClick={(event) => {
+                      event.preventDefault();
+                      handleNav(link.path);
+                    }}
+                    className={`transition-colors py-1.5 cursor-pointer relative whitespace-nowrap ${
                       isActive
                         ? isDark
-                          ? 'text-white font-bold'
-                          : 'text-black font-bold'
+                          ? 'text-white'
+                          : 'text-[#111114]'
                         : isDark
                         ? 'text-neutral-400 hover:text-white'
-                        : 'text-neutral-500 hover:text-black'
+                        : 'text-stone-600 hover:text-[#111114]'
                     }`}
                   >
                     {link.label}
-
                     {isActive && (
                       <span
-                        className={`absolute -bottom-1 left-0 right-0 h-0.5 rounded-full ${
-                          isDark ? 'bg-white' : 'bg-black'
-                        }`}
+                        className="absolute bottom-0 inset-x-0 h-[2px] rounded-full bg-[var(--oz-accent)]"
+                        aria-hidden="true"
                       />
                     )}
                   </a>
@@ -183,149 +174,213 @@ export const Header: React.FC<HeaderProps> = ({
             </nav>
           </div>
 
-          {/* =========================================================
-              CENTER LOGO
-          ========================================================= */}
-          <div className="flex items-center justify-center flex-none min-w-0 px-1 sm:px-4">
+          {/* Center Logo */}
+          <div className="flex items-center justify-center flex-none min-w-0">
             <button
+              type="button"
               onClick={() => handleNav('/')}
-              className="text-center focus:outline-none cursor-pointer group py-1 min-w-0"
+              className="text-center cursor-pointer py-1 flex items-center justify-center"
               aria-label="Outfit Zone Home"
             >
               <OutfitZoneLogo
                 variant="lockup"
-                className="h-[56px] sm:h-[60px] max-w-[96px] sm:max-w-none"
+                appearance={isDark ? 'on-dark' : 'on-light'}
+                className="h-[46px] sm:h-[52px] max-w-[110px] sm:max-w-none"
               />
             </button>
           </div>
 
-          {/* =========================================================
-              RIGHT ACTIONS
-          ========================================================= */}
-          <div className="flex items-center justify-end min-w-0 flex-1">
-            <div className="flex items-center gap-0.5 sm:gap-3">
+          {/* End: Search, Language, Theme, Cart */}
+          <div className="flex items-center justify-end min-w-0 flex-1 gap-1 sm:gap-2">
+            {/* Search toggle */}
+            <button
+              type="button"
+              onClick={() => {
+                setIsSearchOpen((prev) => !prev);
+                setMobileMenuOpen(false);
+              }}
+              className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+                isSearchOpen
+                  ? 'bg-[var(--oz-accent-soft)] text-[var(--oz-accent)]'
+                  : isDark
+                  ? 'hover:bg-white/10 text-neutral-200'
+                  : 'hover:bg-black/6 text-[#111114]'
+              }`}
+              aria-label={t('nav.search', 'بحث')}
+              aria-expanded={isSearchOpen}
+            >
+              {isSearchOpen ? <X className="w-[18px] h-[18px]" /> : <Search className="w-[18px] h-[18px]" />}
+            </button>
 
-              {/* Theme Toggle */}
-              <button
-                onClick={toggleTheme}
-                className={`w-8 h-8 sm:w-auto sm:h-auto sm:p-2 rounded-full border transition-all cursor-pointer flex items-center justify-center ${
-                  isDark
-                    ? 'border-neutral-800 bg-neutral-900/60 hover:bg-neutral-800 text-neutral-200'
-                    : 'border-neutral-300 bg-neutral-100 hover:bg-neutral-200 text-neutral-800'
-                }`}
-                title={
-                  language === 'ar'
-                    ? isDark
-                      ? 'التحويل إلى الوضع الفاتح'
-                      : 'التحويل إلى الوضع الداكن'
+            {/* Compact Language Switcher (AR / EN) */}
+            <button
+              type="button"
+              onClick={toggleLanguage}
+              className={`hidden sm:inline-flex items-center gap-1.5 h-9 px-2.5 rounded-full border text-[11px] font-bold font-mono tracking-wider transition-colors cursor-pointer ${
+                isDark
+                  ? 'border-white/12 bg-white/5 text-neutral-200 hover:border-[var(--oz-accent-border)] hover:text-[var(--oz-accent)]'
+                  : 'border-black/12 bg-white/70 text-[#111114] hover:border-[var(--oz-accent-border)] hover:text-[var(--oz-accent)]'
+              }`}
+              aria-label={language === 'ar' ? 'Switch to English' : 'التحويل إلى العربية'}
+              title={language === 'ar' ? 'English' : 'العربية'}
+            >
+              <Globe className="w-3.5 h-3.5" />
+              <span>{language === 'ar' ? 'EN' : 'AR'}</span>
+            </button>
+
+            {/* Theme Toggle */}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className={`w-9 h-9 rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
+                isDark
+                  ? 'border-white/12 bg-white/5 text-[var(--oz-accent)] hover:bg-white/10'
+                  : 'border-black/12 bg-white/70 text-[#111114] hover:bg-black/6'
+              }`}
+              title={
+                language === 'ar'
+                  ? isDark
+                    ? 'التحويل إلى الوضع الفاتح'
+                    : 'التحويل إلى الوضع الداكن'
+                  : isDark
+                  ? 'Switch to light mode'
+                  : 'Switch to dark mode'
+              }
+              aria-label={language === 'ar' ? 'تبديل مظهر الموقع' : 'Toggle theme'}
+            >
+              {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
+
+            {/* Cart Button */}
+            <button
+              type="button"
+              onClick={() => setIsCartOpen(true)}
+              className={`relative h-9 w-9 sm:w-auto sm:px-3 rounded-full flex items-center justify-center gap-1.5 border transition-colors cursor-pointer ${
+                isDark
+                  ? 'border-white/12 bg-white/5 text-white hover:bg-white/10'
+                  : 'border-black/12 bg-white/70 text-[#111114] hover:bg-black/6'
+              }`}
+              aria-label={`${t('nav.cart', 'عربة التسوق')} (${itemCount})`}
+            >
+              <ShoppingBag className="w-[18px] h-[18px] stroke-[1.9]" />
+              <span
+                className={`min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center font-mono-numbers absolute -top-1 -end-1 sm:static ${
+                  itemCount > 0
+                    ? 'oz-accent-bg'
                     : isDark
-                    ? 'Switch to light mode'
-                    : 'Switch to dark mode'
-                }
-                aria-label={language === 'ar' ? 'تبديل مظهر الموقع' : 'Toggle theme'}
-              >
-                {isDark ? (
-                  <Sun className="w-4 h-4" />
-                ) : (
-                  <Moon className="w-4 h-4" />
-                )}
-              </button>
-
-              {/* Cart */}
-              <button
-                onClick={() => setIsCartOpen(true)}
-                className={`relative w-8 h-8 sm:w-auto sm:h-auto sm:p-2 rounded-lg transition-colors cursor-pointer flex items-center justify-center ${
-                  isDark
-                    ? 'hover:bg-neutral-900 text-white'
-                    : 'hover:bg-neutral-100 text-black'
+                    ? 'bg-white/15 text-neutral-200'
+                    : 'bg-black/10 text-[#111114]'
                 }`}
-                aria-label={`${t('nav.cart', 'Shopping Bag')} (${itemCount})`}
               >
-                <ShoppingBag className="w-5 h-5 sm:w-6 sm:h-6 stroke-[1.8]" />
-
-                <span
-                  className={`absolute top-0.5 right-0.5 sm:top-1 sm:right-1 min-w-[16px] sm:min-w-[18px] h-[16px] sm:h-[18px] px-0.5 sm:px-1 rounded-full text-[9px] sm:text-[10px] font-bold flex items-center justify-center border font-mono ${
-                    isDark
-                      ? 'bg-white text-black border-black'
-                      : 'bg-black text-white border-white'
-                  }`}
-                >
-                  {itemCount}
-                </span>
-              </button>
-            </div>
+                {itemCount}
+              </span>
+            </button>
           </div>
         </div>
 
-        {/* =========================================================
-            SEARCH BAR
-        ========================================================= */}
+        {/* Overlay Search Bar (does not shift hero below it) */}
         {isSearchOpen && (
           <div
-            className={`border-t px-4 py-3 transition-colors ${
+            className={`oz-menu-panel absolute top-full inset-x-0 z-50 border-b px-4 py-3.5 shadow-2xl backdrop-blur-xl ${
               isDark
-                ? 'bg-neutral-950/95 border-neutral-800'
-                : 'bg-neutral-50/95 border-neutral-200'
+                ? 'bg-[#0c0c10]/96 border-white/10'
+                : 'bg-white/96 border-black/10'
             }`}
           >
-            <form
-              onSubmit={handleSearchSubmit}
-              className="max-w-xl mx-auto relative"
-            >
-              <input
-                type="text"
-                autoFocus
-                placeholder={t('nav.search_placeholder', 'Search t-shirts, polos, shirts...')}
-                value={headerSearchQuery}
-                onChange={(e) => setHeaderSearchQuery(e.target.value)}
-                className={`w-full rounded-xl py-2.5 pr-10 pl-4 text-xs focus:outline-none transition-colors border ${
-                  isDark
-                    ? 'bg-neutral-900 border-neutral-800 text-white placeholder-neutral-500 focus:border-white'
-                    : 'bg-white border-neutral-300 text-black placeholder-neutral-400 focus:border-black'
-                }`}
-              />
-
-              <Search className="w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none" />
+            <form onSubmit={handleSearchSubmit} className="max-w-xl mx-auto relative flex items-center gap-2">
+              <div className="relative flex-1">
+                <input
+                  type="search"
+                  autoFocus
+                  placeholder={
+                    language === 'ar'
+                      ? 'ابحث عن هودي، سويت شيرت، جاكيت، أو حذاء...'
+                      : 'Search hoodies, sweatshirts, jackets, or shoes...'
+                  }
+                  value={headerSearchQuery}
+                  onChange={(e) => setHeaderSearchQuery(e.target.value)}
+                  className={`w-full rounded-full py-2.5 ps-10 pe-4 text-sm focus:outline-none transition-colors border ${
+                    isDark
+                      ? 'bg-white/6 border-white/14 text-white placeholder-neutral-400 focus:border-[var(--oz-accent)]'
+                      : 'bg-stone-100 border-black/12 text-[#111114] placeholder-stone-500 focus:border-[var(--oz-accent)]'
+                  }`}
+                />
+                <Search
+                  className={`w-4 h-4 absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none ${
+                    isDark ? 'text-neutral-400' : 'text-stone-500'
+                  }`}
+                />
+              </div>
+              <button
+                type="submit"
+                className="oz-btn-press oz-accent-bg px-5 py-2.5 rounded-full text-xs font-extrabold cursor-pointer shrink-0"
+              >
+                {language === 'ar' ? 'بحث' : 'Search'}
+              </button>
             </form>
           </div>
         )}
 
-        {/* =========================================================
-            MOBILE MENU
-        ========================================================= */}
+        {/* Mobile Drawer Menu */}
         {mobileMenuOpen && (
           <div
             id="oz-navigation-menu"
-            className={`oz-menu-panel absolute top-full right-0 lg:right-4 z-50 w-full lg:w-[380px] border-t px-5 py-6 space-y-4 shadow-2xl ${
+            className={`oz-menu-panel lg:hidden absolute top-full inset-x-0 z-50 border-b px-4 py-5 shadow-2xl backdrop-blur-xl ${
               isDark
-                ? 'bg-black border-neutral-800 text-white'
-                : 'bg-white border-neutral-200 text-black'
+                ? 'bg-[#09090b]/98 border-white/10 text-white'
+                : 'bg-[#f7f6f2]/98 border-black/10 text-[#111114]'
             }`}
           >
-            <div className="space-y-2">
-              {navLinks.map((link, index) => (
-                <a
-                  key={link.path}
-                  href={link.path}
-                  onClick={(event) => { event.preventDefault(); handleNav(link.path); }}
-                  style={{ animationDelay: `${index * 55}ms` }}
-                  className={`oz-menu-link w-full text-right py-3 px-4 rounded-xl text-sm font-bold transition-colors flex items-center justify-between cursor-pointer ${
-                    currentPath === link.path
-                      ? isDark
-                        ? 'bg-neutral-900 text-white'
-                        : 'bg-neutral-100 text-black'
-                      : isDark
-                      ? 'text-neutral-300 hover:bg-neutral-950'
-                      : 'text-neutral-700 hover:bg-neutral-50'
-                  }`}
-                >
-                  <span>{link.label}</span>
+            <div className="space-y-1.5">
+              {navLinks.map((link) => {
+                const isActive =
+                  link.path === '/'
+                    ? currentPath === '/'
+                    : currentPath.startsWith(link.path);
+                return (
+                  <a
+                    key={link.path}
+                    href={link.path}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      handleNav(link.path);
+                    }}
+                    className={`w-full text-start py-3 px-4 rounded-xl text-sm font-bold transition-colors flex items-center justify-between cursor-pointer ${
+                      isActive
+                        ? 'oz-accent-pill'
+                        : isDark
+                        ? 'text-neutral-200 hover:bg-white/6'
+                        : 'text-stone-800 hover:bg-black/5'
+                    }`}
+                  >
+                    <span>{link.label}</span>
+                    <ChevronIcon className="w-4 h-4 opacity-60" />
+                  </a>
+                );
+              })}
 
-                  <ChevronLeft className="w-4 h-4 text-neutral-400" />
-                </a>
-              ))}
+              {/* Language switcher inside mobile menu */}
+              <button
+                type="button"
+                onClick={() => {
+                  toggleLanguage();
+                  setMobileMenuOpen(false);
+                }}
+                className={`w-full mt-2 py-3 px-4 rounded-xl text-sm font-bold flex items-center justify-between border cursor-pointer ${
+                  isDark
+                    ? 'border-white/10 text-neutral-200 hover:bg-white/6'
+                    : 'border-black/10 text-stone-800 hover:bg-black/5'
+                }`}
+              >
+                <span className="flex items-center gap-2">
+                  <Globe className="w-4 h-4 text-[var(--oz-accent)]" />
+                  {language === 'ar' ? 'English' : 'العربية'}
+                </span>
+                <span className="font-mono text-xs opacity-70">
+                  {language === 'ar' ? 'EN' : 'AR'}
+                </span>
+              </button>
             </div>
-
           </div>
         )}
       </header>
