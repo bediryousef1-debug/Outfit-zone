@@ -19,6 +19,75 @@ View your app in AI Studio: https://ai.studio/apps/e12086fe-488b-4f0c-87f5-d19d3
 3. Run the app:
    `npm run dev`
 
+## Handover — two-day year-end sale, December 2026
+
+**Status:** on the branch `feat/end-of-year-sale`, not merged. The sale rows are already in the database
+and dormant: they start on their own at 00:00 Cairo on Thursday 24 December 2026 and stop on their own at
+00:00 on Saturday 26 December 2026.
+
+**Why:** the owner asked for Thursday 24 and Friday 25 December to sell at the supplier's own price, with the
+normal price struck through next to it, a strip that says when the sale ends, and no manual step to put the
+prices back afterwards.
+
+### How it works
+
+| Area | Change | Why |
+| --- | --- | --- |
+| `supabase/migrations/016_store_sale.sql` | New tables `store_sales` (window + label) and `product_sale_prices` (one price per product per sale) | The sale is a separate state; `products.price` is never written to, so no product can lose its real price |
+| `supabase/migrations/016_store_sale.sql` | `effective_product_price(product, shelf)` returns the sale price only while `now()` is inside the window | One rule for the whole app, and the store reverts by itself at `ends_at` with no cron and nothing to undo |
+| `supabase/migrations/016_store_sale.sql` | `create_guest_order()` charges `effective_product_price()` and writes `order_items.original_unit_price` when a sale price was charged | The stored order, its items and the receipt all carry the price the customer actually pays, and the admin can see it was a sale line |
+| `server.ts` | `GET /api/sale` returns the window and the price map, cached 30s; the product and category server-rendered pages and their JSON-LD use the same price | The price a crawler or a social preview sees matches the price at checkout |
+| `src/context/SaleContext.tsx` | Loads the sale once, flips itself at `ends_at`, re-checks on focus | The storefront cannot keep showing sale prices after the window closes |
+| `src/context/CartContext.tsx` | Cart lines are re-priced from the live sale before the subtotal, the pairs offer and checkout | A cart saved before the sale (or during it) always agrees with what the order will be charged |
+| `ProductCard`, `ProductDetailPage`, `CartPage`, `Header` | Live price + struck normal price, discount badge, red sale strip with countdown | The discount reads as a discount, and the strip says when it ends |
+
+### Where the sale prices come from
+
+A sale price is the supplier's own floor, read from the supplier on 22 December, not a percentage:
+
+- **Vendoor (113 products):** the "الأدنى" (minimum) price on the product row. Vendoor's own order screen
+  refuses a price below it, so this is the lowest price the order can be placed at. Note that at that floor
+  the marketer still earns Vendoor's commission (the listed price minus commission is the true cost), so a
+  Vendoor line is not literally zero margin, but it is the lowest price Vendoor allows.
+- **Ledger & Logic (78 products):** the floor already recorded in `src/data/supplierFloors.ts`. These were
+  already sold at floor + 20, so the sale takes off that 20.
+- **Target Affiliate (11 products):** supplier base + 15, rounded up to the next 0/50. The 15 is the gap
+  between Target's governorate shipping (90-160) and the flat 80 the store charges, so the two common bands
+  break even instead of losing. The customer still pays the store's 80 shipping on top; Target's shipping is
+  not in the price twice.
+- **Taager (2 products):** Taager's "أقل سعر للبيع".
+
+Prices that would end in 9 were moved up to the next 0/50 so nothing shows a psychological price.
+
+**Covered:** 204 of 209 active products. **Not covered (5):** `bundle-leather-look` (a bundle of four supplier
+items, no single supplier price), `jacket-6186` (its Vendoor page returns 404 — the store is still selling it),
+`shoe-990464` and `shoe-990469` (no supplier floor recorded), and `tracksuit-adidas-soft-imported` (already at
+its supplier floor).
+
+### Verified
+
+- A real order placed through `create_guest_order()` while a temporary sale row was live charged the sale
+  price (500 x 2 + 80 shipping = 1,080) and recorded `unit_price` 500 with `original_unit_price` 550. The test
+  order, its items and its stock movement were removed afterwards and the temporary sale row deleted.
+- `effective_product_price()` returns the shelf price before the window and after it.
+- Screenshots at 360px and 1280px in both themes: home, product grid, product page, cart and checkout, all
+  showing the sale price as the live price and the normal price struck through.
+
+### Held for the owner
+
+- whether the far governorates are acceptable on Target orders: with a 15 uplift a Target order there still
+  loses up to 65 EGP. An 80 uplift would cover every governorate;
+- `jacket-6186` has a dead supplier link and should be hidden or relinked;
+- 32 products discount by less than 3 percent, which reads as a very small sale.
+
+### Known gap, not introduced here
+
+Coupons and the "buy two pairs" offer are applied in the browser and in the server's response, but
+`create_guest_order()` stores the order total without them, so a coupon order shows a lower total on screen
+than the total stored on the order. Worth a separate fix.
+
+---
+
 ## Handover — supplier links moved out of the product row, December 2026
 
 **Status:** merged to `main` in `36a729f` and deployed. Verified in the admin on https://outfitzone-eg.vercel.app.

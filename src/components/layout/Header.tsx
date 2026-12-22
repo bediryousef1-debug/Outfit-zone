@@ -13,6 +13,8 @@ import {
 import { OutfitZoneLogo } from '../common/OutfitZoneLogo';
 import { useTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { useSale } from '../../context/SaleContext';
+import { SaleStrip } from './SaleStrip';
 
 interface HeaderProps {
   currentPath: string;
@@ -35,6 +37,7 @@ export const Header: React.FC<HeaderProps> = ({
 
   const { isDark, toggleTheme } = useTheme();
   const { language, t } = useLanguage();
+  const { live: saleLive, sale: liveSale } = useSale();
 
   const navLinks = [
     { label: t('nav.home', 'الرئيسية'), path: '/' },
@@ -87,7 +90,11 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <>
-      {/* Announcement Bar */}
+      {/* While a sale runs, the strip above the header announces it and counts
+          down to the end; otherwise the normal announcement shows. */}
+      {saleLive && liveSale ? (
+        <SaleStrip sale={liveSale} />
+      ) : (
       <div className="bg-black text-white text-[10px] sm:text-xs py-2 px-3 text-center font-medium border-b border-neutral-800 select-none">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 px-2 min-w-0">
           <ChevronRight className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
@@ -99,6 +106,7 @@ export const Header: React.FC<HeaderProps> = ({
           <ChevronLeft className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
         </div>
       </div>
+      )}
 
       {/* Main Header */}
       <header
