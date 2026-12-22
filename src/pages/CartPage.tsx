@@ -554,6 +554,7 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
                     ? 'border-neutral-800 text-neutral-400'
                     : 'border-neutral-100 text-neutral-500'
                 }`}
+                style={{ paddingRight: '4.75rem' }}
               >
                 {t(
                   'cart.total_pending',
