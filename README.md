@@ -43,7 +43,7 @@ private map instead, so the link is only reachable by an authenticated admin req
 
 ### Known gaps in the map
 
-- One active product has no entry: `tracksuit-adidas-soft-imported`. Its supplier URL is stored in `fabric_details_en` instead, which is the older mechanism and is what the order detail page falls back to.
+- ~~One active product had no entry: `tracksuit-adidas-soft-imported`.~~ Fixed on 22 December: its link (`https://aff.ven-door.com/product/6199`) is now in the map, keyed by product id `f560e326-54d0-4fa1-bc5f-7b7bc6429824`. The `fabric_details_en` field still holds the same URL because the product page and the order detail page both read that field; nothing was cleared.
 - 23 inactive products (demo rows and older imports) have no entry. They are not on the storefront.
 
 ### Held for the owner
