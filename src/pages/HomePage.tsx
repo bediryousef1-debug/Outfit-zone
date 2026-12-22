@@ -1210,11 +1210,11 @@ export const HomePage: React.FC<HomePageProps> = ({
                   <img
                     src={resolveImageUrl(
                       content?.editorial_image_url ||
-                        '/images/hero_streetwear_editorial_1790342899745.jpg'
+                        '/images/editorial/brand-banner-1200.webp'
                     )}
                     srcSet={getResponsiveImageSrcSet(
                       content?.editorial_image_url ||
-                        '/images/hero_streetwear_editorial_1790342899745.jpg'
+                        '/images/editorial/brand-banner-1200.webp'
                     )}
                     sizes="(max-width: 415px) calc(100vw - 48px), 384px"
                     alt={
@@ -1222,7 +1222,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                         ? content?.editorial_title_en || 'Streetwear Detail'
                         : content?.editorial_title_ar || 'تفاصيل ستايل'
                     }
-                    className="w-full h-full object-cover object-bottom opacity-85"
+                    className="w-full h-full object-cover object-[50%_30%] opacity-85"
                     loading="lazy"
                     decoding="async"
                   />
