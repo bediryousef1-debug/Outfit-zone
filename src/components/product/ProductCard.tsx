@@ -107,6 +107,20 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
     }, [inStockVariants]);
 
     const localizedName = getLocalizedProductName(product, language);
+    // The colourway already shows as swatches, so a long "name - colour" is
+    // shortened to just the name on the card, then cut once at a word boundary
+    // with a single trailing ellipsis. A short label that fits reads better than
+    // a name the browser has to break mid-word at 360.
+    const shortenName = (value: string, max = 24) => {
+      if (value.length <= max) return value;
+      const cut = value.slice(0, max);
+      const atSpace = cut.lastIndexOf(' ');
+      const base = (atSpace > 8 ? cut.slice(0, atSpace) : cut).trim();
+      return `${base}\u2026`;
+    };
+    const cardName = shortenName(
+      localizedName.split(/\s+-\s+/)[0].trim() || localizedName
+    );
     const localizedCategory =
       language === 'en'
         ? product.category?.name_en || product.category?.name
@@ -263,16 +277,11 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
         </div>
 
         {/* Card Content */}
-        <div className="p-3.5 sm:p-4 flex flex-col flex-1 justify-between gap-2.5 text-start">
+        <div className="p-3.5 pb-4 sm:p-4 flex flex-col flex-1 justify-between gap-2.5 text-start">
           <div>
-            <div className="flex items-center justify-between gap-2 mb-1">
-              <span
-                className={`text-[11px] font-semibold truncate ${
-                  isDark ? 'text-neutral-400' : 'text-stone-500'
-                }`}
-              >
-                {localizedCategory || t('product.streetwear', 'Streetwear')}
-              </span>
+            <div className="flex items-center justify-end gap-2 mb-1">
+              {/* The category name is already on the tile above the shelf, and
+                  on the card it only repeated words from the title. */}
 
               {colorSwatches.length > 1 && (
                 <div className="flex items-center gap-1 shrink-0" aria-hidden="true">
@@ -291,13 +300,16 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
             </div>
 
             <TitleTag
-              className={`text-sm sm:text-[15px] font-bold leading-snug line-clamp-2 min-h-[2.5em] transition-colors ${
+              // A name is never cut mid-word: two lines are reserved and the
+              // hyphen in "Box Fit - أسود" is glued to the word before it so a
+              // line can never start with it.
+              className={`text-sm sm:text-[15px] font-bold leading-snug line-clamp-2 min-h-[2.9em] break-words transition-colors ${
                 isDark
                   ? 'text-white group-hover:text-[var(--oz-accent)]'
                   : 'text-[#111114] group-hover:text-[var(--oz-accent)]'
               }`}
             >
-              {localizedName}
+              {cardName.replace(/\s-\s/g, '\u00A0-\u00A0')}
             </TitleTag>
           </div>
 
@@ -330,7 +342,7 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
 
           {/* Pricing row */}
           <div
-            className={`pt-2.5 border-t flex items-baseline justify-between gap-2 ${
+            className={`pt-2.5 pb-2 border-t flex items-baseline justify-between gap-2 ${
               isDark ? 'border-white/8' : 'border-black/6'
             }`}
           >
