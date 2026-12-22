@@ -273,9 +273,9 @@
     z-index: 2;
   }
   .oz-hero-copy > div:nth-child(1) { animation: ozHeroAccentIn .65s cubic-bezier(.2,.75,.2,1) both; }
-  .oz-hero-copy h1 span:first-child { animation: ozHeroTitleIn .8s cubic-bezier(.2,.75,.2,1) .08s both; }
-  .oz-hero-copy h1 span:last-child { animation: ozHeroTitleIn .8s cubic-bezier(.2,.75,.2,1) .2s both; }
-  .oz-hero-copy h2 { animation: ozHeroAccentIn .75s cubic-bezier(.2,.75,.2,1) .3s both; }
+  .oz-hero-copy h2 span:first-child { animation: ozHeroTitleIn .8s cubic-bezier(.2,.75,.2,1) .08s both; }
+  .oz-hero-copy h2 span:last-child { animation: ozHeroTitleIn .8s cubic-bezier(.2,.75,.2,1) .2s both; }
+  .oz-hero-copy h3 { animation: ozHeroAccentIn .75s cubic-bezier(.2,.75,.2,1) .3s both; }
   .oz-hero-copy > p { animation: ozHeroAccentIn .75s cubic-bezier(.2,.75,.2,1) .4s both; }
   .oz-hero-copy > div:last-child { animation: ozHeroAccentIn .75s cubic-bezier(.2,.75,.2,1) .5s both; }
   .oz-hero-visual { animation: ozHeroFloat 6s ease-in-out 1s infinite; }
@@ -496,8 +496,8 @@
 
   /* If the observer hasn't attached yet, text remains readable rather than hidden. */
   .oz-hero-stage:not(.oz-in-view) .oz-hero-copy > div:first-child,
-  .oz-hero-stage:not(.oz-in-view) .oz-hero-copy h1 span,
-  .oz-hero-stage:not(.oz-in-view) .oz-hero-copy h2,
+  .oz-hero-stage:not(.oz-in-view) .oz-hero-copy h2 span,
+  .oz-hero-stage:not(.oz-in-view) .oz-hero-copy h3,
   .oz-hero-stage:not(.oz-in-view) .oz-hero-copy > p,
   .oz-hero-stage:not(.oz-in-view) .oz-hero-copy > div:last-child {
     animation: none !important;
@@ -618,13 +618,13 @@
   .oz-hero-stage .oz-hero-slide-copy > div:first-child {
     animation: ozHeroSlideItemEnter .46s cubic-bezier(.16, 1, .3, 1) .03s both !important;
   }
-  .oz-hero-stage .oz-hero-slide-copy h1 span:first-child {
+  .oz-hero-stage .oz-hero-slide-copy h2 span:first-child {
     animation: ozHeroSlideItemEnter .56s cubic-bezier(.16, 1, .3, 1) .07s both !important;
   }
-  .oz-hero-stage .oz-hero-slide-copy h1 span:last-child {
+  .oz-hero-stage .oz-hero-slide-copy h2 span:last-child {
     animation: ozHeroSlideItemEnter .56s cubic-bezier(.16, 1, .3, 1) .15s both !important;
   }
-  .oz-hero-stage .oz-hero-slide-copy h2 {
+  .oz-hero-stage .oz-hero-slide-copy h3 {
     animation: ozHeroSlideItemEnter .54s cubic-bezier(.16, 1, .3, 1) .21s both !important;
   }
   .oz-hero-stage .oz-hero-slide-copy > p {
@@ -650,8 +650,8 @@
 @media (prefers-reduced-motion: reduce) {
   .oz-hero-stage .oz-hero-slide-copy,
   .oz-hero-stage .oz-hero-slide-copy > div:first-child,
-  .oz-hero-stage .oz-hero-slide-copy h1 span,
-  .oz-hero-stage .oz-hero-slide-copy h2,
+  .oz-hero-stage .oz-hero-slide-copy h2 span,
+  .oz-hero-stage .oz-hero-slide-copy h3,
   .oz-hero-stage .oz-hero-slide-copy > p,
   .oz-hero-stage .oz-hero-slide-copy > div:last-child,
   .oz-hero-stage .oz-hero-slide-visual .oz-hero-image {
@@ -719,18 +719,18 @@
     opacity: 0;
     animation: ozHeroCopyAura .9s cubic-bezier(.16,1,.3,1) .04s both;
   }
-  .oz-hero-stage .oz-hero-slide-copy h1 span:first-child,
-  .oz-hero-stage .oz-hero-slide-copy h1 span:last-child {
+  .oz-hero-stage .oz-hero-slide-copy h2 span:first-child,
+  .oz-hero-stage .oz-hero-slide-copy h2 span:last-child {
     animation-name: ozHeroSlideItemEnter, ozHeroTextGlowLight !important;
     animation-duration: .56s, 1.15s !important;
     animation-timing-function: cubic-bezier(.16,1,.3,1), ease-out !important;
     animation-delay: .07s, .04s !important;
     animation-fill-mode: both, both !important;
   }
-  .oz-hero-stage .oz-hero-slide-copy h1 span:last-child {
+  .oz-hero-stage .oz-hero-slide-copy h2 span:last-child {
     animation-delay: .15s, .13s !important;
   }
-  .oz-hero-stage .oz-hero-slide-copy h2 {
+  .oz-hero-stage .oz-hero-slide-copy h3 {
     animation-name: ozHeroSlideItemEnter, ozHeroSubtitleGlow !important;
     animation-duration: .54s, 1.05s !important;
     animation-timing-function: cubic-bezier(.16,1,.3,1), ease-out !important;
@@ -747,20 +747,20 @@
   .oz-hero-stage .oz-hero-slide-visual .oz-hero-image {
     filter: saturate(1.04);
   }
-  html.light .oz-hero-stage .oz-hero-slide-copy h1 span:first-child,
-  html.light .oz-hero-stage .oz-hero-slide-copy h1 span:last-child {
+  html.light .oz-hero-stage .oz-hero-slide-copy h2 span:first-child,
+  html.light .oz-hero-stage .oz-hero-slide-copy h2 span:last-child {
     animation-name: ozHeroSlideItemEnter, ozHeroTextGlowLight !important;
   }
-  html.light .oz-hero-stage .oz-hero-slide-copy h1 span:first-child,
-  html.light .oz-hero-stage .oz-hero-slide-copy h1 span:last-child,
-  html.light .oz-hero-stage .oz-hero-slide-copy h2 {
+  html.light .oz-hero-stage .oz-hero-slide-copy h2 span:first-child,
+  html.light .oz-hero-stage .oz-hero-slide-copy h2 span:last-child,
+  html.light .oz-hero-stage .oz-hero-slide-copy h3 {
     --oz-glow-ink: rgba(15,23,42,.45);
   }
-  html.light .oz-hero-stage .oz-hero-slide-copy h1 span:first-child,
-  html.light .oz-hero-stage .oz-hero-slide-copy h1 span:last-child {
+  html.light .oz-hero-stage .oz-hero-slide-copy h2 span:first-child,
+  html.light .oz-hero-stage .oz-hero-slide-copy h2 span:last-child {
     animation-name: ozHeroSlideItemEnter, ozHeroTextGlowLight !important;
   }
-  html.light .oz-hero-stage .oz-hero-slide-copy h2 {
+  html.light .oz-hero-stage .oz-hero-slide-copy h3 {
     animation-name: ozHeroSlideItemEnter, ozHeroSubtitleGlowLight !important;
   }
 }
@@ -775,8 +775,8 @@
 
 /* Ensure the dark theme uses the bright white glow; light theme is overridden above. */
 @media (prefers-reduced-motion: no-preference) {
-  html:not(.light) .oz-hero-stage .oz-hero-slide-copy h1 span:first-child,
-  html:not(.light) .oz-hero-stage .oz-hero-slide-copy h1 span:last-child {
+  html:not(.light) .oz-hero-stage .oz-hero-slide-copy h2 span:first-child,
+  html:not(.light) .oz-hero-stage .oz-hero-slide-copy h2 span:last-child {
     animation-name: ozHeroSlideItemEnter, ozHeroTextGlow !important;
   }
 }
@@ -974,10 +974,10 @@ html[dir="rtl"] .oz-scroll-progress {
   .oz-hero-stage.oz-in-view .oz-hero-visual > div::after {
     animation: ozCinematicScan 4.6s cubic-bezier(.2, .7, .2, 1) .25s infinite;
   }
-  html:not(.light) .oz-hero-stage .oz-hero-slide-copy h1 span {
+  html:not(.light) .oz-hero-stage .oz-hero-slide-copy h2 span {
     animation: ozHeroSlideItemEnter .56s cubic-bezier(.16,1,.3,1) both, ozCinematicTitleGlow 1.25s ease-out both !important;
   }
-  html:not(.light) .oz-hero-stage .oz-hero-slide-copy h1 span:last-child {
+  html:not(.light) .oz-hero-stage .oz-hero-slide-copy h2 span:last-child {
     animation-delay: .15s, .12s !important;
   }
 
