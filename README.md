@@ -19,47 +19,77 @@ View your app in AI Studio: https://ai.studio/apps/e12086fe-488b-4f0c-87f5-d19d3
 3. Run the app:
    `npm run dev`
 
-## Handover — indexing checklist follow-up, December 2026
+## Handover — two-day year-end sale, December 2026
 
-**Status:** on branch `seo/indexing-checklist`; not merged.
+**Status:** merged to `main` in `23cc642` (squash of PR #61) and deployed to https://outfitzone-eg.vercel.app
+straight after the merge. The sale rows are in the database and dormant: they start on their own at 00:00
+Cairo on Thursday 24 December 2026 and stop on their own at 00:00 on Saturday 26 December 2026.
 
-**Why:** the seven-point indexing checklist was re-applied to the live site, checked the way a crawler
-and a phone browser see it: the HTML of all 227 URLs in the sitemap, then the rendered DOM at 360px.
-The earlier pass is on `main` and holds. Six gaps were left over.
+Checked on the live link right after the deploy: `/api/sale` answers `active: false`, home, a product page,
+the cart and checkout load with no console errors, and every price is the normal one (the sneakers show 550,
+not the 430 they will show on Thursday). The 32 products that discount by under 3 percent stay in the sale as
+seeded, by the owner's decision.
 
-### What changed
+**Why:** the owner asked for Thursday 24 and Friday 25 December to sell at the supplier's own price, with the
+normal price struck through next to it, a strip that says when the sale ends, and no manual step to put the
+prices back afterwards.
 
-| File | Change | Why |
+### How it works
+
+| Area | Change | Why |
 | --- | --- | --- |
-| `src/data/pageSeo.ts` (new) | The three policy pages' copy moved here from `PolicyPage.tsx`, each with a meta description, plus the four static pages' descriptions | Server and client now read the same strings instead of drifting apart |
-| `server.ts` | New handler for `/policies/returns`, `/policies/shipping`, `/policies/exchange`: own title, description, canonical, `h1`, breadcrumb and `WebPage` schema | They were served the plain SPA shell, which carries the home page's title and a canonical pointing at `/`, so a crawler saw three more copies of the home page |
-| `server.ts` | `/account`, `/account/login`, `/account/register`, `/account/forgot`, `/account/reset` answer with `noindex, nofollow`, no canonical and their own title | A customer login page was indexable under the home page's title |
-| `server.ts` | `robots.txt` adds `Disallow: /account` | Same treatment as `/cart`, `/checkout` and `/track` |
-| `server.ts` | Sitemap lists the three policy pages | Real footer-linked content that was missing from it |
-| `server.ts` | `twitter:title`, `twitter:description`, `twitter:image` on `/`, `/products`, `/about` and `/contact` | The category, guide, product and calculator pages already carried them |
-| `server.ts` | Guide `Article` schema gains `image` | Google's Article rich result expects one |
-| `server.ts`, `src/App.tsx` | The four static pages' server-rendered description is the one the page shows after hydration | The server still carried older copy, so the crawler and the visitor read different descriptions |
-| `src/pages/ProductDetailPage.tsx` | The two sub-headings in the product description block are `h2` instead of `h4` (same classes, same look) | The rendered product page went `h1` → `h4`, skipping two levels |
-| `src/pages/HomePage.tsx`, `src/index.css`, `src/styles/cinematic-motion.css`, `src/motion/cinematic-home.css` | The home page gets its own `h1` (the store line the server already renders, visually hidden with `sr-only`), the hero slide title drops to `h2` and its subtitle to `h3`. Every hero selector in the three stylesheets was renamed with them (`h1` -> `h2`, `h2` -> `h3`), including the font-size clamp and the entrance animations | The carousel slide title was the page's only `h1`, so the page's main heading changed with the slider and read as a product name. Each element keeps exactly the rules it had before, and the new `h1` is `sr-only` inside the hero section, so nothing moves |
+| `supabase/migrations/016_store_sale.sql` | New tables `store_sales` (window + label) and `product_sale_prices` (one price per product per sale) | The sale is a separate state; `products.price` is never written to, so no product can lose its real price |
+| `supabase/migrations/016_store_sale.sql` | `effective_product_price(product, shelf)` returns the sale price only while `now()` is inside the window | One rule for the whole app, and the store reverts by itself at `ends_at` with no cron and nothing to undo |
+| `supabase/migrations/016_store_sale.sql` | `create_guest_order()` charges `effective_product_price()` and writes `order_items.original_unit_price` when a sale price was charged | The stored order, its items and the receipt all carry the price the customer actually pays, and the admin can see it was a sale line |
+| `server.ts` | `GET /api/sale` returns the window and the price map, cached 30s; the product and category server-rendered pages and their JSON-LD use the same price | The price a crawler or a social preview sees matches the price at checkout |
+| `src/context/SaleContext.tsx` | Loads the sale once, flips itself at `ends_at`, re-checks on focus | The storefront cannot keep showing sale prices after the window closes |
+| `src/context/CartContext.tsx` | Cart lines are re-priced from the live sale before the subtotal, the pairs offer and checkout | A cart saved before the sale (or during it) always agrees with what the order will be charged |
+| `ProductCard`, `ProductDetailPage`, `CartPage`, `Header` | Live price + struck normal price, discount badge, red sale strip with countdown | The discount reads as a discount, and the strip says when it ends |
+
+### Where the sale prices come from
+
+A sale price is the supplier's own floor, read from the supplier on 22 December, not a percentage:
+
+- **Vendoor (113 products):** the "الأدنى" (minimum) price on the product row. Vendoor's own order screen
+  refuses a price below it, so this is the lowest price the order can be placed at. Note that at that floor
+  the marketer still earns Vendoor's commission (the listed price minus commission is the true cost), so a
+  Vendoor line is not literally zero margin, but it is the lowest price Vendoor allows.
+- **Ledger & Logic (78 products):** the floor already recorded in `src/data/supplierFloors.ts`. These were
+  already sold at floor + 20, so the sale takes off that 20.
+- **Target Affiliate (11 products):** supplier base + 15, rounded up to the next 0/50. The 15 is the gap
+  between Target's governorate shipping (90-160) and the flat 80 the store charges, so the two common bands
+  break even instead of losing. The customer still pays the store's 80 shipping on top; Target's shipping is
+  not in the price twice.
+- **Taager (2 products):** Taager's "أقل سعر للبيع".
+
+Prices that would end in 9 were moved up to the next 0/50 so nothing shows a psychological price.
+
+**Covered:** 204 of 209 active products. **Not covered (5):** `bundle-leather-look` (a bundle of four supplier
+items, no single supplier price), `jacket-6186` (its Vendoor page returns 404 — the store is still selling it),
+`shoe-990464` and `shoe-990469` (no supplier floor recorded), and `tracksuit-adidas-soft-imported` (already at
+its supplier floor).
 
 ### Verified
 
-- `npx tsc --noEmit` and `npx vite build` both pass.
-- Run locally in production mode: every policy page returns its own title, description, canonical and
-  one `h1`; `/account` returns `noindex, nofollow` with no canonical; `robots.txt` lists `/account`;
-  the sitemap contains the three policy URLs; the guide `Article` carries an image; the home page's
-  description is the same before and after hydration.
-- Checked at 360px in a mobile browser on the live site: one `h1` on every page, heading order without
-  skips apart from the product-page `h4`s fixed here, alt text on every image, no horizontal overflow.
-- Home page after the change, rendered in headless Chrome against a local production build at 360px: one
-  `h1` (the hidden store line, identical to the one the server renders), then the slide title as `h2`,
-  its subtitle as `h3`, then `h2` section headings and `h3` cards - no skipped levels. Also rendered
-  with no slides present (the loading and empty-hero paths): the page still carries its `h1`.
+- A real order placed through `create_guest_order()` while a temporary sale row was live charged the sale
+  price (500 x 2 + 80 shipping = 1,080) and recorded `unit_price` 500 with `original_unit_price` 550. The test
+  order, its items and its stock movement were removed afterwards and the temporary sale row deleted.
+- `effective_product_price()` returns the shelf price before the window and after it.
+- Screenshots at 360px and 1280px in both themes: home, product grid, product page, cart and checkout, all
+  showing the sale price as the live price and the normal price struck through.
 
-### Still open
+### Held for the owner
 
-1. Product copy can disagree with the catalogue: the Harley leather jacket's description lists sizes
-   M, L and XXL while only M is in stock. Catalog copy, not metadata.
+- whether the far governorates are acceptable on Target orders: with a 15 uplift a Target order there still
+  loses up to 65 EGP. An 80 uplift would cover every governorate;
+- `jacket-6186` has a dead supplier link and should be hidden or relinked;
+- 32 products discount by less than 3 percent, which reads as a very small sale.
+
+### Known gap, not introduced here
+
+Coupons and the "buy two pairs" offer are applied in the browser and in the server's response, but
+`create_guest_order()` stores the order total without them, so a coupon order shows a lower total on screen
+than the total stored on the order. Worth a separate fix.
 
 ---
 
@@ -341,3 +371,49 @@ Also checked after deploy: a category filter (`?category=jackets`) returns its 8
 
 1. `data/supplier-sources.json` is keyed by product UUID and is the only thing the products list reads for "فتح عند المورد", while the edit page reads `fabric_details_en` when it starts with `http`. Two sources for one fact: a product deleted and re-created loses its entry, and a product with English fabric copy loses its button. The product row should be authoritative, with the file as a fallback until it is backfilled.
 2. Variant `color_hex` is now written on save, but there is no migration backfilling products whose hexes were erased before this fix; they need one save from the admin.
+
+---
+
+## Handover — indexing checklist follow-up, December 2026
+
+**Status:** on branch `seo/indexing-checklist`; not merged.
+
+**Why:** the seven-point indexing checklist was re-applied to the live site, checked the way a crawler
+and a phone browser see it: the HTML of all 227 URLs in the sitemap, then the rendered DOM at 360px.
+The earlier pass is on `main` and holds. Six gaps were left over.
+
+### What changed
+
+| File | Change | Why |
+| --- | --- | --- |
+| `src/data/pageSeo.ts` (new) | The three policy pages' copy moved here from `PolicyPage.tsx`, each with a meta description, plus the four static pages' descriptions | Server and client now read the same strings instead of drifting apart |
+| `server.ts` | New handler for `/policies/returns`, `/policies/shipping`, `/policies/exchange`: own title, description, canonical, `h1`, breadcrumb and `WebPage` schema | They were served the plain SPA shell, which carries the home page's title and a canonical pointing at `/`, so a crawler saw three more copies of the home page |
+| `server.ts` | `/account`, `/account/login`, `/account/register`, `/account/forgot`, `/account/reset` answer with `noindex, nofollow`, no canonical and their own title | A customer login page was indexable under the home page's title |
+| `server.ts` | `robots.txt` adds `Disallow: /account` | Same treatment as `/cart`, `/checkout` and `/track` |
+| `server.ts` | Sitemap lists the three policy pages | Real footer-linked content that was missing from it |
+| `server.ts` | `twitter:title`, `twitter:description`, `twitter:image` on `/`, `/products`, `/about` and `/contact` | The category, guide, product and calculator pages already carried them |
+| `server.ts` | Guide `Article` schema gains `image` | Google's Article rich result expects one |
+| `server.ts`, `src/App.tsx` | The four static pages' server-rendered description is the one the page shows after hydration | The server still carried older copy, so the crawler and the visitor read different descriptions |
+| `src/pages/ProductDetailPage.tsx` | The two sub-headings in the product description block are `h2` instead of `h4` (same classes, same look) | The rendered product page went `h1` → `h4`, skipping two levels |
+| `src/pages/HomePage.tsx`, `src/index.css`, `src/styles/cinematic-motion.css`, `src/motion/cinematic-home.css` | The home page gets its own `h1` (the store line the server already renders, visually hidden with `sr-only`), the hero slide title drops to `h2` and its subtitle to `h3`. Every hero selector in the three stylesheets was renamed with them (`h1` -> `h2`, `h2` -> `h3`), including the font-size clamp and the entrance animations | The carousel slide title was the page's only `h1`, so the page's main heading changed with the slider and read as a product name. Each element keeps exactly the rules it had before, and the new `h1` is `sr-only` inside the hero section, so nothing moves |
+
+### Verified
+
+- `npx tsc --noEmit` and `npx vite build` both pass.
+- Run locally in production mode: every policy page returns its own title, description, canonical and
+  one `h1`; `/account` returns `noindex, nofollow` with no canonical; `robots.txt` lists `/account`;
+  the sitemap contains the three policy URLs; the guide `Article` carries an image; the home page's
+  description is the same before and after hydration.
+- Checked at 360px in a mobile browser on the live site: one `h1` on every page, heading order without
+  skips apart from the product-page `h4`s fixed here, alt text on every image, no horizontal overflow.
+- Home page after the change, rendered in headless Chrome against a local production build at 360px: one
+  `h1` (the hidden store line, identical to the one the server renders), then the slide title as `h2`,
+  its subtitle as `h3`, then `h2` section headings and `h3` cards - no skipped levels. Also rendered
+  with no slides present (the loading and empty-hero paths): the page still carries its `h1`.
+
+### Still open
+
+1. Product copy can disagree with the catalogue: the Harley leather jacket's description lists sizes
+   M, L and XXL while only M is in stock. Catalog copy, not metadata.
+
+---
