@@ -237,3 +237,31 @@ Also checked after deploy: a category filter (`?category=jackets`) returns its 8
 
 1. Product `og:image` is the product's WebP photo. Facebook's crawler only accepts JPEG/PNG/GIF, so those previews may fall back to no image. A JPEG sibling per product would fix it.
 2. Three products share a display name with another product (`جاكيت — اسود`, `حذاء جلد طبيعي — اسود`, `حذاء كلاسيك — كحلي`). The meta titles are now distinct, but the visible names are still duplicated — renaming one of each pair is a catalog decision.
+
+---
+
+## Handover — colour photo persistence in the admin product form, December 2026
+
+**Status:** committed to `main` and deployed. Verified on https://outfitzone-eg.vercel.app.
+
+**Why:** the "صورة اللون" dropdown on the product form appeared to work and then lost itself. Saving a product left every photo with `color: null`, so the storefront had nothing to match a colour button against, and the same save also wiped `color_hex` off the variants, which turned all four swatches grey. The jogger had been patched by hand in the database, which hid the cause for one product.
+
+### What changed
+
+| File | Change | Why |
+| --- | --- | --- |
+| `src/pages/admin/AdminProductEditPage.tsx` | The images payload carries `color`, taken from the colour group whose photo matches the image | The dropdown only ever set a variant field; `product_images.color` was never written, and that is the column the storefront switches photos on |
+| `src/pages/admin/AdminProductEditPage.tsx` | Images are sent on every edit instead of only when the gallery changed | A save that did not touch the gallery skipped the images payload entirely, so a colour could never be applied to an existing product |
+| `src/services/api.ts` | `adminCreateProduct` and `adminUpdateProduct` insert `product_images.color`; the 015 trigger then records it in `product_image_colours` | Without the column being written, no amount of UI work reaches the storefront |
+| `src/services/api.ts` | `adminUpdateProduct` keeps `color_hex` when it re-inserts variants | The edit path re-inserted variants with `product_id, color, size, stock_quantity` only, so every save erased the swatch colours |
+| `src/services/api.ts` | The variant insert no longer sends `image_url` | `product_variants` has no such column, so the insert was rejected with `PGRST204`; the error was swallowed and the save silently fell back to the server path, which re-inserted the variants without `color_hex`. This was the actual cause of the grey swatches |
+
+### What was already right
+
+- `supabase/migrations/015_product_image_colours.sql` preserves a photo's colour across the delete-and-reinsert the admin save performs, so an existing product that is re-saved without touching the colour dropdown keeps the colours it had.
+- The storefront already preferred `product_images.color` over guessing from gallery position; it only needed the data.
+
+### Still open
+
+1. `data/supplier-sources.json` is keyed by product UUID and is the only thing the products list reads for "فتح عند المورد", while the edit page reads `fabric_details_en` when it starts with `http`. Two sources for one fact: a product deleted and re-created loses its entry, and a product with English fabric copy loses its button. The product row should be authoritative, with the file as a fallback until it is backfilled.
+2. Variant `color_hex` is now written on save, but there is no migration backfilling products whose hexes were erased before this fix; they need one save from the admin.
