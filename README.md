@@ -56,8 +56,9 @@ The earlier pass is on `main` and holds. Six gaps were left over.
 1. The home page's `h1` is the current hero slide's title, so it reads as a product name and changes
    with the slider. It is a single `h1` and does not skip a level, so the checklist passes, but a
    fixed store-level `h1` would be stronger. That is a copy decision, not a metadata one.
-2. `/policies/shipping` says shipping is calculated per governorate, while the store's shipping fee is
-   a flat 80 EGP (`/api/settings` → `shipping_fee: 80`). The policy page and the checkout disagree.
+2. `/policies/shipping` describes the fee as calculated per governorate. All 27 governorates have an
+   active rate row and every one of them is 80 EGP, so nothing a customer is charged contradicts the
+   page - the wording just describes a per-governorate difference that does not currently exist.
 3. Product copy can disagree with the catalogue: the Harley leather jacket's description lists sizes
    M, L and XXL while only M is in stock. Catalog copy, not metadata.
 
