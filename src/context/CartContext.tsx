@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import { CartItem, Product, ProductVariant } from '../types';
 import { computePairsOffer, PairsOffer } from '../utils/pairsOffer';
 import { useLanguage } from './LanguageContext';
+import { useSale } from './SaleContext';
 
 export interface AddItemResult {
   /** True only when the variant is really present in the cart after the call. */
@@ -78,6 +79,7 @@ function loadStoredCart(): CartItem[] {
 
 export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { t } = useLanguage();
+  const { priceView } = useSale();
 
   const [items, setItems] = useState<CartItem[]>(loadStoredCart);
   // Always holds the latest committed cart so addItem can compute its result
@@ -188,11 +190,24 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     commit([]);
   };
 
-  const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
-  const subtotal = items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+  // The cart is stored with the price it was added at, but a running sale (or
+  // the end of one) changes what the item costs now. Everything downstream reads
+  // these re-priced lines, so the cart, the drawer and checkout always agree
+  // with the price the order will be charged.
+  const pricedItems = React.useMemo(
+    () =>
+      items.map((item) => {
+        const unitPrice = priceView(item.product).price;
+        return unitPrice === item.unitPrice ? item : { ...item, unitPrice };
+      }),
+    [items, priceView]
+  );
+
+  const itemCount = pricedItems.reduce((sum, item) => sum + item.quantity, 0);
+  const subtotal = pricedItems.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
 
   // اشتري اتنين وخد 10%: shoes only, the cheaper pair of every two, automatic.
-  const pairsOffer = React.useMemo(() => computePairsOffer(items), [items]);
+  const pairsOffer = React.useMemo(() => computePairsOffer(pricedItems), [pricedItems]);
   const itemDiscount = useCallback(
     (variantId: string) => pairsOffer.byVariant[variantId] || 0,
     [pairsOffer]
@@ -201,7 +216,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   return (
     <CartContext.Provider
       value={{
-        items,
+        items: pricedItems,
         addItem,
         removeItem,
         updateQuantity,

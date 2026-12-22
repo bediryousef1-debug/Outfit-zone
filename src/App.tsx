@@ -7,6 +7,7 @@ import { ThemeProvider, useTheme } from './context/ThemeContext';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { Header } from './components/layout/Header';
+import { SaleProvider } from './context/SaleContext';
 import { Footer } from './components/layout/Footer';
 import { MobileBottomNav } from './components/layout/MobileBottomNav';
 import { SocialBar } from './components/layout/SocialBar';
@@ -689,6 +690,7 @@ export function App() {
     <ThemeProvider>
       <LanguageProvider>
         <StoreProvider>
+          <SaleProvider>
           <CartProvider>
             <AdminAuthProvider>
               <ErrorBoundary>
@@ -696,6 +698,7 @@ export function App() {
               </ErrorBoundary>
             </AdminAuthProvider>
           </CartProvider>
+          </SaleProvider>
         </StoreProvider>
       </LanguageProvider>
     </ThemeProvider>

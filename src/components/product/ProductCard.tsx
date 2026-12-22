@@ -8,6 +8,7 @@ getLocalizedProductName,
 } from '../../utils/constants';
 import { getResponsiveImageSrcSet, resolveImageUrl } from '../../utils/imageHelper';
 import { useTheme } from '../../context/ThemeContext';
+import { useSale } from '../../context/SaleContext';
 import { isFavorite, toggleFavorite } from '../../utils/favorites';
 
 interface ProductCardProps {
@@ -28,6 +29,7 @@ React.useEffect(() => {
 }, [product.id]);
 
 const { isDark } = useTheme();
+const { priceView } = useSale();
 
 const galleryImages = React.useMemo(() => {
   const seen = new Set<string>();
@@ -54,15 +56,21 @@ const primaryImage = resolveImageUrl(rawImage);
 const [activeImage, setActiveImage] = React.useState(0);
 const galleryRef = React.useRef<HTMLDivElement | null>(null);
 
+// A running sale price is the live price; the normal price is what gets struck
+// through next to it, so the discount reads as a discount and not a new price.
+const view = priceView(product);
+const livePrice = view.price;
+const comparePrice = view.compareAt;
+
 const hasDiscount =
-product.compare_at_price !== null &&
-product.compare_at_price !== undefined &&
-product.compare_at_price > product.price;
+comparePrice !== null &&
+comparePrice !== undefined &&
+comparePrice > livePrice;
 
 const discountPercent = hasDiscount
 ? Math.round(
-((product.compare_at_price! - product.price) /
-product.compare_at_price!) *
+((comparePrice! - livePrice) /
+comparePrice!) *
 100
 )
 : 0;
@@ -243,12 +251,12 @@ className={`group cursor-pointer oz-card-hover flex flex-col rounded-2xl overflo
             isDark ? 'text-white' : 'text-black'
           }`}
         >
-          {formatPrice(product.price, language)}
+          {formatPrice(livePrice, language)}
         </span>
 
         {hasDiscount && (
           <span className="text-xs text-neutral-400 line-through font-mono-numbers">
-            {formatPrice(product.compare_at_price!, language)}
+            {formatPrice(comparePrice!, language)}
           </span>
         )}
       </div>
