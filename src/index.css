@@ -660,3 +660,60 @@ html.oz-reveal-ready [data-reveal] {
   0% { transform: translate3d(-38%, 0, 0); }
   55%, 100% { transform: translate3d(38%, 0, 0); }
 }
+
+/* ---- Editorial reference layer -------------------------------------------
+   Borrowed from the reference board: one enormous headline that the product
+   card overlaps, an outlined second line, a hairline grain, and a slow
+   showroom turntable on the visual so the product reads as an object. */
+
+.oz-hero-stage {
+  perspective: 1400px;
+}
+
+.oz-hero-outline {
+  color: var(--oz-accent);
+}
+
+@media (min-width: 1024px) {
+  .oz-hero-outline {
+    color: transparent;
+    -webkit-text-stroke: 1.6px var(--oz-accent);
+    text-shadow: 0 0 30px color-mix(in srgb, var(--oz-accent) 20%, transparent);
+  }
+}
+
+@supports not (-webkit-text-stroke: 1px black) {
+  .oz-hero-outline {
+    color: var(--oz-accent);
+  }
+}
+
+.oz-grain::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .oz-hero-stage[data-slide-phase='idle'] .oz-hero-slide-visual {
+    animation: ozHeroTurntable 17s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+    transform-style: preserve-3d;
+  }
+}
+
+@keyframes ozHeroTurntable {
+  0% { transform: rotateY(-6.5deg) rotateX(1.5deg) translate3d(0, 0, 0); }
+  50% { transform: rotateY(0deg) rotateX(0deg) translate3d(0, -6px, 0); }
+  100% { transform: rotateY(6.5deg) rotateX(-1.5deg) translate3d(0, 0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oz-hero-stage[data-slide-phase='idle'] .oz-hero-slide-visual {
+    animation: none;
+    transform: none;
+  }
+}

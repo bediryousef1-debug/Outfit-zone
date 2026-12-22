@@ -112,6 +112,10 @@ export const HomePage: React.FC<HomePageProps> = ({
     .sort((a, b) => a.sort_order - b.sort_order);
 
   const currentSlide = currentSlides[activeSlide] || currentSlides[0];
+  const nextSlideData =
+    currentSlides.length > 1
+      ? currentSlides[(activeSlide + 1) % currentSlides.length]
+      : null;
 
   // Preload LCP hero image
   useEffect(() => {
@@ -518,6 +522,9 @@ export const HomePage: React.FC<HomePageProps> = ({
             className="z-[1] hidden opacity-70 sm:block"
           />
 
+          {/* Film grain: one inline SVG tile, keeps the large flat areas from banding */}
+          <div aria-hidden="true" className="oz-grain pointer-events-none absolute inset-0 z-[2]" />
+
           {/* Subtle ambient radial grid texture for editorial polish */}
           <div
             aria-hidden="true"
@@ -535,7 +542,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               {/* Text Column */}
               <div
                 key={`copy-${currentSlide.id}`}
-                className="lg:col-span-6 space-y-4 sm:space-y-5 text-start order-2 lg:order-1 oz-hero-slide-copy"
+                className="lg:col-span-6 lg:pe-6 space-y-4 sm:space-y-5 text-start order-2 lg:order-1 oz-hero-slide-copy"
               >
                 {/* Eyebrow & Counter */}
                 <div className="flex items-center justify-between gap-4">
@@ -563,13 +570,13 @@ export const HomePage: React.FC<HomePageProps> = ({
                 {/* Headline & Subtitle */}
                 <div className="space-y-2">
                   <h1
-                    className={`font-syne text-3xl sm:text-5xl lg:text-[3.4rem] font-black tracking-tight leading-[1.08] text-balance ${
+                    className={`font-syne text-3xl sm:text-5xl lg:text-[4.1rem] xl:text-[4.6rem] font-black tracking-[-0.03em] leading-[1.02] text-balance ${
                       isDark ? 'text-white' : 'text-[#111114]'
                     }`}
                   >
                     <span className="block">{localizedTitleLine1}</span>
                     {localizedTitleLine2 && (
-                      <span className="block oz-accent-text mt-0.5">
+                      <span className="oz-hero-outline block mt-0.5">
                         {localizedTitleLine2}
                       </span>
                     )}
@@ -735,8 +742,52 @@ export const HomePage: React.FC<HomePageProps> = ({
               {/* 3D Tilt Visual Showcase Card */}
               <div
                 key={`visual-${currentSlide.id}`}
-                className="lg:col-span-6 relative order-1 lg:order-2 oz-hero-slide-visual"
+                className="lg:col-span-6 relative order-1 lg:order-2 lg:-ms-14 xl:-ms-20 lg:z-20 oz-hero-slide-visual"
               >
+                {currentSlides.length > 1 && nextSlideData && (
+                  <button
+                    type="button"
+                    onClick={nextSlide}
+                    className={`absolute -bottom-5 start-5 z-30 hidden lg:flex items-center gap-3 rounded-2xl border p-2.5 pe-3 backdrop-blur-xl transition-transform hover:-translate-y-0.5 cursor-pointer ${
+                      isDark
+                        ? 'border-white/12 bg-[#111116]/85 shadow-2xl shadow-black/50'
+                        : 'border-black/10 bg-white/90 shadow-xl shadow-black/10'
+                    }`}
+                    aria-label={
+                      isRtl ? 'الشريحة التالية' : 'Next slide'
+                    }
+                  >
+                    <img
+                      src={resolveImageUrl(nextSlideData.image_url)}
+                      alt=""
+                      aria-hidden="true"
+                      className="h-14 w-14 rounded-xl object-cover"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                    <span className="text-start leading-tight">
+                      <span className="block font-mono text-[9px] font-bold uppercase tracking-[0.18em] text-[var(--oz-accent)]">
+                        {isRtl ? 'التالي' : 'NEXT'}
+                      </span>
+                      <span
+                        className={`block text-xs font-bold ${
+                          isDark ? 'text-white' : 'text-[#111114]'
+                        }`}
+                      >
+                        {!isRtl && nextSlideData.title_line1_en
+                          ? nextSlideData.title_line1_en
+                          : nextSlideData.title_line1_ar}
+                      </span>
+                    </span>
+                    <span
+                      className={`flex h-7 w-7 items-center justify-center rounded-full ${
+                        isDark ? 'bg-white/10 text-white' : 'bg-black/8 text-[#111114]'
+                      }`}
+                    >
+                      <ForwardArrow className="h-3.5 w-3.5" />
+                    </span>
+                  </button>
+                )}
                 <div
                   ref={heroFrameRef}
                   onPointerMove={handleFramePointerMove}
