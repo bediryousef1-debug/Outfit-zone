@@ -1968,6 +1968,8 @@ export const api = {
                       newProd.id,
                     image_url:
                       img.image_url,
+                    color:
+                      img.color || null,
                     sort_order:
                       idx,
                     is_primary:
@@ -2001,6 +2003,9 @@ export const api = {
                     color_hex:
                       v.color_hex ||
                       '#333333',
+                    image_url:
+                      v.image_url ||
+                      null,
                     size:
                       v.size,
                     stock_quantity:
@@ -2158,6 +2163,8 @@ export const api = {
                         id,
                       image_url:
                         img.image_url,
+                      color:
+                        img.color || null,
                       sort_order:
                         idx,
                       is_primary:
@@ -2213,6 +2220,12 @@ export const api = {
                           id,
                         color:
                           v.color,
+                        color_hex:
+                          v.color_hex ||
+                          '#333333',
+                        image_url:
+                          v.image_url ||
+                          null,
                         size:
                           v.size,
                         stock_quantity:

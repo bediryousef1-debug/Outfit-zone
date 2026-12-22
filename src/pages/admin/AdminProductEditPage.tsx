@@ -736,8 +736,15 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
         is_new: isNew,
         sort_order: sortOrder.trim() === '' ? null : Number(sortOrder),
 
-        images: isEditing && initialImages.current === JSON.stringify(images) ? undefined : images.map((img, idx) => ({
+        images: isEditing && images.length === 0 ? undefined : images.map((img, idx) => ({
           image_url: img.image_url,
+          // The storefront switches photos by the colour recorded on each
+          // image, so the colour picked in the "colour photo" dropdown has to
+          // travel with the image or the colour buttons have nothing to match.
+          color:
+            variantGroups.find(
+              (group) => group.image_url && group.image_url === img.image_url
+            )?.color || null,
           sort_order: idx,
           is_primary: img.is_primary,
         })),
