@@ -853,8 +853,14 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               isDark
                 ? 'bg-[#141418] border-neutral-800'
                 : 'bg-neutral-100 border-neutral-200'
-            } ${zoom.on ? 'cursor-zoom-out' : 'cursor-zoom-in'}`}
-            style={{ touchAction: zoom.on ? 'none' : 'pan-y' }}
+            }`}
+            style={{
+              // The frame's className must not change when the zoom toggles:
+              // React would rewrite the attribute and drop the reveal class the
+              // scroll observer added imperatively, leaving the frame invisible.
+              touchAction: zoom.on ? 'none' : 'pan-y',
+              cursor: zoom.on ? 'zoom-out' : 'zoom-in',
+            }}
             onPointerDown={(e) => {
               zoomDrag.current = { x: e.clientX, y: e.clientY, moved: false };
             }}
@@ -895,11 +901,23 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 product,
                 language
               )}
-              className="w-full h-full object-cover object-center transition-transform duration-500 ease-out motion-reduce:transition-none"
-              style={{
-                transform: zoom.on ? 'scale(2.2)' : 'scale(1)',
-                transformOrigin: `${zoom.x}% ${zoom.y}%`,
-              }}
+              className="w-full h-full object-cover object-center transition-all duration-500 ease-out motion-reduce:transition-none"
+              style={
+                zoom.on
+                  ? {
+                      // Magnify by resizing, not by transforming: the point the
+                      // finger landed on stays under the finger and the image
+                      // can never be transformed out of the frame.
+                      position: 'absolute',
+                      width: '220%',
+                      height: '220%',
+                      left: `${-1.2 * zoom.x}%`,
+                      top: `${-1.2 * zoom.y}%`,
+                      maxWidth: 'none',
+                      maxHeight: 'none',
+                    }
+                  : undefined
+              }
               fetchPriority="high"
             />
 
@@ -1361,77 +1379,83 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
             </div>
           </div>
 
-          {/* Description & Fabric Specifications */}
-          <div
-            data-reveal
-            className={`space-y-4 pt-4 border-t text-xs leading-relaxed ${
-              isDark
-                ? 'border-neutral-800'
-                : 'border-neutral-200'
-            }`}
-          >
-            {(language === 'en'
-              ? product.description_en ||
-                product.description
-              : product.description) && (
-              <div>
-                <h4
-                  className={`font-bold mb-1.5 text-sm ${
-                    isDark
-                      ? 'text-white'
-                      : 'text-neutral-900'
-                  }`}
-                >
-                  {t(
-                    'product.description',
-                    'Product Description'
-                  )}
-                </h4>
-
-                <p className="text-neutral-400 whitespace-pre-line">
-                  {customerCopy(
-                    language === 'en'
-                      ? product.description_en ||
-                          product.description
-                      : product.description
-                  )}
-                </p>
-              </div>
-            )}
-
-            {customerCopy(
-              language === 'en'
-                ? product.fabric_details_en ||
-                    product.fabric_details
-                : product.fabric_details
-            ) && (
-              <div>
-                <h4
-                  className={`font-bold mb-1.5 text-sm ${
-                    isDark
-                      ? 'text-white'
-                      : 'text-neutral-900'
-                  }`}
-                >
-                  {t(
-                    'product.fabric_details',
-                    'Fabric Details'
-                  )}
-                </h4>
-
-                <p className="text-neutral-400">
-                  {customerCopy(
-                    language === 'en'
-                      ? product.fabric_details_en ||
-                          product.fabric_details
-                      : product.fabric_details
-                  )}
-                </p>
-              </div>
-            )}
-          </div>
         </div>
       </div>
+
+      {/* Editorial body: the page keeps doing brand work after the buy module.
+          Materials and construction, set wide and quiet, not a spec table. */}
+      <section
+        className={`mt-12 sm:mt-20 border-t pt-10 sm:pt-14 ${
+          isDark ? 'border-neutral-800' : 'border-neutral-200'
+        }`}
+      >
+        <div data-reveal className="max-w-3xl">
+          <span className="oz-accent-text font-mono text-[11px] font-bold uppercase tracking-[0.18em] block mb-2.5">
+            {t('product.story_eyebrow', 'القصة والخامة')}
+          </span>
+          <h2
+            className={`text-2xl sm:text-[2rem] font-black leading-[1.15] tracking-[-0.02em] ${
+              isDark ? 'text-white' : 'text-neutral-950'
+            }`}
+          >
+            {getLocalizedProductName(product, language)}
+          </h2>
+        </div>
+
+        <div className="mt-8 sm:mt-10 grid gap-8 sm:gap-10 lg:grid-cols-2 lg:gap-16">
+          {(language === 'en'
+            ? product.description_en || product.description
+            : product.description) && (
+            <div data-reveal>
+              <h3
+                className={`font-mono text-[11px] font-bold uppercase tracking-[0.18em] mb-3 ${
+                  isDark ? 'text-neutral-400' : 'text-neutral-500'
+                }`}
+              >
+                {t('product.description', 'Product Description')}
+              </h3>
+              <p
+                className={`text-sm sm:text-base leading-[1.85] whitespace-pre-line ${
+                  isDark ? 'text-neutral-300' : 'text-neutral-700'
+                }`}
+              >
+                {customerCopy(
+                  language === 'en'
+                    ? product.description_en || product.description
+                    : product.description
+                )}
+              </p>
+            </div>
+          )}
+
+          {customerCopy(
+            language === 'en'
+              ? product.fabric_details_en || product.fabric_details
+              : product.fabric_details
+          ) && (
+            <div data-reveal>
+              <h3
+                className={`font-mono text-[11px] font-bold uppercase tracking-[0.18em] mb-3 ${
+                  isDark ? 'text-neutral-400' : 'text-neutral-500'
+                }`}
+              >
+                {t('product.fabric_details', 'Fabric Details')}
+              </h3>
+              <p
+                className={`text-sm sm:text-base leading-[1.85] ${
+                  isDark ? 'text-neutral-300' : 'text-neutral-700'
+                }`}
+              >
+                {customerCopy(
+                  language === 'en'
+                    ? product.fabric_details_en || product.fabric_details
+                    : product.fabric_details
+                )}
+              </p>
+            </div>
+          )}
+        </div>
+      </section>
 
       {/* Reviews & Comments Section */}
       <section
