@@ -40,6 +40,7 @@ The earlier pass is on `main` and holds. Six gaps were left over.
 | `server.ts` | Guide `Article` schema gains `image` | Google's Article rich result expects one |
 | `server.ts`, `src/App.tsx` | The four static pages' server-rendered description is the one the page shows after hydration | The server still carried older copy, so the crawler and the visitor read different descriptions |
 | `src/pages/ProductDetailPage.tsx` | The two sub-headings in the product description block are `h2` instead of `h4` (same classes, same look) | The rendered product page went `h1` → `h4`, skipping two levels |
+| `src/pages/HomePage.tsx`, `src/index.css`, `src/styles/cinematic-motion.css`, `src/motion/cinematic-home.css` | The home page gets its own `h1` (the store line the server already renders, visually hidden with `sr-only`), the hero slide title drops to `h2` and its subtitle to `h3`. Every hero selector in the three stylesheets was renamed with them (`h1` -> `h2`, `h2` -> `h3`), including the font-size clamp and the entrance animations | The carousel slide title was the page's only `h1`, so the page's main heading changed with the slider and read as a product name. Each element keeps exactly the rules it had before, and the new `h1` is `sr-only` inside the hero section, so nothing moves |
 
 ### Verified
 
@@ -50,16 +51,14 @@ The earlier pass is on `main` and holds. Six gaps were left over.
   description is the same before and after hydration.
 - Checked at 360px in a mobile browser on the live site: one `h1` on every page, heading order without
   skips apart from the product-page `h4`s fixed here, alt text on every image, no horizontal overflow.
+- Home page after the change, rendered in headless Chrome against a local production build at 360px: one
+  `h1` (the hidden store line, identical to the one the server renders), then the slide title as `h2`,
+  its subtitle as `h3`, then `h2` section headings and `h3` cards - no skipped levels. Also rendered
+  with no slides present (the loading and empty-hero paths): the page still carries its `h1`.
 
 ### Still open
 
-1. The home page's `h1` is the current hero slide's title, so it reads as a product name and changes
-   with the slider. It is a single `h1` and does not skip a level, so the checklist passes, but a
-   fixed store-level `h1` would be stronger. That is a copy decision, not a metadata one.
-2. `/policies/shipping` describes the fee as calculated per governorate. All 27 governorates have an
-   active rate row and every one of them is 80 EGP, so nothing a customer is charged contradicts the
-   page - the wording just describes a per-governorate difference that does not currently exist.
-3. Product copy can disagree with the catalogue: the Harley leather jacket's description lists sizes
+1. Product copy can disagree with the catalogue: the Harley leather jacket's description lists sizes
    M, L and XXL while only M is in stock. Catalog copy, not metadata.
 
 ---
