@@ -537,7 +537,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             }}
           />
 
-          <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 lg:py-10">
+          <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 pt-4 pb-10 sm:py-8 lg:py-10">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-12 items-center">
               {/* Text Column */}
               <div
@@ -570,7 +570,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 {/* Headline & Subtitle */}
                 <div className="space-y-2">
                   <h1
-                    className={`font-syne text-3xl sm:text-5xl lg:text-[4.1rem] xl:text-[4.6rem] font-black tracking-[-0.03em] leading-[1.02] text-balance ${
+                    className={`font-syne text-[2.6rem] sm:text-5xl lg:text-[4.1rem] xl:text-[4.6rem] font-black tracking-[-0.035em] leading-[0.95] text-balance ${
                       isDark ? 'text-white' : 'text-[#111114]'
                     }`}
                   >
@@ -802,7 +802,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                     }
                   }}
                   aria-label={isRtl ? `عرض ${localizedSubtitle}` : `View ${localizedSubtitle}`}
-                  className={`oz-hero-3d-frame group relative mx-auto max-w-[560px] lg:max-w-none aspect-[4/3] sm:aspect-[5/4] lg:aspect-[5/4] max-h-[300px] sm:max-h-[400px] lg:max-h-[470px] w-full rounded-3xl overflow-hidden border shadow-2xl cursor-pointer ${
+                  className={`oz-hero-3d-frame group relative mx-auto max-w-[560px] lg:max-w-none aspect-[4/5] sm:aspect-[5/4] lg:aspect-[5/4] max-h-[520px] sm:max-h-[400px] lg:max-h-[470px] w-full rounded-none sm:rounded-3xl -mx-4 sm:mx-auto overflow-hidden border-x-0 sm:border shadow-2xl cursor-pointer ${
                     isDark
                       ? 'bg-[#121216] border-white/15 hover:border-[var(--oz-accent-border)] shadow-black/60'
                       : 'bg-white border-black/10 hover:border-[var(--oz-accent-border)] shadow-black/15'
@@ -864,17 +864,17 @@ export const HomePage: React.FC<HomePageProps> = ({
       {/* Sleek Accent Marquee */}
       <ZoneMarquee />
 
-      <div className="space-y-14 sm:space-y-20 pt-10 sm:pt-14 pb-6">
+      <div className="space-y-20 sm:space-y-28 pt-12 sm:pt-16 pb-10">
         {/* =====================================================================
             2. TRUST FEATURES
             ===================================================================== */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6">
           <div
             data-reveal
-            className={`rounded-3xl p-5 sm:p-7 border grid grid-cols-2 md:grid-cols-4 gap-5 sm:gap-4 transition-colors ${
+            className={`grid grid-cols-2 md:grid-cols-4 gap-y-7 gap-x-4 border-y py-7 ${
               isDark
-                ? 'bg-[#101014] border-white/8 text-white'
-                : 'bg-white border-black/8 text-[#111114] shadow-xs'
+                ? 'border-white/10 text-white'
+                : 'border-black/10 text-[#111114]'
             }`}
           >
             {trustFeatures.map((feat) => {
@@ -882,19 +882,21 @@ export const HomePage: React.FC<HomePageProps> = ({
               return (
                 <div
                   key={feat.id}
-                  className="flex flex-col items-center justify-center text-center px-2 py-1"
+                  className="flex items-start gap-3 px-1 text-start"
                 >
-                  <div className="w-11 h-11 rounded-2xl oz-accent-pill flex items-center justify-center mb-3">
-                    <Icon className="w-5 h-5 stroke-[1.8]" />
+                  <Icon className="w-4 h-4 mt-0.5 shrink-0 text-[var(--oz-accent)] stroke-[1.6]" />
+                  <div className="min-w-0">
+                    <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] mb-1">
+                      {feat.title}
+                    </p>
+                    <p
+                      className={`text-[11px] leading-snug ${
+                        isDark ? 'text-neutral-400' : 'text-stone-500'
+                      }`}
+                    >
+                      {feat.subtitle}
+                    </p>
                   </div>
-                  <p className="text-sm font-extrabold mb-0.5">{feat.title}</p>
-                  <p
-                    className={`text-xs font-medium ${
-                      isDark ? 'text-neutral-400' : 'text-stone-500'
-                    }`}
-                  >
-                    {feat.subtitle}
-                  </p>
                 </div>
               );
             })}
@@ -912,7 +914,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   {language === 'en' ? 'EXPLORE' : 'تصفح الأقسام'}
                 </span>
                 <h2
-                  className={`text-2xl sm:text-3xl font-black tracking-tight ${
+                  className={`text-[1.75rem] sm:text-[2.15rem] font-black tracking-[-0.025em] leading-[1.1] ${
                     isDark ? 'text-white' : 'text-[#111114]'
                   }`}
                 >
@@ -972,7 +974,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                       className={`relative w-full overflow-hidden ${
                         isWideFeature
                           ? 'aspect-[16/9] lg:aspect-[16/9.6]'
-                          : 'aspect-[4/4.6] sm:aspect-[4/4.8]'
+                          : 'aspect-[3/4.1] sm:aspect-[4/4.8]'
                       } ${isDark ? 'bg-[#18181f]' : 'bg-[#efede7]'}`}
                     >
                       {categoryImage ? (
@@ -990,8 +992,20 @@ export const HomePage: React.FC<HomePageProps> = ({
                           decoding="async"
                         />
                       ) : (
-                        <div className="w-full h-full flex flex-col items-center justify-center opacity-40">
-                          <span className="font-syne text-3xl font-black">OZ</span>
+                        <div
+                          className={`w-full h-full flex items-end p-3.5 ${
+                            isDark
+                              ? 'bg-gradient-to-br from-[#1b1b22] via-[#141419] to-[#0d0d11]'
+                              : 'bg-gradient-to-br from-[#eeece6] via-[#e6e3da] to-[#dcd8ce]'
+                          }`}
+                        >
+                          <span
+                            className={`font-syne text-[1.35rem] font-black leading-[1.05] tracking-[-0.02em] ${
+                              isDark ? 'text-white/85' : 'text-[#111114]/85'
+                            }`}
+                          >
+                            {localizedCategoryName}
+                          </span>
                         </div>
                       )}
                       <div
@@ -1108,7 +1122,9 @@ export const HomePage: React.FC<HomePageProps> = ({
               {t('home.no_products', 'لا توجد منتجات متاحة حاليًا.')}
             </div>
           ) : (
-            <div className={`grid gap-3.5 sm:gap-5 ${featuredGridClass}`}>
+            // On a phone the featured shelf is one row of two: fewer pieces,
+            // each one bigger, instead of a four-up wall.
+            <div className={`grid gap-3.5 sm:gap-5 ${featuredGridClass} [&>*:nth-child(n+3)]:hidden sm:[&>*:nth-child(n+3)]:block`}>
               {featuredProducts.map((product, idx) => (
                 <ProductCard
                   key={product.id}
@@ -1222,7 +1238,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   {t('home.reviews_title', 'آراء عملائنا')}
                 </span>
                 <h2
-                  className={`text-2xl sm:text-3xl font-black tracking-tight ${
+                  className={`text-[1.75rem] sm:text-[2.15rem] font-black tracking-[-0.025em] leading-[1.1] ${
                     isDark ? 'text-white' : 'text-[#111114]'
                   }`}
                 >
