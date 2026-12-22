@@ -99,7 +99,14 @@ export const Header: React.FC<HeaderProps> = ({
               className="hidden sm:inline-block h-1.5 w-1.5 rounded-full bg-[#d8ae73] shrink-0"
               aria-hidden="true"
             />
-            <span className="leading-relaxed tracking-tight truncate">
+            {/* On a phone the full sentence cannot fit on one line, and a
+                clipped announcement reads as a defect. Short version only. */}
+            <span className="sm:hidden leading-relaxed tracking-tight truncate">
+              {language === 'en'
+                ? 'Cash on delivery across Egypt'
+                : 'الدفع عند الاستلام داخل جميع المحافظات'}
+            </span>
+            <span className="hidden sm:inline leading-relaxed tracking-tight truncate">
               {localizedAnnouncement}
             </span>
             <span
