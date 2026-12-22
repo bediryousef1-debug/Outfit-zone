@@ -21,9 +21,14 @@ View your app in AI Studio: https://ai.studio/apps/e12086fe-488b-4f0c-87f5-d19d3
 
 ## Handover — two-day year-end sale, December 2026
 
-**Status:** on the branch `feat/end-of-year-sale`, not merged. The sale rows are already in the database
-and dormant: they start on their own at 00:00 Cairo on Thursday 24 December 2026 and stop on their own at
-00:00 on Saturday 26 December 2026.
+**Status:** merged to `main` in `23cc642` (squash of PR #61) and deployed to https://outfitzone-eg.vercel.app
+straight after the merge. The sale rows are in the database and dormant: they start on their own at 00:00
+Cairo on Thursday 24 December 2026 and stop on their own at 00:00 on Saturday 26 December 2026.
+
+Checked on the live link right after the deploy: `/api/sale` answers `active: false`, home, a product page,
+the cart and checkout load with no console errors, and every price is the normal one (the sneakers show 550,
+not the 430 they will show on Thursday). The 32 products that discount by under 3 percent stay in the sale as
+seeded, by the owner's decision.
 
 **Why:** the owner asked for Thursday 24 and Friday 25 December to sell at the supplier's own price, with the
 normal price struck through next to it, a strip that says when the sale ends, and no manual step to put the
