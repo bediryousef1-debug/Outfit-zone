@@ -211,6 +211,83 @@ async function getLiveSale(): Promise<LiveSale | null> {
 }
 
 // ==============================================================================
+// Buy two pairs, 10% off the cheaper one
+//
+// The storefront shows this offer, so the order has to charge it too. It is
+// worked out here from the catalogue's own categories and the price the product
+// is actually selling at, never from numbers the browser sends.
+// ==============================================================================
+
+const SHOES_CATEGORY_ID = 'ccdbb692-a82e-4976-9360-d105ad6ec6b1';
+
+async function computePairsOfferDiscount(
+  items: any[],
+  liveSale: LiveSale | null
+): Promise<number> {
+  if (!Array.isArray(items) || items.length < 2) return 0;
+
+  const productIds = Array.from(
+    new Set(items.map((item: any) => String(item.product_id || '')).filter(Boolean))
+  );
+  if (productIds.length === 0) return 0;
+
+  // product id -> { price, isShoe }
+  const info = new Map<string, { price: number; isShoe: boolean }>();
+
+  if (supabaseClient) {
+    try {
+      const { data, error } = await supabaseClient
+        .from('products')
+        .select('id, price, category_id, category:categories(slug)')
+        .in('id', productIds);
+      if (error) throw error;
+      for (const row of data || []) {
+        const slug = String((row as any)?.category?.slug || '');
+        info.set(String((row as any).id), {
+          price: Number((row as any).price) || 0,
+          isShoe: (row as any).category_id === SHOES_CATEGORY_ID || slug === 'shoes',
+        });
+      }
+    } catch (error) {
+      console.error('[Pairs offer] Could not read product categories:', error);
+      return 0;
+    }
+  } else {
+    for (const productId of productIds) {
+      const product = db.products.find((p: any) => String(p.id) === productId);
+      if (!product) continue;
+      const category = db.categories.find((c: any) => c.id === product.category_id);
+      info.set(productId, {
+        price: Number(product.price) || 0,
+        isShoe: product.category_id === SHOES_CATEGORY_ID || category?.slug === 'shoes',
+      });
+    }
+  }
+
+  const units: number[] = [];
+  for (const item of items) {
+    const productId = String(item.product_id || '');
+    const entry = info.get(productId);
+    if (!entry || !entry.isShoe) continue;
+    const quantity = Math.max(0, Math.floor(Number(item.quantity) || 0));
+    const salePrice = liveSale ? liveSale.prices[productId] : undefined;
+    const price = typeof salePrice === 'number' ? salePrice : entry.price;
+    if (!Number.isFinite(price) || price <= 0) continue;
+    for (let i = 0; i < quantity; i += 1) units.push(price);
+  }
+
+  if (units.length < 2) return 0;
+
+  units.sort((a, b) => a - b);
+  const pairs = Math.floor(units.length / 2);
+  let discount = 0;
+  for (let i = 0; i < pairs; i += 1) {
+    discount += Math.round((units[i * 2] * 10) / 100);
+  }
+  return discount;
+}
+
+// ==============================================================================
 // Dynamic Data Store (Mirrors Supabase PostgreSQL tables + Disk Persistence)
 // ==============================================================================
 
@@ -4362,7 +4439,13 @@ app.post(
         ) {
           const rpcSubtotal = Number(data.subtotal) || computedItemsSubtotal;
           const rpcShippingFee = Number(data.shipping_fee) || 0;
-          const finalDiscount = couponDiscountAmount;
+          // The buy-two-pairs offer is part of the price the customer was shown,
+          // so it is charged on the order as well as the coupon.
+          const pairsDiscount = await computePairsOfferDiscount(items, await getLiveSale());
+          const finalDiscount = Math.min(
+            rpcSubtotal,
+            Math.max(0, pairsDiscount) + Math.max(0, couponDiscountAmount)
+          );
           const finalTotal = Math.max(0, rpcSubtotal - finalDiscount) + rpcShippingFee;
 
           const orderRecord: OrderRecord = {
@@ -4430,7 +4513,7 @@ app.post(
             db.orders
           );
 
-          // Update coupon discount and order source in Supabase order record
+          // Update discount and order source in Supabase order record
           if (finalDiscount > 0 || order_source) {
             try {
               await supabaseClient

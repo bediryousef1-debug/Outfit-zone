@@ -19,6 +19,41 @@ View your app in AI Studio: https://ai.studio/apps/e12086fe-488b-4f0c-87f5-d19d3
 3. Run the app:
    `npm run dev`
 
+## Handover — the checkout now stores the discount it shows, December 2026
+
+**Status:** on the branch `fix/order-discount-persistence`, not merged.
+
+**Why:** the checkout shows a coupon discount and the "buy two pairs" offer, and the server tried to write
+both onto the order after creating it. The `orders` table had no `discount_amount`, `coupon_code` or
+`order_source` column, so that write failed silently and every stored order kept the full price. A customer
+using OZ10 saw 10 percent off and the order, the receipt and the admin all showed the full amount. The pairs
+offer had the same problem and was worse: it was worked out only in the browser.
+
+### What changed
+
+| Area | Change | Why |
+| --- | --- | --- |
+| `supabase/migrations/017_order_discount_columns.sql` | `orders.discount_amount`, `orders.coupon_code`, `orders.order_source` | The columns the order code already wrote |
+| `server.ts` | `computePairsOfferDiscount()` reads each cart line's category from the catalogue and the price the product is selling at (sale price when a sale is running), then takes 10 percent off the cheaper of every two shoe units | The offer is part of the price the customer was shown, so the order has to charge it, and it must not come from numbers the browser sends |
+| `server.ts` | The stored discount is the pairs offer plus the coupon, capped at the subtotal, and `total = subtotal - discount + shipping` | One total, the same one the customer saw |
+
+### Verified on a local build against the live database
+
+- Two pairs, 1,400 and 350: subtotal 1,750, discount 35 (10 percent of the cheaper pair), total 1,795 with
+  shipping, stored on the order as 35.
+- The same order with OZ10: discount 207 (35 pairs plus 172 coupon), total 1,623, stored with the coupon code.
+- Every test order, its items and its stock movement were removed afterwards.
+
+### Held for the owner
+
+- the coupon's `used_count` is never incremented: the coupons live in `data/coupons.json` on the server and
+  there is no coupons table in the database, so `max_uses_per_customer` is enforced only by the server check
+  that reads the orders list;
+- the discount is written a moment after the order is created, so an order exists at full price for about a
+  second before the update lands.
+
+---
+
 ## Handover — two-day year-end sale, December 2026
 
 **Status:** merged to `main` in `23cc642` (squash of PR #61) and deployed to https://outfitzone-eg.vercel.app
