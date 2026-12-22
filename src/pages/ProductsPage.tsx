@@ -303,7 +303,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
     <div data-oz-scene className="max-w-7xl mx-auto px-3.5 sm:px-6 py-6 sm:py-8 w-full max-w-full overflow-x-hidden">
 
       {/* Title */}
-      <div className="mb-8 space-y-4">
+      <div data-reveal className="mb-8 space-y-4">
         <div className="text-right">
           <span
             className={`mb-2 block font-mono text-[10px] font-bold uppercase tracking-[0.22em] ${
@@ -349,7 +349,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
           {/* Collection meta: count on one side, sort on the other (desktop).
               Phones keep the single Filter & Sort sheet. */}
           <div
-            className={`mt-4 flex items-center justify-between gap-4 border-t pt-3 ${
+            className={`mt-4 hidden sm:flex items-center justify-between gap-4 border-t pt-3 ${
               isDark ? 'border-white/10' : 'border-black/8'
             }`}
           >
@@ -386,7 +386,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
         </div>
 
         {/* Search & Filter Controls */}
-        <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+        <div data-reveal className="flex flex-row gap-2.5 items-center justify-between">
 
           {/* Search */}
           <div className="relative flex-1 max-w-md">
@@ -441,7 +441,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
               onClick={() =>
                 setIsFilterModalOpen(true)
               }
-              className={`flex items-center gap-2 py-2.5 px-4 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
+              className={`flex shrink-0 items-center gap-2 py-2.5 px-3 sm:px-4 rounded-lg border text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                 activeFiltersCount > 0
                   ? isDark
                     ? 'bg-neutral-800 text-white border-neutral-600'
@@ -491,7 +491,14 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
         </div>
 
         {/* Categories */}
-        <div data-oz-category-chips className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none text-xs w-full max-w-full min-w-0">
+        <div
+          data-oz-category-chips
+          className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none text-xs w-full max-w-full min-w-0 -mx-3.5 px-3.5 sm:mx-0 sm:px-0"
+          style={{
+            maskImage: 'linear-gradient(to right, transparent 0, black 26px)',
+            WebkitMaskImage: 'linear-gradient(to right, transparent 0, black 26px)',
+          }}
+        >
 
           <button
             onClick={() => selectCategory('')}
@@ -594,7 +601,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
+          <div data-reveal className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
             {filteredProducts.map((product, index) => (
               <ProductCard
                 key={product.id}

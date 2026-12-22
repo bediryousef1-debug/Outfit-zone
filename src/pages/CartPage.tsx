@@ -187,7 +187,9 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
             return (
               <div
                 key={item.variantId}
-                data-oz-cart-row className={`p-4 sm:p-5 rounded-2xl border flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between transition-colors ${
+                data-oz-cart-row
+                data-reveal
+                className={`p-4 sm:p-5 rounded-2xl border flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between transition-colors ${
                   isDark
                     ? 'bg-[#121216] border-neutral-800/80'
                     : 'bg-white border-neutral-200 shadow-sm'
@@ -213,7 +215,7 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
                           `/products/${item.product.slug}`
                         )
                       }
-                      className={`font-bold text-sm transition-colors text-right line-clamp-1 cursor-pointer ${
+                      className={`font-bold text-sm transition-colors text-right line-clamp-2 cursor-pointer ${
                         isDark
                           ? 'text-white hover:text-neutral-300'
                           : 'text-neutral-900 hover:text-neutral-600'
@@ -430,6 +432,7 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
 
         {/* Order Summary Sidebar */}
         <div
+          data-reveal
           className={`lg:col-span-4 p-5 sm:p-6 rounded-2xl border space-y-6 sticky top-24 ${
             isDark
               ? 'bg-[#121216] border-neutral-800'

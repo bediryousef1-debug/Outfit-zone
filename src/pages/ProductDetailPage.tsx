@@ -843,7 +843,10 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
         {/* Left/Right Column: Image Gallery with Color-Specific Images */}
         <div className="lg:col-span-7 space-y-4 min-w-0">
           <div
-            className={`relative aspect-[3/4] w-full rounded-3xl overflow-hidden border shadow-2xl transition-all duration-300 ${
+            data-reveal
+            data-tilt-surface
+            data-tilt-max="4"
+            className={`oz-tilt relative aspect-[3/4] w-full rounded-3xl overflow-hidden border shadow-2xl transition-all duration-300 ${
               isDark
                 ? 'bg-[#141418] border-neutral-800'
                 : 'bg-neutral-100 border-neutral-200'
@@ -933,7 +936,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
         {/* Right/Left Column: Purchase Module */}
         <div className="lg:col-span-5 space-y-6 lg:sticky lg:top-24">
           {/* Category & Title */}
-          <div>
+          <div data-reveal>
             <div className="text-xs font-bold text-neutral-400 uppercase tracking-wider mb-1.5 flex items-center gap-2">
               <span>
                 {getLocalizedCategoryName(
@@ -1007,37 +1010,48 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
             </div>
           )}
 
-          {/* Pricing */}
+          {/* Pricing. On a phone the price keeps the whole line and the cash
+              note drops underneath, so a long price never wraps mid-number. */}
           <div
-            className={`flex items-baseline gap-3 pb-4 border-b ${
+            data-reveal
+            className={`pb-4 border-b ${
               isDark
                 ? 'border-neutral-800'
                 : 'border-neutral-200'
             }`}
           >
-            <span
-              className={`text-3xl sm:text-4xl font-black font-mono-numbers ${
-                isDark
-                  ? 'text-white'
-                  : 'text-neutral-950'
-              }`}
-            >
-              {formatPrice(
-                livePrice,
-                language
-              )}
-            </span>
-
-            {hasDiscount && (
-              <span className="text-base sm:text-lg text-neutral-400 line-through font-mono-numbers">
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span
+                className={`text-3xl sm:text-4xl font-black font-mono-numbers whitespace-nowrap ${
+                  isDark
+                    ? 'text-white'
+                    : 'text-neutral-950'
+                }`}
+              >
                 {formatPrice(
-                  comparePrice!,
+                  livePrice,
                   language
                 )}
               </span>
-            )}
 
-            <span className="text-xs text-neutral-400 ms-auto">
+              {hasDiscount && (
+                <span className="text-base sm:text-lg text-neutral-400 line-through font-mono-numbers whitespace-nowrap">
+                  {formatPrice(
+                    comparePrice!,
+                    language
+                  )}
+                </span>
+              )}
+
+              <span className="hidden sm:inline text-xs text-neutral-400 ms-auto">
+                {t(
+                  'product.cash_on_delivery',
+                  '(Cash on Delivery)'
+                )}
+              </span>
+            </div>
+
+            <span className="mt-1.5 block text-[11px] text-neutral-400 sm:hidden">
               {t(
                 'product.cash_on_delivery',
                 '(Cash on Delivery)'
@@ -1141,7 +1155,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               2. [ Add to Bag ] — SECONDARY CTA
               3. WhatsApp size inquiry
               ================================================================= */}
-          <div className="space-y-3 pt-2">
+          <div data-reveal className="space-y-3 pt-2">
             {/* Primary CTA: DIRECT ORDER */}
             <button
               onClick={handleDirectOrder}
@@ -1256,6 +1270,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
 
           {/* Trust Highlights */}
           <div
+            data-reveal
             className={`p-4 rounded-2xl border space-y-3 text-xs transition-colors ${
               isDark
                 ? 'bg-[#121216] border-neutral-800/80 text-neutral-300'
@@ -1306,6 +1321,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
 
           {/* Description & Fabric Specifications */}
           <div
+            data-reveal
             className={`space-y-4 pt-4 border-t text-xs leading-relaxed ${
               isDark
                 ? 'border-neutral-800'

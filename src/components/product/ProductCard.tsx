@@ -291,7 +291,7 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
             </div>
 
             <TitleTag
-              className={`text-sm sm:text-[15px] font-bold leading-snug line-clamp-1 transition-colors ${
+              className={`text-sm sm:text-[15px] font-bold leading-snug line-clamp-2 min-h-[2.5em] transition-colors ${
                 isDark
                   ? 'text-white group-hover:text-[var(--oz-accent)]'
                   : 'text-[#111114] group-hover:text-[var(--oz-accent)]'

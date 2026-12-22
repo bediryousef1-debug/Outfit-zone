@@ -870,6 +870,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             ===================================================================== */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6">
           <div
+            data-reveal
             className={`rounded-3xl p-5 sm:p-7 border grid grid-cols-2 md:grid-cols-4 gap-5 sm:gap-4 transition-colors ${
               isDark
                 ? 'bg-[#101014] border-white/8 text-white'
@@ -1215,7 +1216,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             ===================================================================== */}
         {!reviewsLoading && reviews.length > 0 && (
           <section className="oz-cv-section max-w-7xl mx-auto px-4 sm:px-6">
-            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8">
+            <div data-reveal className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8">
               <div className="text-start">
                 <span className="oz-accent-text font-mono text-[11px] font-bold uppercase tracking-[0.18em] block mb-1.5">
                   {t('home.reviews_title', 'آراء عملائنا')}
