@@ -62,7 +62,12 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
   const [descriptionEn, setDescriptionEn] = useState('');
   const [fabricDetails, setFabricDetails] = useState('');
   const [fabricDetailsEn, setFabricDetailsEn] = useState('');
-  const supplierUrl = fabricDetailsEn.trim().startsWith('http') ? fabricDetailsEn.trim() : '';
+  // The supplier link lives in data/supplier-sources.json (the same map the
+  // products list button reads). Older rows kept it in fabric_details_en, so
+  // fall back to that when the map has nothing usable.
+  const [mappedSupplierUrl, setMappedSupplierUrl] = useState('');
+  const fabricSupplierUrl = fabricDetailsEn.trim().startsWith('http') ? fabricDetailsEn.trim() : '';
+  const supplierUrl = mappedSupplierUrl || fabricSupplierUrl;
   const [categoryId, setCategoryId] = useState('');
   const [price, setPrice] = useState('450');
   const [compareAtPrice, setCompareAtPrice] = useState('');
@@ -139,6 +144,17 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
             setDescriptionEn(found.description_en || '');
             setFabricDetails(found.fabric_details || '');
             setFabricDetailsEn(found.fabric_details_en || '');
+
+            // Load the supplier link from the map so the button works even when
+            // fabric_details_en carries no URL. Reject anything that is not a
+            // single absolute URL (some old rows hold several links in one string).
+            try {
+              const source = await api.adminGetSupplierSource(productId);
+              const candidate = (source?.url || '').trim();
+              if (/^https?:\/\/\S+$/.test(candidate)) setMappedSupplierUrl(candidate);
+            } catch {
+              // no map entry: the button stays disabled
+            }
             setCategoryId(found.category_id || cats[0]?.id || '');
             setPrice(String(found.price));
             setCompareAtPrice(
