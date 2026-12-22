@@ -641,11 +641,18 @@ export const HomePage: React.FC<HomePageProps> = ({
           1. HERO SECTION & SLIDER
           ===================================================================== */}
 
-      {storeLoading && !currentSlide && (
-        <div
-          className="oz-hero-loading-reserve"
-          aria-hidden="true"
-        />
+      {!currentSlide && (
+        <>
+          {/* Page-level heading. The hero is a carousel, so its slide titles cannot
+              be the page's only h1; this is visually hidden and adds no layout. */}
+          <h1 className="sr-only">ملابس رجالي وستريت وير من Outfit Zone</h1>
+          {storeLoading && (
+            <div
+              className="oz-hero-loading-reserve"
+              aria-hidden="true"
+            />
+          )}
+        </>
       )}
 
       {currentSlide && (
@@ -681,6 +688,9 @@ export const HomePage: React.FC<HomePageProps> = ({
             : 'Outfit Zone offers and collections'
         }
       >
+        {/* Page-level heading. The hero is a carousel, so its slide titles cannot
+            be the page's only h1; this is visually hidden and adds no layout. */}
+        <h1 className="sr-only">ملابس رجالي وستريت وير من Outfit Zone</h1>
         <div className="oz-hero-zone-word" data-oz-zone-parallax aria-hidden="true"><span>OUTFIT ZONE</span></div>
         <div className="oz-hero-content relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-3 sm:py-5 lg:py-6">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 lg:gap-10 items-center">
@@ -702,7 +712,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               </div>
 
               <div className="space-y-0.5 sm:space-y-1 flex flex-col justify-center">
-                <h1 key={currentSlide.id} className="font-syne text-2xl xs:text-3xl sm:text-4xl lg:text-5xl font-black uppercase tracking-tight leading-[0.98] break-words hyphens-auto">
+                <h2 key={currentSlide.id} className="font-syne text-2xl xs:text-3xl sm:text-4xl lg:text-5xl font-black uppercase tracking-tight leading-[0.98] break-words hyphens-auto">
                   <span
                     className={`block transition-colors duration-300 ${
                       isDark ? 'text-white' : 'text-black'
@@ -720,15 +730,15 @@ export const HomePage: React.FC<HomePageProps> = ({
                   >
                     {localizedTitleLine2}
                   </span>
-                </h1>
+                </h2>
 
-                <h2
+                <h3
                   className={`text-lg sm:text-2xl lg:text-3xl font-extrabold pt-1 sm:pt-2 transition-colors duration-300 ${
                     isDark ? 'text-neutral-100' : 'text-neutral-900'
                   }`}
                 >
                   {localizedSubtitle}
-                </h2>
+                </h3>
               </div>
 
               <p
