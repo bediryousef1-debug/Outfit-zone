@@ -39,10 +39,18 @@ export function ZoneMarquee() {
   );
 
   return (
-    <div className="oz-marquee-band" ref={bandRef} aria-hidden="true" dir="ltr">
-      <div className="oz-marquee-track">
-        {renderGroup('a')}
-        {renderGroup('b')}
+    <div className="oz-marquee-stack" ref={bandRef} aria-hidden="true" dir="ltr">
+      <div className="oz-marquee-band">
+        <div className="oz-marquee-track">
+          {renderGroup('a')}
+          {renderGroup('b')}
+        </div>
+      </div>
+      <div className="oz-marquee-band">
+        <div className="oz-marquee-track oz-marquee-track--reverse">
+          {renderGroup('c')}
+          {renderGroup('d')}
+        </div>
       </div>
     </div>
   );

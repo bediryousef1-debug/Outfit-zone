@@ -87,6 +87,25 @@ const FRAGMENT_SHADER = `
 
     vec3 col = mix(lightCol, darkCol, u_dark);
 
+    // ---- Gold dust: two parallaxed layers of motes give the silk real depth ----
+    float dust = 0.0;
+    for (int layer = 0; layer < 2; layer++) {
+      float fl = float(layer);
+      vec2 grid = p * (13.0 + fl * 9.0) + vec2(t * (0.03 + fl * 0.02), -t * (0.014 + fl * 0.01));
+      grid += u_pointer * (0.18 - fl * 0.07);
+      vec2 cell = floor(grid);
+      vec2 local = fract(grid) - 0.5;
+      float rnd = hash(cell + fl * 51.0);
+      // Only a minority of cells carry a mote, so the field reads as dust, not noise.
+      float presence = step(0.62, hash(cell + fl * 13.7));
+      float radius = mix(0.028, 0.075, rnd) * (1.0 - fl * 0.28);
+      float mote = smoothstep(radius, radius * 0.25, length(local)) * presence;
+      float twinkle = 0.45 + 0.55 * sin(t * (0.5 + rnd * 1.1) + rnd * 6.283);
+      dust += mote * twinkle * (0.85 - fl * 0.4);
+    }
+    vec3 dustGold = mix(vec3(0.52, 0.36, 0.14), vec3(0.90, 0.75, 0.52), u_dark);
+    col += dustGold * dust * 0.16;
+
     // Gentle vignette so headline and hero product card remain the unmistakable focal point
     float vig = smoothstep(1.38, 0.28, length((uv - 0.5) * vec2(1.08, 1.15)));
     vec3 vigEdgeDark = vec3(0.025, 0.025, 0.032);

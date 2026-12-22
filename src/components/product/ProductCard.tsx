@@ -114,12 +114,14 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
       <a
         data-oz-motion-card
         data-oz-lcp-priority={priority ? 'true' : undefined}
+        data-tilt-surface
+        data-tilt-max="5"
         href={`/products/${product.slug}`}
         onClick={(event) => {
           event.preventDefault();
           onSelect(product.slug);
         }}
-        className={`group cursor-pointer oz-card-hover flex flex-col rounded-2xl overflow-hidden border ${
+        className={`oz-tilt group cursor-pointer oz-card-hover flex flex-col rounded-2xl overflow-hidden border ${
           isDark
             ? 'bg-[#121216] border-white/10 hover:border-[var(--oz-accent-border)]'
             : 'bg-white border-black/8 hover:border-[var(--oz-accent-border)]'

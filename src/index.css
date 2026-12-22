@@ -372,7 +372,7 @@ html[dir='rtl'] .oz-scroll-progress {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .oz-marquee-band.oz-marquee-visible .oz-marquee-track {
+  .oz-marquee-stack.oz-marquee-visible .oz-marquee-track {
     animation: ozMarqueeSlide 28s linear infinite;
   }
   .oz-marquee-band:hover .oz-marquee-track {
@@ -437,4 +437,144 @@ html.light footer .text-neutral-400 {
   .oz-scroll-progress {
     display: none;
   }
+}
+
+/* ============================================================================
+   Depth layer: 3D tilt surfaces, specular sheen, scroll reveal, dual marquee
+   ============================================================================ */
+
+/* ---- 3D tilt surface ------------------------------------------------------ */
+.oz-tilt {
+  position: relative;
+  transform-style: preserve-3d;
+  transform: perspective(950px) rotateX(var(--oz-tilt-x, 0deg)) rotateY(var(--oz-tilt-y, 0deg))
+    scale(var(--oz-tilt-scale, 1));
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  touch-action: pan-y;
+}
+
+.oz-tilt[data-tilt='on'] {
+  transition: transform 0.09s linear;
+}
+
+/* Stacked-layer shadow reads as depth even in a still frame. */
+.oz-hero-3d-frame {
+  box-shadow:
+    0 34px 80px -24px rgba(0, 0, 0, 0.62),
+    0 0 0 1px rgba(216, 174, 115, 0.16),
+    18px 18px 0 -10px rgba(216, 174, 115, 0.09);
+}
+
+.oz-tilt__sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    220px circle at var(--oz-sheen-x, 50%) var(--oz-sheen-y, 50%),
+    color-mix(in srgb, var(--oz-accent) 42%, transparent),
+    transparent 70%
+  );
+  mix-blend-mode: soft-light;
+  transition: opacity 0.35s ease;
+}
+
+.oz-tilt[data-tilt='on'] .oz-tilt__sheen {
+  opacity: 0.85;
+}
+
+/* Children that should read as floating above the surface. */
+.oz-tilt__raise {
+  transform: translateZ(38px);
+  transform-style: preserve-3d;
+}
+
+/* ---- Scroll reveal ------------------------------------------------------- */
+html.oz-reveal-ready [data-reveal]:not(.is-revealed) {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0) scale(0.988);
+}
+
+html.oz-reveal-ready [data-reveal] {
+  transition:
+    opacity 0.72s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.72s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: calc(var(--oz-reveal-i, 0) * 48ms);
+}
+
+/* ---- Dual marquee -------------------------------------------------------- */
+.oz-marquee-stack {
+  display: grid;
+}
+
+.oz-marquee-track--reverse {
+  animation-direction: reverse;
+  opacity: 0.5;
+}
+
+.oz-marquee-stack .oz-marquee-band + .oz-marquee-band {
+  border-top: none;
+}
+
+.oz-marquee-band:hover .oz-marquee-track,
+.oz-marquee-band:focus-within .oz-marquee-track {
+  animation-play-state: paused;
+}
+
+/* ---- Section band shell -------------------------------------------------- */
+.oz-band-shell {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.oz-band-shell > * {
+  position: relative;
+  z-index: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oz-tilt,
+  .oz-tilt[data-tilt='on'] {
+    transform: none !important;
+    transition: none !important;
+  }
+  .oz-tilt__sheen {
+    display: none;
+  }
+  html.oz-reveal-ready [data-reveal],
+  html.oz-reveal-ready [data-reveal]:not(.is-revealed) {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .oz-marquee-track--reverse {
+    animation: none;
+  }
+}
+
+/* Slow gold light sweep across the hero stage: pure compositor work, no JS. */
+@media (prefers-reduced-motion: no-preference) {
+  .oz-hero-stage::after {
+    content: '';
+    position: absolute;
+    inset: -25% -10%;
+    z-index: 2;
+    pointer-events: none;
+    background: linear-gradient(
+      104deg,
+      transparent 38%,
+      rgba(216, 174, 115, 0.09) 49%,
+      rgba(255, 255, 255, 0.05) 52%,
+      transparent 63%
+    );
+    animation: ozHeroSweep 11s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+    will-change: transform;
+  }
+}
+
+@keyframes ozHeroSweep {
+  0% { transform: translate3d(-38%, 0, 0); }
+  55%, 100% { transform: translate3d(38%, 0, 0); }
 }

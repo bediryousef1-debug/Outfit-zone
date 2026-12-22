@@ -25,6 +25,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { getResponsiveImageSrcSet, resolveImageUrl } from '../utils/imageHelper';
 import { ZoneMarquee } from '../motion/ZoneMarquee';
 import { HeroWebGLCanvas } from '../components/webgl/HeroWebGLCanvas';
+import { SilkField } from '../components/webgl/SilkField';
 
 interface HomePageProps {
   onNavigate: (path: string) => void;
@@ -466,6 +467,14 @@ export const HomePage: React.FC<HomePageProps> = ({
           {/* Real-time 3D WebGL sculpted fabric/light backdrop */}
           <HeroWebGLCanvas isDark={isDark} />
 
+          {/* Second WebGL plane: gold ribbon mesh drifting behind the copy */}
+          <SilkField
+            isDark={isDark}
+            variant="mesh"
+            intensity={0.9}
+            className="z-[1] hidden opacity-70 sm:block"
+          />
+
           {/* Subtle ambient radial grid texture for editorial polish */}
           <div
             aria-hidden="true"
@@ -826,7 +835,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               </button>
             </div>
 
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5" data-reveal>
               {activeCategories.map((cat, idx) => {
                 const categoryImage = cat.image_url ? resolveImageUrl(cat.image_url) : null;
                 const localizedCategoryName =
@@ -840,8 +849,10 @@ export const HomePage: React.FC<HomePageProps> = ({
                 return (
                   <div
                     key={cat.id}
+                    data-tilt-surface
+                    data-tilt-max="6"
                     onClick={() => handleCategoryNavigate(cat.id)}
-                    className={`group cursor-pointer oz-card-hover rounded-2xl overflow-hidden border flex flex-col ${
+                    className={`oz-tilt group cursor-pointer oz-card-hover rounded-2xl overflow-hidden border flex flex-col ${
                       isWideFeature ? 'col-span-2 lg:col-span-2' : ''
                     } ${
                       isDark
@@ -960,7 +971,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           </div>
 
           {isLoading ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5" data-reveal>
               {[1, 2, 3, 4].map((i) => (
                 <div
                   key={i}
@@ -1015,7 +1026,9 @@ export const HomePage: React.FC<HomePageProps> = ({
             5. EDITORIAL BRAND BANNER
             ===================================================================== */}
         <section className="oz-cv-section max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="relative rounded-3xl overflow-hidden border border-white/10 bg-[#0d0d11] text-white p-6 sm:p-10 lg:p-14">
+          <div className="relative rounded-3xl overflow-hidden border border-white/10 bg-[#0d0d11] text-white p-6 sm:p-10 lg:p-14" data-reveal>
+            {/* Ambient 3D dust field keeps the editorial band from reading flat */}
+            <SilkField isDark variant="mesh" intensity={0.75} className="opacity-80" />
             {/* Warm bronze ambient light corner */}
             <div
               aria-hidden="true"
@@ -1278,7 +1291,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5" data-reveal>
               {reviews.map((review) => {
                 const productSlug = review.product?.slug;
                 return (

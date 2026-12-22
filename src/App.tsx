@@ -11,6 +11,8 @@ import { MobileBottomNav } from './components/layout/MobileBottomNav';
 import { SocialBar } from './components/layout/SocialBar';
 import { WhatsAppFloatingButton } from './components/layout/WhatsAppFloatingButton';
 import { HomePage } from './pages/HomePage';
+import { useTiltSurfaces } from './hooks/useTilt3D';
+import { useScrollReveal } from './motion/reveal';
 import { initSourceTracker } from './utils/sourceTracker';
 import { getSeoCategory } from './data/seoCategories';
 import { getSeoGuide } from './data/seoGuides';
@@ -72,6 +74,11 @@ function AppContent() {
   useEffect(() => { if (isCartOpen) setCartDrawn(true); }, [isCartOpen]);
   const { isDark } = useTheme();
   const { language } = useLanguage();
+
+  // Site-wide depth layer: 3D tilt on marked surfaces and scroll reveal on
+  // marked blocks. Both no-op under prefers-reduced-motion.
+  useTiltSurfaces();
+  useScrollReveal();
 
   // currentPath always includes the query string (e.g. /products?category=polo),
   // both after in-app navigation AND after a browser refresh / back button.
