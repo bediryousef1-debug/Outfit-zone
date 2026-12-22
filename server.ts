@@ -128,6 +128,89 @@ const supabaseAuthClient = Boolean(hasSupabase && (supabaseAnonKey || supabaseSe
   : null;
 
 // ==============================================================================
+// Live store sale
+//
+// A sale never changes products.price. The sale price only applies while the
+// clock is inside [starts_at, ends_at), so the store returns to its normal
+// prices on its own when the window closes. The database enforces the same
+// rule in effective_product_price(), which create_guest_order() uses.
+// ==============================================================================
+
+interface LiveSale {
+  id: string;
+  name_ar: string;
+  name_en: string;
+  starts_at: string;
+  ends_at: string;
+  prices: Record<string, number>;
+}
+
+let liveSaleCache: { at: number; sale: LiveSale | null } | null = null;
+const LIVE_SALE_TTL_MS = 30 * 1000;
+
+async function getLiveSale(): Promise<LiveSale | null> {
+  if (liveSaleCache && Date.now() - liveSaleCache.at < LIVE_SALE_TTL_MS) {
+    return liveSaleCache.sale;
+  }
+
+  if (!supabaseClient) {
+    liveSaleCache = { at: Date.now(), sale: null };
+    return null;
+  }
+
+  try {
+    const nowIso = new Date().toISOString();
+    const { data: sales, error: saleError } = await supabaseClient
+      .from('store_sales')
+      .select('id, name_ar, name_en, starts_at, ends_at')
+      .eq('is_active', true)
+      .lte('starts_at', nowIso)
+      .gt('ends_at', nowIso)
+      .order('starts_at', { ascending: false })
+      .limit(1);
+
+    if (saleError) throw saleError;
+
+    const sale = Array.isArray(sales) ? sales[0] : null;
+    if (!sale) {
+      liveSaleCache = { at: Date.now(), sale: null };
+      return null;
+    }
+
+    const { data: priceRows, error: priceError } = await supabaseClient
+      .from('product_sale_prices')
+      .select('product_id, sale_price')
+      .eq('sale_id', sale.id);
+
+    if (priceError) throw priceError;
+
+    const prices: Record<string, number> = {};
+    for (const row of priceRows || []) {
+      const price = Number((row as any).sale_price);
+      if (Number.isFinite(price) && price >= 0) {
+        prices[String((row as any).product_id)] = price;
+      }
+    }
+
+    const live: LiveSale = {
+      id: String(sale.id),
+      name_ar: String(sale.name_ar || ''),
+      name_en: String(sale.name_en || ''),
+      starts_at: String(sale.starts_at),
+      ends_at: String(sale.ends_at),
+      prices,
+    };
+
+    liveSaleCache = { at: Date.now(), sale: live };
+    return live;
+  } catch (error) {
+    console.error('[Sale] Could not read the live sale:', error);
+    // Keep serving the last known state rather than flipping prices mid-sale.
+    return liveSaleCache ? liveSaleCache.sale : null;
+  }
+}
+
+// ==============================================================================
 // Dynamic Data Store (Mirrors Supabase PostgreSQL tables + Disk Persistence)
 // ==============================================================================
 
@@ -1166,6 +1249,37 @@ app.get(
   }
 );
 
+// 1a. Live store sale (prices, window, and the label the storefront shows)
+
+app.get(
+  '/api/sale',
+  async (_req: Request, res: Response) => {
+    try {
+      const sale = await getLiveSale();
+
+      res.set('Cache-Control', 'public, max-age=0, s-maxage=30');
+
+      if (!sale) {
+        return res.json({ active: false, sale: null, prices: {} });
+      }
+
+      return res.json({
+        active: true,
+        sale: {
+          name_ar: sale.name_ar,
+          name_en: sale.name_en,
+          starts_at: sale.starts_at,
+          ends_at: sale.ends_at,
+        },
+        prices: sale.prices,
+      });
+    } catch (error) {
+      console.error('[Sale] /api/sale failed:', error);
+      return res.json({ active: false, sale: null, prices: {} });
+    }
+  }
+);
+
 // 1b. Shipping Rates per Governorate
 
 app.get(
@@ -2062,7 +2176,7 @@ function renderSeoPage(
   return res.status(200).type('html').send(html);
 }
 
-function seoProductCards(products: any[]): string {
+function seoProductCards(products: any[], liveSale?: LiveSale | null): string {
   return products
     .map((product) => {
       const images = Array.isArray(product.images) ? product.images : [];
@@ -2078,12 +2192,18 @@ function seoProductCards(products: any[]): string {
         ? (/^https?:\/\//i.test(rawImage) ? rawImage : new URL(rawImage, SITE_URL).toString())
         : '';
       const href = '/products/' + encodeURIComponent(String(product.slug));
-      const price = Number(product.price);
+      const shelfPrice = Number(product.price);
+      const salePrice = liveSale && liveSale.prices[String(product.id)] !== undefined
+        ? Number(liveSale.prices[String(product.id)])
+        : null;
+      const onSale = salePrice !== null && Number.isFinite(salePrice) && salePrice < shelfPrice;
+      const price = onSale ? salePrice : shelfPrice;
       return '<article class="oz-seo-product">' +
         (image ? '<a href="' + seoEscape(href) + '"><img src="' + seoEscape(image) +
           '" alt="' + seoEscape(product.name) + '" loading="lazy" decoding="async" width="320" height="429"></a>' : '') +
         '<h2><a href="' + seoEscape(href) + '">' + seoEscape(product.name) + '</a></h2>' +
-        (Number.isFinite(price) ? '<p>' + seoEscape(price.toLocaleString('en-EG')) + ' جنيه مصري</p>' : '') +
+        (Number.isFinite(price) ? '<p>' + seoEscape(price.toLocaleString('en-EG')) + ' جنيه مصري' +
+          (onSale ? ' <s>' + seoEscape(shelfPrice.toLocaleString('en-EG')) + ' جنيه</s>' : '') + '</p>' : '') +
         '</article>';
     })
     .join('');
@@ -2137,6 +2257,8 @@ app.get('/category/:slug', async (req: Request, res: Response) => {
     products = [];
   }
 
+  const categorySale = await getLiveSale();
+
   const body =
     '<main class="oz-seo-page" dir="rtl" lang="ar">' +
     seoBreadcrumb([
@@ -2148,7 +2270,7 @@ app.get('/category/:slug', async (req: Request, res: Response) => {
     copy.intro.map((paragraph) => '<p>' + seoEscape(paragraph) + '</p>').join('') +
     '<section aria-label="المنتجات في القسم">' +
     (products.length
-      ? '<div class="oz-seo-grid">' + seoProductCards(products) + '</div>'
+      ? '<div class="oz-seo-grid">' + seoProductCards(products, categorySale) + '</div>'
       : '<p>مفيش موديلات متاحة في القسم ده دلوقتي. <a href="/products">شوف كل المنتجات</a>.</p>') +
     '</section>' +
     copy.sections
@@ -2623,7 +2745,15 @@ app.get('/products/:slug', async (req: Request, res: Response) => {
     typeof value === 'string' && value.trim() && !value.trim().startsWith('data:')
   );
   const image = imageValue ? (/^https?:\/\//i.test(imageValue) ? imageValue : new URL(imageValue, siteUrl).toString()) : '';
-  const price = Number(product.price);
+  // A running sale price is the price the customer actually pays, so the
+  // structured data and the server-rendered block both carry it.
+  const productSale = await getLiveSale();
+  const shelfPrice = Number(product.price);
+  const productSalePrice = productSale && productSale.prices[String(product.id)] !== undefined
+    ? Number(productSale.prices[String(product.id)])
+    : null;
+  const onSale = productSalePrice !== null && Number.isFinite(productSalePrice) && productSalePrice < shelfPrice;
+  const price = onSale ? productSalePrice : shelfPrice;
   let stockKnown = false;
   let totalStock = 0;
   let variantRows: any[] = [];
@@ -2797,7 +2927,7 @@ app.get('/products/:slug', async (req: Request, res: Response) => {
       )
       .slice(0, 4);
 
-    const comparePrice = Number(product.compare_at_price);
+    const comparePrice = onSale ? shelfPrice : Number(product.compare_at_price);
 
     const chipStyle =
       'display:inline-flex;align-items:center;justify-content:center;min-width:52px;' +

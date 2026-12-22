@@ -22,6 +22,7 @@ import { useCart } from '../context/CartContext';
 import { useStore } from '../context/StoreContext';
 import { useTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
+import { useSale } from '../context/SaleContext';
 import {
   formatPrice,
   getLocalizedColorName,
@@ -81,9 +82,21 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   const { addItem } = useCart();
   const { settings, getWhatsAppUrl } = useStore();
   const { isDark } = useTheme();
+  const { priceView } = useSale();
   const { t, isRtl, language } = useLanguage();
 
+
   const [product, setProduct] = useState<Product | null>(null);
+  // A running sale price is the live price, and the shelf price is what gets
+  // struck through next to it. Computed before the structured-data effect below,
+  // which publishes the same price to search engines.
+  const priceState = priceView(product);
+  const livePrice = priceState.price;
+  const comparePrice = priceState.compareAt;
+  const hasDiscount =
+    comparePrice !== null &&
+    comparePrice !== undefined &&
+    comparePrice > livePrice;
   const [isLoading, setIsLoading] = useState(true);
   // Store an error *kind*, not a translated sentence, so the message always
   // follows the current language (even if the user toggles it on the error screen).
@@ -251,7 +264,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
         '@type': 'Offer',
         url: productUrl,
         priceCurrency: 'EGP',
-        price: Number(product.price).toFixed(2),
+        price: Number(livePrice).toFixed(2),
         availability: hasStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
         itemCondition: 'https://schema.org/NewCondition',
       },
@@ -265,7 +278,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
     return () => {
       document.getElementById(scriptId)?.remove();
     };
-  }, [product, language, isLoading, loadError]);
+  }, [product, language, isLoading, loadError, livePrice]);
 
   // Load approved reviews/comments
   useEffect(() => {
@@ -460,10 +473,6 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
       quantity > 0
   );
 
-  const hasDiscount =
-    product.compare_at_price !== null &&
-    product.compare_at_price !== undefined &&
-    product.compare_at_price > product.price;
 
   const averageRating =
     reviews.length > 0
@@ -861,9 +870,9 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                   'Discount'
                 )}{' '}
                 {Math.round(
-                  ((product.compare_at_price! -
-                    product.price) /
-                    product.compare_at_price!) *
+                  ((comparePrice! -
+                    livePrice) /
+                    comparePrice!) *
                     100
                 )}
                 %
@@ -1014,7 +1023,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               }`}
             >
               {formatPrice(
-                product.price,
+                livePrice,
                 language
               )}
             </span>
@@ -1022,7 +1031,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
             {hasDiscount && (
               <span className="text-base sm:text-lg text-neutral-400 line-through font-mono-numbers">
                 {formatPrice(
-                  product.compare_at_price!,
+                  comparePrice!,
                   language
                 )}
               </span>

@@ -13,6 +13,8 @@ import {
 import { OutfitZoneLogo } from '../common/OutfitZoneLogo';
 import { useTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { useSale } from '../../context/SaleContext';
+import { SaleStrip } from './SaleStrip';
 
 interface HeaderProps {
   currentPath: string;
@@ -35,6 +37,7 @@ export const Header: React.FC<HeaderProps> = ({
 
   const { isDark, toggleTheme } = useTheme();
   const { language, toggleLanguage, isRtl, t } = useLanguage();
+  const { live: saleLive, sale: liveSale } = useSale();
 
   const navLinks = [
     { label: t('nav.home', 'الرئيسية'), path: '/' },
@@ -79,28 +82,33 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <>
-      {/* Sleek Announcement Bar */}
-      <div
-        className={`text-[10px] sm:text-xs py-2 px-3 text-center font-semibold border-b select-none transition-colors ${
-          isDark
-            ? 'bg-[#050507] text-[#e7e5e4] border-white/10'
-            : 'bg-[#111114] text-[#f5f5f4] border-black/10'
-        }`}
-      >
-        <div className="max-w-7xl mx-auto flex items-center justify-center gap-2.5 px-2 min-w-0">
-          <span
-            className="hidden sm:inline-block h-1.5 w-1.5 rounded-full bg-[#d8ae73] shrink-0"
-            aria-hidden="true"
-          />
-          <span className="leading-relaxed tracking-tight truncate">
-            {localizedAnnouncement}
-          </span>
-          <span
-            className="hidden sm:inline-block h-1.5 w-1.5 rounded-full bg-[#d8ae73] shrink-0"
-            aria-hidden="true"
-          />
+      {/* While a sale runs the strip above the header announces it and counts
+          down to the end; otherwise our own announcement bar shows. */}
+      {saleLive && liveSale ? (
+        <SaleStrip sale={liveSale} />
+      ) : (
+        <div
+          className={`text-[10px] sm:text-xs py-2 px-3 text-center font-semibold border-b select-none transition-colors ${
+            isDark
+              ? 'bg-[#050507] text-[#e7e5e4] border-white/10'
+              : 'bg-[#111114] text-[#f5f5f4] border-black/10'
+          }`}
+        >
+          <div className="max-w-7xl mx-auto flex items-center justify-center gap-2.5 px-2 min-w-0">
+            <span
+              className="hidden sm:inline-block h-1.5 w-1.5 rounded-full bg-[#d8ae73] shrink-0"
+              aria-hidden="true"
+            />
+            <span className="leading-relaxed tracking-tight truncate">
+              {localizedAnnouncement}
+            </span>
+            <span
+              className="hidden sm:inline-block h-1.5 w-1.5 rounded-full bg-[#d8ae73] shrink-0"
+              aria-hidden="true"
+            />
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Main Sticky Header */}
       <header

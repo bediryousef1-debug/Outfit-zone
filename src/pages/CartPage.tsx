@@ -9,6 +9,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
+import { useSale } from '../context/SaleContext';
 import { useStore } from '../context/StoreContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
@@ -25,6 +26,7 @@ interface CartPageProps {
 
 export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
   const { items, removeItem, updateQuantity, subtotal, pairsOffer, itemDiscount } = useCart();
+  const { priceView } = useSale();
   const { settings } = useStore();
   const { t, language } = useLanguage();
   const { isDark } = useTheme();
@@ -257,6 +259,11 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
                           : 'text-neutral-600'
                       }`}
                     >
+                      {priceView(item.product).onSale && (
+                        <span className="text-neutral-400 line-through me-1">
+                          {formatPrice(priceView(item.product).compareAt!, language)}
+                        </span>
+                      )}
                       {formatPrice(item.unitPrice, language)}{' '}
                       {t('cart.per_item', 'per item')}
                     </div>

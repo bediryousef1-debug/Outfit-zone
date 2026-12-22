@@ -8,6 +8,7 @@ import {
 } from '../../utils/constants';
 import { getResponsiveImageSrcSet, resolveImageUrl } from '../../utils/imageHelper';
 import { useTheme } from '../../context/ThemeContext';
+import { useSale } from '../../context/SaleContext';
 import { isFavorite, toggleFavorite } from '../../utils/favorites';
 
 interface ProductCardProps {
@@ -21,6 +22,7 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
   ({ product, onSelect, priority = false, headingLevel = 3 }) => {
     const { t, language, isRtl } = useLanguage();
     const { isDark } = useTheme();
+    const { priceView } = useSale();
     const [favorite, setFavorite] = React.useState(() => isFavorite(product.id));
     const [activeImage, setActiveImage] = React.useState(0);
     const galleryRef = React.useRef<HTMLDivElement | null>(null);
@@ -52,17 +54,20 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
       product.images?.[0]?.image_url;
     const primaryImage = resolveImageUrl(rawImage);
 
+    // A running sale price is the live price; the normal price is what gets
+    // struck through next to it, so the discount reads as a discount and not as
+    // a new price. The math comes from the sale context unchanged.
+    const view = priceView(product);
+    const livePrice = view.price;
+    const comparePrice = view.compareAt;
+
     const hasDiscount =
-      product.compare_at_price !== null &&
-      product.compare_at_price !== undefined &&
-      product.compare_at_price > product.price;
+      comparePrice !== null &&
+      comparePrice !== undefined &&
+      comparePrice > livePrice;
 
     const discountPercent = hasDiscount
-      ? Math.round(
-          ((product.compare_at_price! - product.price) /
-            product.compare_at_price!) *
-            100
-        )
+      ? Math.round(((comparePrice! - livePrice) / comparePrice!) * 100)
       : 0;
 
     const inStockVariants = React.useMemo(
@@ -335,7 +340,7 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
                   isDark ? 'text-white' : 'text-[#111114]'
                 }`}
               >
-                {formatPrice(product.price, language)}
+                {formatPrice(livePrice, language)}
               </span>
 
               {hasDiscount && (
@@ -344,7 +349,7 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
                     isDark ? 'text-neutral-500' : 'text-stone-400'
                   }`}
                 >
-                  {formatPrice(product.compare_at_price!, language)}
+                  {formatPrice(comparePrice!, language)}
                 </span>
               )}
             </div>

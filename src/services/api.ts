@@ -407,7 +407,36 @@ async function fetchProductsByIds(ids: string[], options?: { fresh?: boolean }):
   return found;
 }
 
+export interface SalePayload {
+  active: boolean;
+  sale: {
+    name_ar: string;
+    name_en: string;
+    starts_at: string;
+    ends_at: string;
+  } | null;
+  prices: Record<string, number>;
+}
+
 export const api = {
+  // 0. Live store sale: the window, and the sale price of each product
+  async getSale(): Promise<SalePayload> {
+    try {
+      const res = await fetch(`${API_BASE}/sale`, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`sale ${res.status}`);
+      const data = (await res.json()) as SalePayload;
+      if (!data || typeof data !== 'object') throw new Error('sale payload');
+      return {
+        active: Boolean(data.active),
+        sale: data.sale || null,
+        prices: data.prices && typeof data.prices === 'object' ? data.prices : {},
+      };
+    } catch (err) {
+      console.warn('Sale fetch notice:', err);
+      return { active: false, sale: null, prices: {} };
+    }
+  },
+
   // 1. Fetch Store Settings
   async getStoreSettings(): Promise<StoreSettings> {
     const cached = getCached<StoreSettings>('settings');
