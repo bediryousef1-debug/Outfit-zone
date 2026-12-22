@@ -18,6 +18,7 @@ import {
   ProductComment,
 } from '../types';
 import { api } from '../services/api';
+import { ProductCard } from '../components/product/ProductCard';
 import { useCart } from '../context/CartContext';
 import { useStore } from '../context/StoreContext';
 import { useTheme } from '../context/ThemeContext';
@@ -83,10 +84,43 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   const { settings, getWhatsAppUrl } = useStore();
   const { isDark } = useTheme();
   const { priceView } = useSale();
+
+
   const { t, isRtl, language } = useLanguage();
 
 
   const [product, setProduct] = useState<Product | null>(null);
+
+  // A small, considered set from the same collection. Quiet failure: if the
+  // call fails the section simply does not render.
+  useEffect(() => {
+    const category = product?.category?.slug || product?.category?.id;
+    if (!product?.id || !category) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        // Prefer the same collection, but fall back to the shelf when the
+        // category filter returns nothing, so the section is never empty.
+        const pick = (items: Product[]) =>
+          items.filter((item) => item.id !== product.id).slice(0, 3);
+        let list: Product[] = [];
+        if (category) {
+          const page = await api.getProductsPage({ category: String(category), limit: 8 });
+          list = pick(page.items || []);
+        }
+        if (list.length === 0) {
+          const fallback = await api.getProductsPage({ limit: 8 });
+          list = pick(fallback.items || []);
+        }
+        if (!cancelled) setRelated(list);
+      } catch {
+        if (!cancelled) setRelated([]);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [product?.id, product?.category?.slug, product?.category?.id]);
   // A running sale price is the live price, and the shelf price is what gets
   // struck through next to it. Computed before the structured-data effect below,
   // which publishes the same price to search engines.
@@ -110,6 +144,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   // Tap to magnify, then drag to inspect. Kept local so the page needs no
   // library for it; without JS the gallery is still a plain image.
   const [zoom, setZoom] = useState({ on: false, x: 50, y: 50 });
+  const [related, setRelated] = useState<Product[]>([]);
   const zoomDrag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   const [selectedSize, setSelectedSize] = useState('');
   const [quantity, setQuantity] = useState(1);
@@ -901,7 +936,9 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 product,
                 language
               )}
-              className="w-full h-full object-cover object-center transition-all duration-500 ease-out motion-reduce:transition-none"
+              className={`w-full h-full object-cover object-center transition-all duration-500 ease-out motion-reduce:transition-none ${
+                zoom.on ? '' : 'oz-pdp-push'
+              }`}
               style={
                 zoom.on
                   ? {
@@ -1456,6 +1493,53 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
           )}
         </div>
       </section>
+
+      {/* Related pieces: a small, considered set from the same collection. */}
+      {related.length > 0 && (
+        <section
+          className={`mt-12 sm:mt-20 border-t pt-10 sm:pt-14 ${
+            isDark ? 'border-neutral-800' : 'border-neutral-200'
+          }`}
+        >
+          <div data-reveal className="flex items-end justify-between gap-4 mb-6 sm:mb-8">
+            <div className="text-start min-w-0">
+              <span className="oz-eyebrow oz-accent-text font-mono text-[11px] font-bold uppercase tracking-[0.18em] block mb-2">
+                {t('product.related_eyebrow', 'من نفس التشكيلة')}
+              </span>
+              <h2
+                className={`text-[1.5rem] sm:text-[2rem] font-black tracking-[-0.02em] leading-[1.1] ${
+                  isDark ? 'text-white' : 'text-neutral-950'
+                }`}
+              >
+                {t('product.related_title', 'قطع تكمّل الإطلالة')}
+              </h2>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => onNavigate('/products')}
+              className={`shrink-0 inline-flex items-center gap-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                isDark
+                  ? 'text-neutral-300 hover:text-[var(--oz-accent)]'
+                  : 'text-stone-600 hover:text-[var(--oz-accent)]'
+              }`}
+            >
+              <span>{t('home.view_all_products', 'عرض الكل')}</span>
+              <ArrowLeft className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-5">
+            {related.map((item) => (
+              <ProductCard
+                key={item.id}
+                product={item}
+                onSelect={(slug) => onNavigate(`/products/${slug}`)}
+              />
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Reviews & Comments Section */}
       <section
