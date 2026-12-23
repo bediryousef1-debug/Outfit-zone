@@ -108,11 +108,11 @@ export const WireHome: React.FC<WireHomeProps> = ({
         if (!ctx) return;
         ctx.drawImage(img, 0, 0);
         const raw = (x: number, y: number) => Array.from(ctx.getImageData(x, y, 1, 1).data);
-        const mix = (a: number[], b: number[]) =>
-          `rgb(${Math.round((a[0] + b[0]) / 2)}, ${Math.round((a[1] + b[1]) / 2)}, ${Math.round((a[2] + b[2]) / 2)})`;
-        const top = mix(raw(2, 2), raw(canvas.width - 3, 2));
-        const bottom = mix(raw(2, canvas.height - 3), raw(canvas.width - 3, canvas.height - 3));
-        if (alive) setEdgeFill(`linear-gradient(180deg, ${top} 0%, ${bottom} 100%)`);
+        // average of the photo's two top corners: its own studio backdrop colour
+        const a = raw(2, 2);
+        const b = raw(canvas.width - 3, 2);
+        const fill = `rgb(${Math.round((a[0] + b[0]) / 2)}, ${Math.round((a[1] + b[1]) / 2)}, ${Math.round((a[2] + b[2]) / 2)})`;
+        if (alive) setEdgeFill(fill);
       } catch { if (alive) setEdgeFill(''); }
     };
     img.onerror = () => { if (alive) setEdgeFill(''); };
