@@ -595,10 +595,14 @@ function AppContent() {
       <Footer onNavigate={(path) => navigate(path)} />
 
       {/* Floating Elements (WhatsApp, Social Bar & Cart Drawer) */}
-      <WhatsAppFloatingButton
-        hideOnMobile={Boolean(productSlug)}
-        standDownWhileSelector={pathname === '/' ? '#oz-hero' : undefined}
-      />
+      {/* The owner's contact number, on every page except home: on home it sits
+          on top of the collection heading. */}
+      {pathname !== '/' && (
+        <WhatsAppFloatingButton
+          hideOnMobile={Boolean(productSlug)}
+          standDownWhileSelector={undefined}
+        />
+      )}
       <SocialBar variant="floating-mobile" />
       <MobileBottomNav currentPath={currentPath} onNavigate={(path) => navigate(path)} />
       {(isCartOpen || cartDrawn) && <React.Suspense fallback={null}><CartDrawer onNavigate={navigate} /></React.Suspense>}
