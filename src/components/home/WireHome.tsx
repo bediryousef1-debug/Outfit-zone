@@ -185,16 +185,6 @@ export const WireHome: React.FC<WireHomeProps> = ({
           ))}
         </div>
 
-        {/* Mid-left: two small lines of the slide's own copy, as in the render.
-            The bars that were here were a placeholder for this, not decoration. */}
-        {(slide?.description_ar || slide?.description_en || localizedSubtitle) && (
-          )}
-
-        {/* Right of the hero: one line from the store with its rule, not an
-            invented price. */}
-        {announcement && (
-                  )}
-
         <div className="copy">
           <h1>
             {titleLine1}
