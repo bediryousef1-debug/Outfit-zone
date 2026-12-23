@@ -450,7 +450,7 @@ function AppContent() {
 
       {/* Main Storefront Views */}
       <main className="flex-1 w-full max-w-full overflow-x-clip">
-        <StorefrontScrollProgress />
+        {pathname !== '/' && <StorefrontScrollProgress />}
         {/* / (Home) */}
         <ErrorBoundary resetKey={currentPath}>
         <React.Suspense fallback={<AdminLoadingSpinner />}>
@@ -604,7 +604,9 @@ function AppContent() {
         />
       )}
       <SocialBar variant="floating-mobile" />
-      <MobileBottomNav currentPath={currentPath} onNavigate={(path) => navigate(path)} />
+      {pathname !== '/' && (
+        <MobileBottomNav currentPath={currentPath} onNavigate={(path) => navigate(path)} />
+      )}
       {(isCartOpen || cartDrawn) && <React.Suspense fallback={null}><CartDrawer onNavigate={navigate} /></React.Suspense>}
     </div>
   );
