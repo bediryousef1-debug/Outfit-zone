@@ -346,3 +346,13 @@ body:has(.ozwire){background:#EFF3F6}
 
 /* hero inset is his 7px on both sides */
 .ozwire .hero{margin-inline:7px}
+
+/* ---- cart back inside the pill, as he drew it: dark circle at its right end ---- */
+.ozwire .shop{display:inline-flex;align-items:center;gap:clamp(6px,.8vw,12px);height:calc(100% - 13px);padding:0 4px 0 clamp(10px,1.1vw,18px)}
+.ozwire .shopLabel{display:flex;align-items:center;height:100%;cursor:pointer}
+.ozwire .shopCart{height:calc(100% - 6px);width:auto;aspect-ratio:1;flex:0 0 auto;border-radius:50%;background:var(--ink);display:grid;place-items:center;padding:0;cursor:pointer}
+.ozwire .shopCart svg{width:44%;height:44%;stroke:var(--bone);fill:none;stroke-width:1.8}
+
+/* ---- nits from the comparison sheet ---- */
+.ozwire .bar{padding:0 7px 0 7px}
+.ozwire .hero{margin-top:11px;border-radius:10px}
