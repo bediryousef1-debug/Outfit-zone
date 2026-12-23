@@ -98,7 +98,8 @@ then publish" after seeing the first preview.
 ## Handover — two-day year-end sale, December 2026
 
 **Status:** merged to `main` in `23cc642` (squash of PR #61) and deployed to https://outfitzone-eg.vercel.app
-straight after the merge. The sale rows are in the database and dormant: they start on their own at 00:00
+straight after the merge. Coupons are blocked for the whole window (see below), and the Target sale prices
+were raised to base + 80 on the owner's instruction so a Target order is never out of pocket. The sale rows are in the database and dormant: they start on their own at 00:00
 Cairo on Thursday 24 December 2026 and stop on their own at 00:00 on Saturday 26 December 2026.
 
 Checked on the live link right after the deploy: `/api/sale` answers `active: false`, home, a product page,
@@ -132,10 +133,12 @@ A sale price is the supplier's own floor, read from the supplier on 22 December,
   Vendoor line is not literally zero margin, but it is the lowest price Vendoor allows.
 - **Ledger & Logic (78 products):** the floor already recorded in `src/data/supplierFloors.ts`. These were
   already sold at floor + 20, so the sale takes off that 20.
-- **Target Affiliate (11 products):** supplier base + 15, rounded up to the next 0/50. The 15 is the gap
-  between Target's governorate shipping (90-160) and the flat 80 the store charges, so the two common bands
-  break even instead of losing. The customer still pays the store's 80 shipping on top; Target's shipping is
-  not in the price twice.
+- **Target Affiliate (11 products):** supplier base + 80, rounded up to the next 0/50. The owner's rule:
+  the lowest sellable price plus (160 - 80), so the sale price plus the 80 the store collects covers Target's
+  worst governorate shipping of 160. Worked example: the leather biker, base 820, sells at 900; the customer
+  pays 980 with shipping and Target charges 980 in the worst band, so the order is exactly zero margin and
+  never negative. In cheaper bands it keeps 20 to 70. The customer still pays the store's 80 shipping on top;
+  Target's shipping is not in the price twice.
 - **Taager (2 products):** Taager's "أقل سعر للبيع".
 
 Prices that would end in 9 were moved up to the next 0/50 so nothing shows a psychological price.
@@ -154,10 +157,16 @@ its supplier floor).
 - Screenshots at 360px and 1280px in both themes: home, product grid, product page, cart and checkout, all
   showing the sale price as the live price and the normal price struck through.
 
+### Coupons during the sale
+
+Coupons do not apply while the sale runs. `POST /api/coupons/validate` answers with a clear message and
+`create_guest_order`'s caller ignores any coupon in the request, both keyed off the same live sale window, so
+the block lifts by itself when the sale ends and no coupon can take a sale-priced order below the supplier
+floor. The customer is told the prices are already at their lowest and the coupon works again after the sale.
+
 ### Held for the owner
 
-- whether the far governorates are acceptable on Target orders: with a 15 uplift a Target order there still
-  loses up to 65 EGP. An 80 uplift would cover every governorate;
+- the far governorates on Target orders are accepted by the owner: the +80 rule covers the worst band;
 - `jacket-6186` has a dead supplier link and should be hidden or relinked;
 - 32 products discount by less than 3 percent, which reads as a very small sale.
 
