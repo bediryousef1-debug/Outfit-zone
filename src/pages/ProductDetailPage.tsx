@@ -1122,11 +1122,16 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               </span>
 
               {hasDiscount && (
-                <span className="text-base sm:text-lg text-neutral-400 line-through font-mono-numbers whitespace-nowrap">
-                  {formatPrice(
-                    comparePrice!,
-                    language
-                  )}
+                // Strike the number only: a line through the Arabic currency
+                // word cuts the joined letters in half and reads as a broken
+                // word rather than an old price.
+                <span className="text-base sm:text-lg text-neutral-400 font-mono-numbers whitespace-nowrap">
+                  <span className="line-through">
+                    {formatPrice(comparePrice!, language).split(' ')[0]}
+                  </span>
+                  <span className="ms-1">
+                    {formatPrice(comparePrice!, language).split(' ').slice(1).join(' ')}
+                  </span>
                 </span>
               )}
 
@@ -1147,7 +1152,9 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                   </span>
                 </span>
               )}
-              <span className="text-[11px] text-neutral-400">
+              {/* The price row above already carries the cash note from sm up,
+                  so this copy only shows on a phone. */}
+              <span className="text-[11px] text-neutral-400 sm:hidden">
                 {t(
                   'product.cash_on_delivery',
                   '(Cash on Delivery)'
