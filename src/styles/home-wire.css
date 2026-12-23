@@ -384,3 +384,14 @@ body:has(.ozwire){background:#EFF3F6}
 /* footer carries the language switch so the bar stays clean */
 .ozwire .foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:clamp(20px,3vw,44px);font-size:clamp(8px,1vw,11px);color:#5C5A54}
 .ozwire .langFoot{font:inherit;font-weight:800;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+
+/* ---- 6. grid: four columns in one row, his fill, his stepped heights ---- */
+.ozwire .grid{display:grid;grid-template-columns:repeat(4,23.5%);gap:8px;align-items:start;justify-content:space-between;margin-top:clamp(14px,2.4vw,34px)}
+.ozwire .card .inner{background:#E3E2DD;border:0;border-radius:24px;height:var(--h)}
+.ozwire .card .shot{display:flex;align-items:center;justify-content:center;background:transparent;height:calc(100% - 42px);padding:8% 7% 0}
+.ozwire .card .shot img{width:100%;height:100%;object-fit:contain;object-position:center;transform:none}
+.ozwire .card:hover .shot img{transform:none}
+.ozwire .c1{--h:27.1vw;margin-top:0}
+.ozwire .c2{--h:24.3vw;margin-top:2.3vw}
+.ozwire .c3{--h:25.7vw;margin-top:1.7vw}
+.ozwire .c4{--h:30vw;margin-top:2.9vw}
