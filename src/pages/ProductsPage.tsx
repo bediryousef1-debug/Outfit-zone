@@ -56,6 +56,18 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
   // Real sidebar/shelf products fetched once from the live store catalog
   const [featuredShelf, setFeaturedShelf] = useState<Product[]>([]);
   const [newShelf, setNewShelf] = useState<Product[]>([]);
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(min-width: 1024px)').matches : false
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const sync = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
+    setIsDesktop(mq.matches);
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
 
   const activeCategories = useMemo(
     () => (categories || []).filter((category) => category.is_active !== false),
@@ -171,7 +183,14 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
 
     try {
       const page = await api.getProductsPage(buildQuery(0));
-      setProducts(page.items);
+      const seen = new Set<string>();
+      setProducts(
+        page.items.filter((item) => {
+          if (seen.has(item.id)) return false;
+          seen.add(item.id);
+          return true;
+        })
+      );
       setTotal(page.total);
     } catch (err: any) {
       console.error('Failed to load products:', err);
@@ -191,7 +210,17 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
     setIsLoadingMore(true);
     try {
       const page = await api.getProductsPage(buildQuery(products.length));
-      setProducts((prev) => [...prev, ...page.items]);
+      setProducts((prev) => {
+        const seen = new Set(prev.map((item) => item.id));
+        const next = [...prev];
+        for (const item of page.items) {
+          if (!seen.has(item.id)) {
+            seen.add(item.id);
+            next.push(item);
+          }
+        }
+        return next;
+      });
       setTotal(page.total);
     } catch (err) {
       console.error('Failed to load more products:', err);
@@ -200,25 +229,25 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
     }
   };
 
-  // Load compact shelf collections once so mobile strip & desktop rail show real inventory
+  // Load larger shelf pools once so after main bento claims items, shelves & rail still have distinct real products
   useEffect(() => {
     let active = true;
     const loadShelves = async () => {
       try {
         const [trendingPage, newPage] = await Promise.all([
-          api.getProductsPage({ limit: 8, sort: 'recommended' }),
-          api.getProductsPage({ limit: 8, isNew: true, sort: 'newest' }),
+          api.getProductsPage({ limit: 20, sort: 'recommended' }),
+          api.getProductsPage({ limit: 20, isNew: true, sort: 'newest' }),
         ]);
         if (!active) return;
         setFeaturedShelf(trendingPage.items);
-        if (newPage.items.length >= 2) {
+        if (newPage.items.length >= 4) {
           setNewShelf(newPage.items);
         } else {
-          const newestFallback = await api.getProductsPage({ limit: 8, sort: 'newest' });
+          const newestFallback = await api.getProductsPage({ limit: 20, sort: 'newest' });
           if (active) setNewShelf(newestFallback.items);
         }
       } catch {
-        // Shelves fall back gracefully to loaded catalog items below
+        // Shelves hide cleanly when no distinct items are available
       }
     };
     void loadShelves();
@@ -369,35 +398,70 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
     ];
   }, [heroSlides, content?.cta_title, isAr]);
 
-  const shelf1Products = featuredShelf.length > 0 ? featuredShelf : filteredProducts.slice(0, 8);
-  const shelf2Products = newShelf.length > 0 ? newShelf : [...filteredProducts].reverse().slice(0, 8);
+  // Strictly partition every product ID so NO product ever appears twice on the same page
+  const {
+    useBentoShowcase,
+    bentoItems,
+    shelf1Products,
+    shelf2Products,
+    railMinis,
+    railTalls,
+    remainingProducts,
+  } = useMemo(() => {
+    const usedIds = new Set<string>();
 
-  // Use bento layout whenever we have enough products to fill the showcase cleanly
-  const useBentoShowcase = filteredProducts.length >= 6;
-  const mainBentoCount = useBentoShowcase ? Math.min(8, filteredProducts.length) : 0;
-  const bentoItems = filteredProducts.slice(0, mainBentoCount);
-  const remainingProducts = filteredProducts.slice(mainBentoCount);
-
-  // Sidebar bottom mini-bento draws distinct products from beyond the main 8 or shelves
-  const railExtraPool = useMemo(() => {
-    const usedIds = new Set(bentoItems.map((p) => p.id));
-    const candidates: Product[] = [];
-    const pushUnique = (list: Product[]) => {
-      for (const item of list) {
-        if (!usedIds.has(item.id)) {
-          usedIds.add(item.id);
-          candidates.push(item);
+    const takeUnique = (sources: Product[][], max: number): Product[] => {
+      const picked: Product[] = [];
+      for (const list of sources) {
+        for (const item of list) {
+          if (picked.length >= max) return picked;
+          if (!usedIds.has(item.id)) {
+            usedIds.add(item.id);
+            picked.push(item);
+          }
         }
       }
+      return picked;
     };
-    pushUnique(remainingProducts);
-    pushUnique(shelf1Products);
-    pushUnique(shelf2Products);
-    return candidates;
-  }, [bentoItems, remainingProducts, shelf1Products, shelf2Products]);
 
-  const railMinis = railExtraPool.slice(0, 3);
-  const railTalls = railExtraPool.slice(3, 5);
+    const showBento = filteredProducts.length >= 6;
+    const bento = showBento ? takeUnique([filteredProducts], 8) : [];
+
+    // Narrow views (<6 items): reserve all filtered items for the clean grid before populating shelves
+    if (!showBento) {
+      for (const item of filteredProducts) usedIds.add(item.id);
+    }
+
+    const shelf1 = takeUnique([featuredShelf, newShelf], 6);
+    const shelf2 = isDesktop ? takeUnique([newShelf, featuredShelf], 6) : [];
+
+    const leftoversFromCatalog = filteredProducts.filter((item) => !usedIds.has(item.id));
+    const minis = isDesktop ? takeUnique([leftoversFromCatalog, featuredShelf, newShelf], 3) : [];
+    const talls = isDesktop
+      ? takeUnique(
+          [
+            filteredProducts.filter((item) => !usedIds.has(item.id)),
+            featuredShelf,
+            newShelf,
+          ],
+          2
+        )
+      : [];
+
+    const remaining = showBento
+      ? filteredProducts.filter((item) => !usedIds.has(item.id))
+      : [];
+
+    return {
+      useBentoShowcase: showBento,
+      bentoItems: bento,
+      shelf1Products: shelf1,
+      shelf2Products: shelf2,
+      railMinis: minis,
+      railTalls: talls,
+      remainingProducts: remaining,
+    };
+  }, [filteredProducts, featuredShelf, newShelf, isDesktop]);
 
   const activeHeading =
     initialFilter === 'favorites'
@@ -845,7 +909,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
           <BentoPromoCard slides={promoSlides} onNavigate={navigateInApp} />
 
           {/* 3. Mixed Mini Bento Block (3 stacked minis | 2 tall portrait cards) */}
-          {railExtraPool.length > 0 && (
+          {(railMinis.length > 0 || railTalls.length > 0) && (
             <div className="oz-pb-rail-bento">
               <div className="oz-pb-rail-mini-col">
                 {railMinis.map((item) => (
@@ -857,17 +921,19 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
                   />
                 ))}
               </div>
-              <div className="oz-pb-rail-tall-col">
-                {railTalls.map((item, idx) => (
-                  <BentoDarkCard
-                    key={`rail-tall-${item.id}`}
-                    product={item}
-                    onSelect={onSelectProduct}
-                    variant="portrait"
-                    className={idx === 0 ? 'flex-1 min-h-[128px]' : 'flex-1 min-h-[128px]'}
-                  />
-                ))}
-              </div>
+              {railTalls.length > 0 && (
+                <div className="oz-pb-rail-tall-col">
+                  {railTalls.map((item) => (
+                    <BentoDarkCard
+                      key={`rail-tall-${item.id}`}
+                      product={item}
+                      onSelect={onSelectProduct}
+                      variant="portrait"
+                      className="flex-1 min-h-[128px]"
+                    />
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </aside>

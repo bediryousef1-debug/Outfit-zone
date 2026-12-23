@@ -1200,7 +1200,8 @@ html.dark .oz-wire-cat-pill {
   .oz-wire-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 22px;
+    column-gap: 22px;
+    row-gap: 26px;
     align-items: start;
   }
   .oz-wire-col {
@@ -1215,21 +1216,20 @@ html.dark .oz-wire-cat-pill {
 }
 
 @media (min-width: 900px) {
-  .oz-wire-card.is-1 {
-    order: 1;
+  .oz-wire-card.is-col-1 {
     margin-top: 0;
   }
-  .oz-wire-card.is-2 {
-    order: 2;
-    margin-top: 46px;
-  }
-  .oz-wire-card.is-3 {
-    order: 3;
-    margin-top: 90px;
-  }
-  .oz-wire-card.is-4 {
-    order: 4;
+  .oz-wire-card.is-col-2 {
     margin-top: 22px;
+  }
+  .oz-wire-card.is-col-3 {
+    margin-top: 38px;
+  }
+  .oz-wire-card.is-col-4 {
+    margin-top: 12px;
+  }
+  .oz-wire-card.is-row-next {
+    margin-top: 0;
   }
 }
 
@@ -1277,15 +1277,13 @@ html.dark .oz-wire-cat-pill {
   background: rgba(128, 128, 128, 0.08);
 }
 
-.oz-wire-card.is-2 .oz-wire-card-shot,
-.oz-wire-card.is-3 .oz-wire-card-shot {
+.oz-wire-card.is-mob-short .oz-wire-card-shot {
   aspect-ratio: 3 / 3.05;
 }
 
 @media (min-width: 900px) {
   .oz-wire-card-shot,
-  .oz-wire-card.is-2 .oz-wire-card-shot,
-  .oz-wire-card.is-3 .oz-wire-card-shot {
+  .oz-wire-card.is-mob-short .oz-wire-card-shot {
     aspect-ratio: 3 / 3.7;
     border-radius: 14px;
   }

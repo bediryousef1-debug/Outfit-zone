@@ -11,12 +11,13 @@ import {
   Menu,
   X,
   Plus,
+  Layers,
 } from 'lucide-react';
 import { Product, Category } from '../../types';
 import { useLanguage } from '../../context/LanguageContext';
 import { useTheme } from '../../context/ThemeContext';
 import { formatPrice, getLocalizedProductName } from '../../utils/constants';
-import { getResponsiveImageSrcSet, resolveImageUrl } from '../../utils/imageHelper';
+import { resolveImageUrl } from '../../utils/imageHelper';
 import '../../styles/home-wire.css';
 
 interface HeroSlide {
@@ -51,6 +52,53 @@ const primaryImage = (product?: Product) =>
   product?.images?.[0]?.image_url ||
   '';
 
+const LOCAL_CATEGORY_COVERS: Record<string, string> = {
+  'box-fit-t-shirts': '/category-covers/box-fit-t-shirts-640.webp',
+  'box-fit': '/category-covers/box-fit-t-shirts-640.webp',
+  'oversized-t-shirts': '/category-covers/oversized-t-shirts-640.webp',
+  oversized: '/category-covers/oversized-t-shirts-640.webp',
+  'streetwear-polos': '/category-covers/streetwear-polos-640.webp',
+  polos: '/category-covers/streetwear-polos-640.webp',
+  'streetwear-shirts': '/category-covers/streetwear-shirts-640.webp',
+  shirts: '/category-covers/streetwear-shirts-640.webp',
+  bundles: '/category-covers/bundles.webp',
+  jackets: '/category-covers/jackets.webp',
+  pants: '/category-covers/pants.webp',
+  shoes: '/category-covers/shoes.webp',
+  'sweatshirts-hoodies': '/category-covers/sweatshirts-hoodies.webp',
+  hoodies: '/category-covers/sweatshirts-hoodies.webp',
+  't-shirts': '/category-covers/t-shirts.webp',
+};
+
+const CategoryCardShot: React.FC<{
+  src: string;
+  alt: string;
+  eager: boolean;
+}> = ({ src, alt, eager }) => {
+  const [failed, setFailed] = useState(false);
+
+  if (!src || failed) {
+    return (
+      <div className="oz-wire-card-shot grid place-items-center bg-[#1c1c22] text-white/35">
+        <Layers className="w-8 h-8" aria-hidden="true" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="oz-wire-card-shot">
+      <img
+        src={src}
+        alt={alt}
+        loading={eager ? 'eager' : 'lazy'}
+        decoding="async"
+        referrerPolicy="no-referrer"
+        onError={() => setFailed(true)}
+      />
+    </div>
+  );
+};
+
 export const WireHome: React.FC<WireHomeProps> = ({
   products,
   categories,
@@ -73,7 +121,17 @@ export const WireHome: React.FC<WireHomeProps> = ({
     slides.length > 1 ? slides[(activeSlide + 1) % slides.length] : undefined;
 
   const pieces = products.slice(0, 4);
-  const topCats = categories.filter((c) => c.is_active !== false).slice(0, 3);
+  const activeCategories = React.useMemo(() => {
+    const seen = new Set<string>();
+    return (categories || []).filter((c) => {
+      if (c.is_active === false) return false;
+      const key = (c.id || c.slug || '').trim().toLowerCase();
+      if (!key || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }, [categories]);
+  const topCats = activeCategories.slice(0, 3);
 
   const heroPhoto = slide?.image_url
     ? resolveImageUrl(slide.image_url)
@@ -133,31 +191,42 @@ export const WireHome: React.FC<WireHomeProps> = ({
   const DiagArrow = isRtl ? ArrowDownLeft : ArrowDownRight;
   const ForwardArrow = isRtl ? ArrowLeft : ArrowRight;
 
-  const renderCard = (product: Product, index: number) => {
-    const name = getLocalizedProductName(product, language);
-    const imgUrl = primaryImage(product);
+  const resolveCategoryCover = (category: Category) => {
+    if (category.image_url?.trim()) return resolveImageUrl(category.image_url);
+    const slugKey = (category.slug || '').trim().toLowerCase();
+    if (LOCAL_CATEGORY_COVERS[slugKey]) return LOCAL_CATEGORY_COVERS[slugKey];
+    const matchedProduct = products.find((p) => p.category_id === category.id);
+    const productImg = primaryImage(matchedProduct);
+    return productImg ? resolveImageUrl(productImg) : '';
+  };
+
+  const renderCategoryCard = (category: Category, index: number) => {
+    const name = isAr ? category.name : category.name_en || category.name;
+    const imgSrc = resolveCategoryCover(category);
+    const isShortMobile = index % 4 === 1 || index % 4 === 2;
+    const colVariant = (index % 4) + 1;
     return (
       <article
-        key={product.id}
-        className={`oz-wire-card is-${index + 1}`}
-        onClick={() => onSelectProduct(product.slug)}
+        key={category.id || category.slug}
+        style={{ order: index }}
+        className={`oz-wire-card is-col-${colVariant} ${isShortMobile ? 'is-mob-short' : ''} ${index >= 4 ? 'is-row-next' : ''}`.trim()}
+        onClick={() => onNavigate(`/category/${category.slug}`)}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onNavigate(`/category/${category.slug}`);
+          }
+        }}
+        aria-label={isAr ? `تصفح قسم ${name}` : `Browse ${name}`}
       >
         <div className="oz-wire-card-panel">
-          <div className="oz-wire-card-shot">
-            <img
-              src={resolveImageUrl(imgUrl)}
-              srcSet={getResponsiveImageSrcSet(imgUrl)}
-              sizes="(min-width: 900px) 24vw, 48vw"
-              alt={name}
-              loading={index < 2 ? 'eager' : 'lazy'}
-              decoding="async"
-              referrerPolicy="no-referrer"
-            />
-          </div>
+          <CategoryCardShot src={imgSrc} alt={name} eager={index < 4} />
           <div className="oz-wire-card-meta">
             <span className="oz-wire-card-name">{name}</span>
             <span className="oz-wire-card-price">
-              {formatPrice(product.price, language)}
+              {isAr ? 'تصفح' : 'Explore'}
             </span>
           </div>
         </div>
@@ -168,15 +237,22 @@ export const WireHome: React.FC<WireHomeProps> = ({
           className="oz-wire-card-arrow"
           onClick={(e) => {
             e.stopPropagation();
-            onSelectProduct(product.slug);
+            onNavigate(`/category/${category.slug}`);
           }}
-          aria-label={isAr ? `عرض ${name}` : `View ${name}`}
+          aria-label={isAr ? `تصفح ${name}` : `Browse ${name}`}
         >
           <ArrowUpRight className="w-4 h-4 stroke-[1.8]" />
         </button>
       </article>
     );
   };
+
+  const evenCategories = activeCategories
+    .map((category, index) => ({ category, index }))
+    .filter(({ index }) => index % 2 === 0);
+  const oddCategories = activeCategories
+    .map((category, index) => ({ category, index }))
+    .filter(({ index }) => index % 2 === 1);
 
   return (
     <div className="oz-wire" dir={isRtl ? 'rtl' : 'ltr'}>
@@ -499,21 +575,21 @@ export const WireHome: React.FC<WireHomeProps> = ({
         </div>
       </section>
 
-      {/* 3. Staggered 4-Card Notched Showcase ("Made for your space") */}
+      {/* 3. All Categories Showcase (Signature notched cards) */}
       <section className="oz-wire-collection" id="collection">
         <div className="oz-wire-collection-head">
           <h2 className={`oz-wire-collection-title ${isAr ? 'is-ar' : ''}`}>
             {isAr ? (
               <>
-                مصممة
+                تصفح
                 <br />
-                لستايلك اليومي
+                جميع الأقسام
               </>
             ) : (
               <>
-                Made for
+                Explore all
                 <br />
-                your space
+                categories
               </>
             )}
           </h2>
@@ -521,8 +597,8 @@ export const WireHome: React.FC<WireHomeProps> = ({
           <div className="oz-wire-collection-subrow">
             <p className="oz-wire-collection-desc">
               {isAr
-                ? 'اكتشف قطع مختارة بتجمع بين القصّات العصرية والخامات العملية والراحة اليومية في كل خروج.'
-                : 'Discover thoughtfully crafted streetwear that brings together clean silhouettes, everyday comfort, and distinctive character.'}
+                ? 'اختار القسم المناسب لستايلك اليومي وتصفح الموديلات المتاحة بخامات ثقيلة ومعاينة قبل الدفع.'
+                : 'Pick your category to explore heavyweight silhouettes, everyday essentials, and full inspection before you pay.'}
             </p>
             <span className="oz-wire-diag-arrow" aria-hidden="true">
               <DiagArrow className="w-4 h-4 min-[900px]:w-8 min-[900px]:h-8 stroke-[1.7]" />
@@ -530,22 +606,28 @@ export const WireHome: React.FC<WireHomeProps> = ({
           </div>
         </div>
 
-        {pieces.length > 0 ? (
+        {activeCategories.length > 0 ? (
           <div className="oz-wire-grid">
             <div className="oz-wire-col is-a">
-              {pieces[0] && renderCard(pieces[0], 0)}
-              {pieces[2] && renderCard(pieces[2], 2)}
+              {evenCategories.map(({ category, index }) =>
+                renderCategoryCard(category, index)
+              )}
             </div>
             <div className="oz-wire-col is-b">
-              {pieces[1] && renderCard(pieces[1], 1)}
-              {pieces[3] && renderCard(pieces[3], 3)}
+              {oddCategories.map(({ category, index }) =>
+                renderCategoryCard(category, index)
+              )}
             </div>
           </div>
         ) : (
           <div className="oz-wire-grid" aria-busy="true">
             <div className="oz-wire-col is-a">
-              {[1, 3].map((idx) => (
-                <div key={idx} className={`oz-wire-card is-${idx}`} style={{ pointerEvents: 'none' }}>
+              {[0, 2].map((idx) => (
+                <div
+                  key={idx}
+                  style={{ order: idx, pointerEvents: 'none' }}
+                  className={`oz-wire-card is-col-${(idx % 4) + 1} ${idx === 2 ? 'is-mob-short' : ''}`}
+                >
                   <div className="oz-wire-card-panel">
                     <div className="oz-wire-card-shot animate-pulse" />
                     <div className="oz-wire-card-meta">
@@ -557,8 +639,12 @@ export const WireHome: React.FC<WireHomeProps> = ({
               ))}
             </div>
             <div className="oz-wire-col is-b">
-              {[2, 4].map((idx) => (
-                <div key={idx} className={`oz-wire-card is-${idx}`} style={{ pointerEvents: 'none' }}>
+              {[1, 3].map((idx) => (
+                <div
+                  key={idx}
+                  style={{ order: idx, pointerEvents: 'none' }}
+                  className={`oz-wire-card is-col-${(idx % 4) + 1} ${idx === 1 ? 'is-mob-short' : ''}`}
+                >
                   <div className="oz-wire-card-panel">
                     <div className="oz-wire-card-shot animate-pulse" />
                     <div className="oz-wire-card-meta">
