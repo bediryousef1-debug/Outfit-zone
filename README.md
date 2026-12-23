@@ -19,6 +19,22 @@ View your app in AI Studio: https://ai.studio/apps/e12086fe-488b-4f0c-87f5-d19d3
 3. Run the app:
    `npm run dev`
 
+## Handover — the storefront opens light instead of following the OS, December 2026
+
+**Why:** the owner opened a product page on his Windows desktop and saw an almost entirely black
+page with ghosted text. It was not an overlay: the storefront followed the operating system's colour
+scheme on a first visit, his browser is set to dark, and the shop was never designed dark. With no
+saved choice in that window it opened on the dark theme, where the near-black surfaces plus a dark
+product photograph read as a broken page.
+
+**What changed:** `ThemeContext` starts a first visit on light, and only the visitor's own toggle
+moves the theme from there. The saved choice still wins, and the OS colour-scheme listener no longer
+flips a visitor who never chose. No colour, layout or type was touched; dark mode still works when
+someone picks it.
+
+**Verified:** with the operating system set to dark, home → shop → product → cart stay light in both
+languages at 1024 and 360.
+
 ## Handover — every string switches language, December 2026
 
 **Status:** branch `feat/i18n-ltr-english-catalog`, merged to `main` and deployed to

@@ -13,28 +13,25 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 const getInitialThemeState = (): { theme: Theme; isManual: boolean } => {
   if (typeof window === 'undefined') {
-    return { theme: 'dark', isManual: false };
+    return { theme: 'light', isManual: false };
   }
 
+  // The storefront is designed light: cream paper, dark header, stone panels.
+  // A first visit starts there. The visitor's own choice is the only thing that
+  // moves it, and that choice is remembered.
+  //
+  // It used to follow the operating system's colour scheme on a first visit,
+  // which meant anyone whose Windows or phone is set to dark opened the shop on
+  // a near-black page and read it as broken. The storefront was never designed
+  // dark, so the OS no longer decides.
   try {
     const saved = localStorage.getItem('oz_theme');
     if (saved === 'light' || saved === 'dark') {
       return { theme: saved as Theme, isManual: true };
     }
-
-    // Follow device/system preferences on first visit
-    if (window.matchMedia) {
-      if (window.matchMedia('(prefers-color-scheme: light)').matches) {
-        return { theme: 'light', isManual: false };
-      }
-      if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-        return { theme: 'dark', isManual: false };
-      }
-    }
   } catch {}
 
-  // Fallback if unable to detect system preference: Dark
-  return { theme: 'dark', isManual: false };
+  return { theme: 'light', isManual: false };
 };
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -58,7 +55,10 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   // If user has NOT manually set theme, dynamically respond to OS/browser theme shifts
   useEffect(() => {
+    // The operating system no longer decides the theme: a first visit is light,
+    // and only the visitor's own choice moves it. This listener is kept off.
     if (isManual) return;
+    return;
     if (typeof window === 'undefined' || !window.matchMedia) return;
 
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
