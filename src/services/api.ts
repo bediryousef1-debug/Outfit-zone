@@ -2107,10 +2107,19 @@ export const api = {
           return newProd;
         }
       } catch (err) {
-        console.warn(
-          'Supabase adminCreateProduct notice:',
+        // Same reason as adminUpdateProduct: a failed Supabase write must not
+        // fall through to the file database and report success. A new product's
+        // variants and their colours are written here, so a silent fallback
+        // created products whose colours were never stored.
+        console.error(
+          'Supabase adminCreateProduct failed:',
           err
         );
+        throw err instanceof Error
+          ? err
+          : new Error(
+              'فشل إنشاء المنتج: تعذر حفظ التغييرات.'
+            );
       }
     }
 
@@ -2331,10 +2340,19 @@ export const api = {
           return updatedProd;
         }
       } catch (err) {
-        console.warn(
-          'Supabase adminUpdateProduct notice:',
+        // A failed write used to be swallowed here and the request then fell
+        // through to the server route, which persists to the file database the
+        // live site never reads. The save reported success and nothing changed.
+        // If Supabase is the store, its error is the save's error.
+        console.error(
+          'Supabase adminUpdateProduct failed:',
           err
         );
+        throw err instanceof Error
+          ? err
+          : new Error(
+              'فشل تحديث المنتج: تعذر حفظ التغييرات.'
+            );
       }
     }
 
