@@ -368,3 +368,4 @@ body:has(.ozwire){background:#EFF3F6}
   position:absolute;inset:0;margin:auto;width:auto;height:100%;max-width:none;
   object-fit:contain;object-position:center;border-radius:0;
 }
+.ozwire .hero.has-fill::before{display:none}
