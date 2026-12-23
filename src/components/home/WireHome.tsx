@@ -143,7 +143,7 @@ export const WireHome: React.FC<WireHomeProps> = ({
         </div>
       </header>
 
-      <section className="hero" dir="ltr">
+      <section className="hero" dir="ltr" style={{ ["--slide-img" as any]: heroPhoto ? `url("${heroPhoto}")` : undefined }}>
         {heroPhoto && (
           <img
             className="photo"
