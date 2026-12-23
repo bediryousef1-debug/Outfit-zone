@@ -1,0 +1,116 @@
+/* Homepage notched-corner treatment.
+   Scoped to the existing hero and collection markup; interaction and content stay untouched. */
+
+#oz-hero {
+  margin: 8px;
+  border: 0;
+  border-radius: 28px;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+#oz-hero > .start-4.top-4 {
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  margin: 0;
+  padding: 8px 8px 8px 0;
+  z-index: 20;
+  background: var(--bg-main);
+  border-end-end-radius: 24px;
+}
+
+#oz-hero > .start-4.top-4::before,
+#oz-hero > .start-4.top-4::after {
+  content: "";
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  pointer-events: none;
+}
+
+#oz-hero > .start-4.top-4::before {
+  inset-block-start: 0;
+  inset-inline-end: -24px;
+  border-start-start-radius: 24px;
+  box-shadow: -8px -8px 0 8px var(--bg-main);
+}
+
+#oz-hero > .start-4.top-4::after {
+  inset-block-end: -24px;
+  inset-inline-start: 0;
+  border-start-start-radius: 24px;
+  box-shadow: -8px -8px 0 8px var(--bg-main);
+}
+
+#oz-hero > .start-4.top-4 > div {
+  border: 0;
+  border-radius: 16px;
+  background: #09090b;
+  color: #f4f3ef;
+}
+
+#oz-hero > button.end-6.bottom-6 {
+  inset-block-end: 0;
+  inset-inline-end: 0;
+  margin: 0;
+  padding: 8px;
+  border: 0;
+  border-inline-start: 8px solid var(--bg-main);
+  border-block-start: 8px solid var(--bg-main);
+  border-start-start-radius: 26px;
+  border-end-start-radius: 0;
+  background: #09090b;
+  box-shadow: none;
+}
+
+#oz-collection button[aria-pressed] {
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 0;
+  border-end-start-radius: 24px;
+  background: #f2ede3;
+  color: #57534e;
+  backdrop-filter: none;
+  z-index: 5;
+}
+
+#oz-collection button[aria-pressed]:hover {
+  background: #f2ede3;
+}
+
+#oz-collection button[aria-pressed]::before,
+#oz-collection button[aria-pressed]::after {
+  content: "";
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  pointer-events: none;
+}
+
+#oz-collection button[aria-pressed]::before {
+  inset-block-start: 0;
+  inset-inline-start: -24px;
+  border-start-end-radius: 24px;
+  box-shadow: 8px -8px 0 8px #f2ede3;
+}
+
+#oz-collection button[aria-pressed]::after {
+  inset-block-end: -24px;
+  inset-inline-end: 0;
+  border-start-end-radius: 24px;
+  box-shadow: 8px -8px 0 8px #f2ede3;
+}
+
+#oz-collection button[aria-pressed] svg {
+  position: relative;
+  z-index: 1;
+}
+
+@media (max-width: 639px) {
+  #oz-hero > button.end-6.bottom-6 {
+    display: none;
+  }
+}
