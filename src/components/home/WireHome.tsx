@@ -128,12 +128,19 @@ export const WireHome: React.FC<WireHomeProps> = ({
             </a>
           ))}
         </nav>
-        <a className="shop" onClick={() => onNavigate('/products')} role="button" tabIndex={0}>
-          {language === 'en' ? 'Shop collection' : 'تسوّق التشكيلة'}
-          <i>
+        <div className="shop">
+          <a className="shopLabel" onClick={() => onNavigate('/products')} role="button" tabIndex={0}>
+            {language === 'en' ? 'Shop collection' : 'تسوّق التشكيلة'}
+          </a>
+          <button
+            type="button"
+            className="shopCart"
+            onClick={onOpenCart}
+            aria-label={language === 'en' ? 'Cart' : 'عربة التسوق'}
+          >
             <ArrowIn />
-          </i>
-        </a>
+          </button>
+        </div>
       </header>
 
       <section className="hero" dir="ltr">
