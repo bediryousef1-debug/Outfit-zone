@@ -19,6 +19,43 @@ View your app in AI Studio: https://ai.studio/apps/e12086fe-488b-4f0c-87f5-d19d3
 3. Run the app:
    `npm run dev`
 
+## Handover - storefront redesign and performance pass, December 2026
+
+**Status:** branch `feat/redesign-performance-webgl`, merged to `main` and deployed to https://outfitzone-eg.vercel.app
+in this pass. Nothing else was touched: the year-end sale work, the cart and the pricing logic are exactly as
+they were, and no library was added.
+
+**Why:** the owner looked at the storefront and asked for a design and performance pass, then said "fix first,
+then publish" after seeing the first preview.
+
+### What changed
+
+| Area | Change | Why |
+| --- | --- | --- |
+| Product card title | One line with a single trailing ellipsis on a phone, two lines from `sm` up | On the live catalogue the long bilingual names wrapped, and the ellipsis landed at the start of a second line. To a person that reads as the name being cut in the middle |
+| Old price | The strike sits on the number; the Arabic currency word stays clean | A line through 12px joined Arabic cuts the letterforms in half and the word reads as broken, not as an old price |
+| Product page | One cash-on-delivery note on desktop instead of two | The note was printed in the price row and again underneath it |
+| Category tiles | Portrait crop on phones; the wide feature tile only from `lg` | A portrait category photo cropped into a 16:9 box showed fabric instead of a garment |
+| Hero headline | A spoken label on the `h1` | The headline is two styled spans, so its text ran together as one word for assistive tech and search |
+| Category covers | Four generated 2:3 covers bundled as a fallback for a category with no photo of its own | Safety net only. Every live category already has its own photo, so these are not in use today |
+| Editorial banner | A generated image wired into the home banner, with the column, aspect and ring fix | The band was empty in the middle at 1440 and the image edge disappeared into it |
+
+### Still open
+
+- **The 3D look is not in this branch.** The garment moment on the home page and the quieter WebGL element on the
+  other pages are the next pass, on a fresh branch. The current hero uses the owner's own slide row.
+- **The generated hero image is a file, not a slide.** Wiring it means writing his hero row in Supabase, which
+  needs his word first.
+- **The WhatsApp button floats over the product title** on a phone at the first scroll position. Seen, kept: it is
+  the store's contact button and it moves out of the way on scroll. Say the word and it can move or hide on that
+  page.
+- The four generated category covers are unused while every category has its own photo.
+
+### Waiting on your decision
+
+1. Replace the hero creative with the generated hero image, or keep his own.
+2. Whether the floating WhatsApp button should stay over the product title on a phone.
+
 ## Handover — two-day year-end sale, December 2026
 
 **Status:** merged to `main` in `23cc642` (squash of PR #61) and deployed to https://outfitzone-eg.vercel.app
