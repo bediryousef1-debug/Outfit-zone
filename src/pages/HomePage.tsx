@@ -93,6 +93,18 @@ export const HomePage: React.FC<HomePageProps> = ({
 
   // Subtle 3D perspective tilt state for the hero visual frame
   const heroFrameRef = useRef<HTMLDivElement | null>(null);
+  const heroImgRef = useRef<HTMLImageElement | null>(null);
+
+  // The card is wide, and the slide photos are not all the same shape: the
+  // editorial shots are portrait, the product shots are square. Anchoring every
+  // photo the same way cuts the model's head off on the tall ones, so the anchor
+  // follows the photo's own proportions. Portrait: top-anchored, head kept in.
+  // Landscape or square: near centre, so the product stays whole.
+  const anchorHeroImage = (img: HTMLImageElement | null) => {
+    if (!img || !img.naturalWidth || !img.naturalHeight) return;
+    const ratio = img.naturalWidth / img.naturalHeight;
+    img.style.objectPosition = ratio < 1.05 ? '50% 0%' : '50% 45%';
+  };
 
   const handleFramePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType !== 'mouse') return;
@@ -132,6 +144,12 @@ export const HomePage: React.FC<HomePageProps> = ({
     .sort((a, b) => a.sort_order - b.sort_order);
 
   const currentSlide = currentSlides[activeSlide] || currentSlides[0];
+
+  // A cached image can finish loading before React attaches onLoad, so re-check
+  // on every slide change as well.
+  useEffect(() => {
+    anchorHeroImage(heroImgRef.current);
+  }, [currentSlide?.id]);
   const nextSlideData =
     currentSlides.length > 1
       ? currentSlides[(activeSlide + 1) % currentSlides.length]
@@ -575,7 +593,9 @@ export const HomePage: React.FC<HomePageProps> = ({
               srcSet={getResponsiveImageSrcSet(currentSlide.image_url)}
               sizes="100vw"
               alt={localizedSubtitle || localizedTitleLine1}
-              className="oz-hero-image absolute inset-0 h-full w-full object-cover object-[50%_28%]"
+              className="oz-hero-image absolute inset-0 h-full w-full object-cover object-[50%_45%]"
+              ref={heroImgRef}
+              onLoad={(e) => anchorHeroImage(e.currentTarget)}
               width={1200}
               height={960}
               loading="eager"
