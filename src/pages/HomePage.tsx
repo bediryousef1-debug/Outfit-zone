@@ -585,7 +585,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             ref={heroFrameRef}
             onPointerMove={handleFramePointerMove}
             onPointerLeave={handleFramePointerLeave}
-            className="oz-hero-card relative mx-auto w-full overflow-hidden rounded-[26px] bg-[#0f0f11] aspect-[0.82/1] sm:aspect-[4/3] lg:aspect-[1.55/1] sm:rounded-[34px] lg:rounded-[42px]"
+            className="oz-hero-card relative mx-auto w-full overflow-hidden rounded-[26px] bg-[#0f0f11] aspect-[0.82/1] sm:aspect-[4/3] lg:aspect-[1.55/1] lg:max-h-[calc(100svh-186px)] sm:rounded-[34px] lg:rounded-[42px]"
           >
             {/* Below lg the card is nearly the photo's own shape, so the photo
                 fills it. From lg the card is wide and the photo is its own
@@ -610,7 +610,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             />
             <div
               aria-hidden="true"
-              className="oz-hero-panel absolute right-[4.5%] top-1/2 hidden h-[84%] -translate-y-1/2 aspect-[3/4] lg:block"
+              className="oz-hero-panel absolute right-[4.5%] top-1/2 hidden h-[88%] aspect-[3/4] -translate-y-1/2 lg:block"
             >
               <div className="relative h-full w-full overflow-hidden rounded-[30px] shadow-[0_30px_80px_rgba(0,0,0,0.45)] ring-1 ring-white/12">
                 <img
@@ -765,7 +765,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             {(localizedDescription || localizedSubtitle) && (
               <p
                 dir="rtl"
-                className="absolute left-[2.8%] top-[57%] z-20 hidden w-[24%] text-right text-[11px] leading-relaxed text-white/70 sm:block lg:text-xs"
+                className="absolute left-[2.8%] top-[70%] z-20 hidden w-[26%] text-right text-[11px] leading-relaxed text-white/70 sm:block lg:text-xs"
               >
                 {localizedDescription || localizedSubtitle}
               </p>
@@ -774,7 +774,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             {/* A hairline label mid right: free shipping over 1999 EGP. */}
             <div
               dir="rtl"
-              className="absolute right-[5%] top-[52%] z-20 hidden items-center gap-2 rounded-full bg-black/35 px-3 py-1 backdrop-blur-sm lg:flex"
+              className="absolute left-[2.8%] top-[86%] z-20 hidden items-center gap-2 rounded-full bg-black/35 px-3 py-1 backdrop-blur-sm lg:flex"
             >
               <span className="text-[10px] font-semibold text-white/75">
                 {language === 'en' ? 'Free shipping over 1999 EGP' : 'شحن مجاني فوق ١٩٩٩ جنيه'}
@@ -784,7 +784,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             </div>
 
             {/* The headline, flush to the bottom edge at the left. */}
-            <div className="absolute bottom-0 left-[2%] z-20 pb-3">
+            <div className="absolute bottom-0 left-[2%] z-20 pb-3 lg:bottom-auto lg:top-[40%] lg:w-[31%] lg:pb-0">
               <h1
                 key={`copy-${currentSlide.id}`}
                 dir="ltr"
