@@ -435,14 +435,18 @@ function AppContent() {
           : 'bg-[#f7f6f2] text-[#111114]'
       }`}
     >
-      {/* Customer Header */}
-      <Header
-        itemCount={itemCount}
-        setIsCartOpen={setIsCartOpen}
-        onNavigate={(path) => navigate(path)}
-        currentPath={pathname}
-        announcementText={content?.announcement_text}
-      />
+      {/* Customer Header. The home page carries its own bar, drawn to the
+          approved render, so the site header steps out of the way there and the
+          cart moves into that bar. */}
+      {pathname !== '/' && (
+        <Header
+          itemCount={itemCount}
+          setIsCartOpen={setIsCartOpen}
+          onNavigate={(path) => navigate(path)}
+          currentPath={pathname}
+          announcementText={content?.announcement_text}
+        />
+      )}
 
       {/* Main Storefront Views */}
       <main className="flex-1 w-full max-w-full overflow-x-clip">
@@ -458,6 +462,8 @@ function AppContent() {
           <HomePage
             onNavigate={(path) => navigate(path)}
             onSelectProduct={(slug) => navigate(`/products/${slug}`)}
+            cartCount={itemCount}
+            onOpenCart={() => setIsCartOpen(true)}
           />
         )}
 
