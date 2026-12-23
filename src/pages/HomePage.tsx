@@ -61,7 +61,15 @@ export const HomePage: React.FC<HomePageProps> = ({
   onNavigate,
   onSelectProduct,
 }) => {
-  const { categories, content, heroSlides, isLoading: storeLoading } = useStore();
+  const {
+    categories,
+    categoriesLoading,
+    categoriesError,
+    refreshCategories,
+    content,
+    heroSlides,
+    isLoading: storeLoading,
+  } = useStore();
   const { isDark } = useTheme();
   const { isRtl, t, language } = useLanguage();
 
@@ -919,7 +927,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         {/* =====================================================================
             3. CATEGORIES GRID (Zero orphan cards, clean titles, RTL arrows)
             ===================================================================== */}
-        {activeCategories.length > 0 && (
+        {(activeCategories.length > 0 || categoriesLoading || categoriesError) && (
           <section className="oz-cv-section max-w-7xl mx-auto px-4 sm:px-6">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
               <div className="text-start">
@@ -949,6 +957,77 @@ export const HomePage: React.FC<HomePageProps> = ({
               </button>
             </div>
 
+            {activeCategories.length === 0 ? (
+              categoriesLoading ? (
+                // The band keeps its shape while the list is on its way, so a
+                // slow phone shows a loading grid instead of an empty store.
+                <div
+                  className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5"
+                  aria-busy="true"
+                  aria-label={language === 'en' ? 'Loading categories' : 'جاري تحميل الأقسام'}
+                >
+                  {[0, 1, 2, 3].map((n) => (
+                    <div
+                      key={n}
+                      className={`rounded-2xl overflow-hidden border ${
+                        isDark ? 'bg-[#121216] border-white/10' : 'bg-white border-black/8'
+                      }`}
+                    >
+                      <div
+                        className={`aspect-[3/4.1] sm:aspect-[4/4.8] animate-pulse ${
+                          isDark ? 'bg-[#18181f]' : 'bg-[#efede7]'
+                        }`}
+                      />
+                      <div className="p-3.5 sm:p-4 space-y-2">
+                        <div
+                          className={`h-3 w-2/3 rounded animate-pulse ${
+                            isDark ? 'bg-white/10' : 'bg-black/10'
+                          }`}
+                        />
+                        <div
+                          className={`h-2 w-1/3 rounded animate-pulse ${
+                            isDark ? 'bg-white/5' : 'bg-black/5'
+                          }`}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div
+                  className={`rounded-2xl border p-6 text-center ${
+                    isDark ? 'border-white/10 bg-[#121216]' : 'border-black/8 bg-white'
+                  }`}
+                >
+                  <p
+                    className={`text-sm font-bold ${
+                      isDark ? 'text-white' : 'text-[#111114]'
+                    }`}
+                  >
+                    {language === 'en'
+                      ? 'The categories did not load'
+                      : 'الأقسام مجتش'}
+                  </p>
+                  <p className="text-xs text-neutral-400 mt-1 mb-4">
+                    {language === 'en'
+                      ? 'The connection dropped while they were loading.'
+                      : 'النت قطع وهي بتتحمل.'}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => void refreshCategories()}
+                    className={`inline-flex items-center gap-2 py-2.5 px-5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+                      isDark
+                        ? 'bg-white text-black hover:bg-neutral-200'
+                        : 'bg-black text-white hover:bg-neutral-800'
+                    }`}
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>{language === 'en' ? 'Try again' : 'حاول تاني'}</span>
+                  </button>
+                </div>
+              )
+            ) : (
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5" data-reveal>
               {activeCategories.map((cat, idx) => {
                 // A category row can exist without a photo of its own. Fall
@@ -1060,6 +1139,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 );
               })}
             </div>
+            )}
           </section>
         )}
 
