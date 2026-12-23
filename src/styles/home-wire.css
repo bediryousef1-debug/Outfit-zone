@@ -248,3 +248,14 @@
   color:var(--bone);font-size:10px;font-weight:800;display:grid;place-items:center;margin-inline-start:4px;
 }
 @media (min-width:900px){.ozwire .lang{width:38px;height:38px;flex-basis:38px}}
+
+/* The bar carries a cart and a language pill as well as the render's own pieces;
+   on the narrowest screens the shop pill shortens so nothing clips. */
+@media (max-width:420px){
+  .ozwire .bar{gap:4px;padding:0 4px 0 8px}
+  .ozwire .wordmark{font-size:13px}
+  .ozwire .shop{height:34px;padding:0 4px 0 10px;font-size:10px;gap:6px}
+  .ozwire .shop i{width:26px;height:26px}
+  .ozwire .lang{width:28px;height:28px;flex-basis:28px;font-size:9px}
+  .ozwire .cart{width:34px;height:34px;flex-basis:34px;margin-inline-start:4px}
+}
