@@ -66,6 +66,14 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
       comparePrice !== undefined &&
       comparePrice > livePrice;
 
+    const comparePriceLabel = (() => {
+      const formatted = formatPrice(comparePrice ?? livePrice, language);
+      const at = formatted.indexOf(' ');
+      return at > 0
+        ? { amount: formatted.slice(0, at), currency: formatted.slice(at + 1) }
+        : { amount: formatted, currency: '' };
+    })();
+
     const discountPercent = hasDiscount
       ? Math.round(((comparePrice! - livePrice) / comparePrice!) * 100)
       : 0;
@@ -356,12 +364,16 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
               </span>
 
               {hasDiscount && (
+                // The strike goes on the number only. Across the Arabic currency
+                // word a 12px line-through cuts the joined letterforms in half and
+                // the word reads as broken rather than as an old price.
                 <span
-                  className={`text-xs line-through font-mono-numbers whitespace-nowrap ${
-                    isDark ? 'text-neutral-500' : 'text-stone-400'
+                  className={`text-[13px] font-mono-numbers whitespace-nowrap ${
+                    isDark ? 'text-neutral-400' : 'text-stone-500'
                   }`}
                 >
-                  {formatPrice(comparePrice!, language)}
+                  <span className="line-through">{comparePriceLabel.amount}</span>
+                  <span className="ms-1">{comparePriceLabel.currency}</span>
                 </span>
               )}
             </div>
