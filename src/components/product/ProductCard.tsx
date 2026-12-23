@@ -11,6 +11,22 @@ import { useTheme } from '../../context/ThemeContext';
 import { useSale } from '../../context/SaleContext';
 import { isFavorite, toggleFavorite } from '../../utils/favorites';
 
+// A name such as "تيشيرت Drop Shoulder" is an Arabic run and a Latin run in one
+// string. The neutral characters between them follow the paragraph direction,
+// so a truncation can land inside the Latin word and the label reads as broken.
+// Each Latin run is isolated in its own element so it always stays whole.
+const LATIN_RUN = /([A-Za-z0-9][A-Za-z0-9&'’._+-]*)/g;
+const renderMixedRuns = (value: string) =>
+  value.split(LATIN_RUN).map((part, index) =>
+    index % 2 === 1 ? (
+      <bdi key={index} dir="ltr">
+        {part}
+      </bdi>
+    ) : (
+      <React.Fragment key={index}>{part}</React.Fragment>
+    )
+  );
+
 interface ProductCardProps {
   product: Product;
   onSelect: (slug: string) => void;
@@ -116,19 +132,11 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
 
     const localizedName = getLocalizedProductName(product, language);
     // The colourway already shows as swatches, so a long "name - colour" is
-    // shortened to just the name on the card, then cut once at a word boundary
-    // with a single trailing ellipsis. A short label that fits reads better than
-    // a name the browser has to break mid-word at 360.
-    const shortenName = (value: string, max = 24) => {
-      if (value.length <= max) return value;
-      const cut = value.slice(0, max);
-      const atSpace = cut.lastIndexOf(' ');
-      const base = (atSpace > 8 ? cut.slice(0, atSpace) : cut).trim();
-      return `${base}\u2026`;
-    };
-    const cardName = shortenName(
-      localizedName.split(/\s+-\s+/)[0].trim() || localizedName
-    );
+    // shortened to just the name. The name itself is not cut here: two lines are
+    // reserved and the browser truncates at the end of the second one, which
+    // keeps a mixed Arabic/Latin name from breaking inside a Latin word.
+    const cardName =
+      localizedName.split(/\s+-\s+/)[0].trim() || localizedName;
     const localizedCategory =
       language === 'en'
         ? product.category?.name_en || product.category?.name
@@ -246,8 +254,10 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
             ) : null}
 
             {hasDiscount && !isOutOfStock && (
-              <span className="text-[10px] font-bold bg-red-600 text-white px-2 py-0.5 rounded-full font-mono-numbers shadow-sm">
-                -{discountPercent}%
+              // Written as words: "-13%" puts the minus on the wrong side in an
+              // Arabic line, and a discount should read as a discount.
+              <span className="text-[10px] font-bold bg-red-600 text-white px-2 py-0.5 rounded-full shadow-sm">
+                {language === 'en' ? `${discountPercent}% off` : `خصم ${discountPercent}%`}
               </span>
             )}
           </div>
@@ -308,16 +318,19 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
             </div>
 
             <TitleTag
+              dir="auto"
               // A name is never cut mid-word: two lines are reserved and the
               // hyphen in "Box Fit - أسود" is glued to the word before it so a
-              // line can never start with it.
-              className={`text-sm sm:text-[15px] font-bold leading-snug whitespace-nowrap overflow-hidden text-ellipsis sm:line-clamp-2 sm:whitespace-normal sm:overflow-visible sm:min-h-[2.9em] transition-colors ${
+              // line can never start with it. Each Latin run is isolated so the
+              // neutral characters around it cannot drag the cut into the middle
+              // of a Latin word.
+              className={`text-sm sm:text-[15px] font-bold leading-snug line-clamp-2 min-h-[2.9em] transition-colors ${
                 isDark
                   ? 'text-white group-hover:text-[var(--oz-accent)]'
                   : 'text-[#111114] group-hover:text-[var(--oz-accent)]'
               }`}
             >
-              {cardName.replace(/\s-\s/g, '\u00A0-\u00A0')}
+              {renderMixedRuns(cardName.replace(/\s-\s/g, '\u00A0-\u00A0'))}
             </TitleTag>
           </div>
 
