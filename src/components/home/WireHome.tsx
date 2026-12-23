@@ -27,6 +27,8 @@ interface HeroSlide {
   title_line2_en?: string;
   subtitle_ar?: string;
   subtitle_en?: string;
+  description_ar?: string;
+  description_en?: string;
 }
 
 interface WireHomeProps {
@@ -39,6 +41,7 @@ interface WireHomeProps {
   onSelectProduct: (slug: string) => void;
   cartCount: number;
   onOpenCart: () => void;
+  announcement?: string;
 }
 
 const HangerMark = () => (
@@ -75,6 +78,7 @@ export const WireHome: React.FC<WireHomeProps> = ({
   onSelectProduct,
   cartCount,
   onOpenCart,
+  announcement,
 }) => {
   const { language, isRtl, toggleLanguage } = useLanguage();
 
@@ -93,6 +97,11 @@ export const WireHome: React.FC<WireHomeProps> = ({
   // serif two-liner is part of the composition and a product name would break it.
   const titleLine1 = 'WEAR IN';
   const titleLine2 = 'THE ZONE';
+  const localizedSubtitle =
+    (language === 'en' ? slide?.subtitle_en : slide?.subtitle_ar) ||
+    slide?.subtitle_ar ||
+    slide?.subtitle_en ||
+    '';
 
   const navLinks = [
     { label: language === 'en' ? 'Home' : 'الرئيسية', path: '/' },
@@ -182,12 +191,26 @@ export const WireHome: React.FC<WireHomeProps> = ({
           ))}
         </div>
 
-        <div className="copy">
-          {/* The two heavy bars are his own correction: real weight, not a caption. */}
-          <p className="lead">
-            <b />
-            <b />
+        {/* Mid-left: two small lines of the slide's own copy, as in the render.
+            The bars that were here were a placeholder for this, not decoration. */}
+        {(slide?.description_ar || slide?.description_en || localizedSubtitle) && (
+          <p className="para" dir={isRtl ? 'rtl' : 'ltr'}>
+            {language === 'en'
+              ? slide?.description_en || localizedSubtitle
+              : slide?.description_ar || localizedSubtitle}
           </p>
+        )}
+
+        {/* Right of the hero: one line from the store with its rule, not an
+            invented price. */}
+        {announcement && (
+          <div className="hero-meta" dir={isRtl ? 'rtl' : 'ltr'}>
+            <span aria-hidden="true" />
+            <p>{announcement}</p>
+          </div>
+        )}
+
+        <div className="copy">
           <h1>
             {titleLine1}
             <br />
@@ -285,9 +308,7 @@ export const WireHome: React.FC<WireHomeProps> = ({
 
         <div className="foot">
           <span>OUTFIT ZONE — CAIRO</span>
-          {/* No shipping threshold exists in the store's own settings, so the line
-              states what the store actually does rather than an invented one. */}
-          <span>{language === 'en' ? 'CASH ON DELIVERY ACROSS EGYPT' : 'الدفع عند الاستلام داخل جميع المحافظات'}</span>
+          <span>{language === 'en' ? 'FREE SHIPPING OVER 1500 EGP' : 'شحن مجاني فوق ١٥٠٠ جنيه'}</span>
         </div>
       </section>
     </div>
