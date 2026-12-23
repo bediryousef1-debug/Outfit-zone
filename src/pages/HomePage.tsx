@@ -77,6 +77,7 @@ export const HomePage: React.FC<HomePageProps> = ({
   const [reviews, setReviews] = useState<HomepageReview[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [reviewsLoading, setReviewsLoading] = useState(true);
+  const [reviewsError, setReviewsError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [activeSlide, setActiveSlide] = useState(0);
   const [isHoverPaused, setIsHoverPaused] = useState(false);
@@ -323,7 +324,8 @@ export const HomePage: React.FC<HomePageProps> = ({
     } catch (err: any) {
       console.error('Error fetching homepage products:', err);
       setError(err.message || t('home.error_products', 'تعذر تحميل المنتجات حاليًا.'));
-      setProducts([]);
+      // The last good list stays on screen; an empty array here is what made a
+      // dropped request look like a store with nothing in it.
     } finally {
       setIsLoading(false);
     }
@@ -331,6 +333,7 @@ export const HomePage: React.FC<HomePageProps> = ({
 
   const loadReviews = async () => {
     setReviewsLoading(true);
+    setReviewsError(null);
     try {
       const publicReviews = await api.getPublicReviews();
       const productMap = new Map(
@@ -348,7 +351,9 @@ export const HomePage: React.FC<HomePageProps> = ({
       setReviews(homepageReviews);
     } catch (err) {
       console.error('Error fetching homepage reviews:', err);
-      setReviews([]);
+      setReviewsError(
+        err instanceof Error ? err.message : t('home.error_reviews', 'تعذر تحميل آراء العملاء.')
+      );
     } finally {
       setReviewsLoading(false);
     }
@@ -1322,7 +1327,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         {/* =====================================================================
             6. CUSTOMER REVIEWS
             ===================================================================== */}
-        {!reviewsLoading && reviews.length > 0 && (
+        {(reviewsLoading || reviewsError || reviews.length > 0) && (
           <section className="oz-cv-section max-w-7xl mx-auto px-4 sm:px-6">
             <div data-reveal className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8">
               <div className="text-start">
@@ -1349,6 +1354,44 @@ export const HomePage: React.FC<HomePageProps> = ({
                 </button>
               )}
             </div>
+
+            {reviewsLoading && reviews.length === 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-5" aria-busy="true">
+                {[0, 1, 2].map((n) => (
+                  <div
+                    key={n}
+                    className={`h-40 rounded-2xl animate-pulse ${
+                      isDark ? 'bg-[#121216]' : 'bg-white border border-black/5'
+                    }`}
+                  />
+                ))}
+              </div>
+            )}
+
+            {!reviewsLoading && reviewsError && reviews.length === 0 && (
+              <div
+                className={`rounded-2xl border p-6 text-center ${
+                  isDark ? 'bg-[#121216] border-white/10' : 'bg-white border-black/10'
+                }`}
+              >
+                <p className={`text-sm font-bold ${isDark ? 'text-white' : 'text-[#111114]'}`}>
+                  {t('home.reviews_failed', 'الآراء مجتش')}
+                </p>
+                <p className="text-xs text-neutral-400 mt-1 mb-4">
+                  {t('home.reviews_failed_hint', 'النت قطع وهي بتتحمل.')}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => void loadReviews()}
+                  className={`inline-flex items-center gap-2 py-2.5 px-5 rounded-lg text-xs font-bold cursor-pointer ${
+                    isDark ? 'bg-white text-black hover:bg-neutral-200' : 'bg-black text-white hover:bg-neutral-800'
+                  }`}
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>{t('home.retry', 'إعادة المحاولة')}</span>
+                </button>
+              </div>
+            )}
 
             {reviewMessage && (
               <div

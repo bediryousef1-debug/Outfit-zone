@@ -91,7 +91,11 @@ try {
   setCategoriesLoading(false);
   return;
 } catch (err) {
-  if (attempt < 2) {
+  // A request that ran out of time is not a blip to retry three times; the
+  // visitor gets the retry card now instead of another eight seconds of grid.
+  const timedOut = Boolean((err as { isTimeout?: boolean } | null)?.isTimeout);
+
+  if (!timedOut && attempt < 2) {
     await new Promise((resolve) => setTimeout(resolve, 600 * Math.pow(2, attempt)));
     await loadCategories(attempt + 1);
     return;

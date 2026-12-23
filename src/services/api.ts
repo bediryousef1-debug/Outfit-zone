@@ -24,6 +24,31 @@ import { EGYPTIAN_GOVERNORATES } from '../utils/constants';
 
 const API_BASE = '/api';
 
+// Every metadata request gets a hard deadline. A request that hangs instead of
+// failing would otherwise leave the screen loading forever, which is the same
+// dead end as an empty list, just slower.
+const METADATA_TIMEOUT_MS = 6000;
+
+function withDeadline<T>(work: Promise<T>, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      const err = new Error(`${label} took longer than ${METADATA_TIMEOUT_MS / 1000}s`);
+      (err as Error & { isTimeout?: boolean }).isTimeout = true;
+      reject(err);
+    }, METADATA_TIMEOUT_MS);
+    work.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
+}
+
 // In-memory cache to prevent repeated fetches during navigation and re-renders
 const memoryCache = new Map<string, { data: any; timestamp: number; ttl: number }>();
 
@@ -949,16 +974,22 @@ export const api = {
     }
 
     if (isSupabaseConfigured && supabase) {
-      const { data, error } = await supabase
-        .from('categories')
-        .select('*')
-        .neq('is_active', false)
-        .order('created_at', { ascending: true });
+      const { data, error } = await withDeadline(
+        supabase
+          .from('categories')
+          .select('*')
+          .neq('is_active', false)
+          .order('created_at', { ascending: true }) as unknown as Promise<{
+            data: Category[] | null;
+            error: { code?: string; message?: string } | null;
+          }>,
+        'جلب الأقسام'
+      );
 
       if (error) {
         throw new Error(
           error.code === 'PGRST205' ||
-          error.message.includes('schema cache')
+          (error.message || '').includes('schema cache')
             ? 'جداول الأقسام غير مهيأة بعد في Supabase. يرجى تشغيل supabase/schema.sql في Supabase SQL Editor.'
             : error.message || 'تعذر جلب الأقسام من Supabase'
         );
@@ -974,8 +1005,15 @@ export const api = {
     let res: Response;
 
     try {
-      res = await fetch(`${API_BASE}/categories`, { cache: 'no-store' });
+      res = await withDeadline(
+        fetch(`${API_BASE}/categories`, { cache: 'no-store' }),
+        'جلب الأقسام'
+      );
     } catch (err) {
+      // Keep the timeout marker: the store shows the retry card at once for a
+      // request that ran out of time instead of spending two more deadlines.
+      if ((err as { isTimeout?: boolean } | null)?.isTimeout) throw err;
+
       throw new Error(
         err instanceof Error ? err.message : 'تعذر الوصول لبيانات الأقسام'
       );
@@ -4252,3 +4290,40 @@ export const api = {
     }
   },
 };
+
+// Every store read the pages depend on gets a deadline.
+//
+// A request that hangs (a stalled phone connection, a proxy that never
+// answers) would otherwise leave its section loading forever, which looks
+// exactly like an empty store. Wrapping here covers every caller at once, so a
+// new section cannot forget it.
+const READ_METHODS_WITH_DEADLINE = [
+  'getStoreSettings',
+  'getCategories',
+  'getStoreContent',
+  'getContactSocial',
+  'getHeroSlides',
+  'getProductsPage',
+  'getProducts',
+  'getProductBySlug',
+  'getProductById',
+  'getPublicReviews',
+  'getProductReviews',
+  'getProductComments',
+] as const;
+
+for (const method of READ_METHODS_WITH_DEADLINE) {
+  const original = (api as Record<string, unknown>)[method];
+
+  if (typeof original !== 'function') continue;
+
+  (api as Record<string, unknown>)[method] = function deadlineWrapped(
+    this: unknown,
+    ...args: unknown[]
+  ) {
+    return withDeadline(
+      (original as (...a: unknown[]) => Promise<unknown>).apply(this, args),
+      method
+    );
+  };
+}
