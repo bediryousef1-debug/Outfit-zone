@@ -579,6 +579,10 @@ export const HomePage: React.FC<HomePageProps> = ({
                 {/* Headline & Subtitle */}
                 <div className="space-y-2">
                   <h1
+                    // The headline is two spans, so its text content runs the
+                    // two lines together; the label gives assistive tech the
+                    // sentence with the space it is meant to have.
+                    aria-label={`${localizedTitleLine1} ${localizedTitleLine2 || ''}`.trim()}
                     className={`font-syne text-[2.6rem] sm:text-5xl lg:text-[4.1rem] xl:text-[4.6rem] font-black tracking-[-0.035em] leading-[0.95] text-balance ${
                       isDark ? 'text-white' : 'text-[#111114]'
                     }`}
@@ -968,7 +972,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                     data-tilt-max="6"
                     onClick={() => handleCategoryNavigate(cat.id)}
                     className={`oz-tilt group cursor-pointer oz-card-hover rounded-2xl overflow-hidden border flex flex-col ${
-                      isWideFeature ? 'col-span-2 lg:col-span-2' : ''
+                      isWideFeature ? 'lg:col-span-2' : ''
                     } ${
                       isDark
                         ? 'bg-[#121216] border-white/10 hover:border-[var(--oz-accent-border)]'
@@ -987,7 +991,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                     <div
                       className={`relative w-full overflow-hidden ${
                         isWideFeature
-                          ? 'aspect-[16/9] lg:aspect-[16/9.6]'
+                          ? 'aspect-[3/4.1] sm:aspect-[4/4.8] lg:aspect-[16/9.6]'
                           : 'aspect-[3/4.1] sm:aspect-[4/4.8]'
                       } ${isDark ? 'bg-[#18181f]' : 'bg-[#efede7]'}`}
                     >
