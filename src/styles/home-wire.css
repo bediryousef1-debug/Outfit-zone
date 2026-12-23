@@ -104,6 +104,9 @@ html.dark .oz-wire-bar {
 }
 
 .oz-wire-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-family: var(--oz-w-serif);
   font-size: clamp(18px, 1.6vw, 22px);
   letter-spacing: 0.09em;
@@ -117,30 +120,32 @@ html.dark .oz-wire-bar {
   line-height: 1;
 }
 
+.oz-wire-brand-logo {
+  display: block;
+  height: 30px;
+  width: auto;
+}
+
+/* Desktop: hanger mark sits to the left of the kept wordmark. */
+.oz-wire-brand-hanger {
+  display: none;
+  height: 1.25em;
+  width: auto;
+}
+
 .oz-wire-brand-word {
   display: none;
 }
 
-.oz-wire-brand-mark {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 9999px;
-  background: #f6f4ef;
-  color: #0d0d10;
-  font-family: var(--oz-w-sans);
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-}
-
 @media (min-width: 900px) {
+  .oz-wire-brand-logo {
+    display: none;
+  }
+  .oz-wire-brand-hanger {
+    display: block;
+  }
   .oz-wire-brand-word {
     display: inline;
-  }
-  .oz-wire-brand-mark {
-    display: none;
   }
 }
 
@@ -219,7 +224,7 @@ html.dark .oz-wire-bar {
   }
   .oz-wire-icon-btn {
     width: 34px;
-    height: 34px;
+    height: 38px;
     border-radius: 9999px;
     border: 1px solid rgba(246, 244, 239, 0.18);
     background: transparent;
@@ -295,7 +300,7 @@ html.dark .oz-wire-bar {
   display: none;
 }
 
-.oz-wire-cta-desktop-bag {
+.oz-wire-cta-circle.oz-wire-cta-desktop-bag {
   display: none;
 }
 
@@ -303,7 +308,7 @@ html.dark .oz-wire-bar {
   .oz-wire-cta-desktop-label {
     display: inline;
   }
-  .oz-wire-cta-desktop-bag {
+  .oz-wire-cta-circle.oz-wire-cta-desktop-bag {
     display: grid;
   }
   .oz-wire-cta-mobile-bag {
