@@ -388,7 +388,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
         imageUrl: '/images/editorial/brand-banner-1200.webp',
         title: isAr
           ? content?.cta_title || 'انضم إلى مجتمع Outfit Zone'
-          : 'Built for everyday streetwear',
+          : content?.cta_title_en || 'Built for everyday streetwear',
         subtitle: isAr
           ? 'خامات قطنية ثقيلة ومعاينة قبل الدفع داخل كل محافظات مصر'
           : 'Heavyweight cotton cuts with cash on delivery across Egypt',
@@ -396,7 +396,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
         link: '/size-calculator',
       },
     ];
-  }, [heroSlides, content?.cta_title, isAr]);
+  }, [heroSlides, content?.cta_title, content?.cta_title_en, isAr]);
 
   // Strictly partition every product ID so NO product ever appears twice on the same page
   const {

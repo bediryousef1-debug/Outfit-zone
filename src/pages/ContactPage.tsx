@@ -20,7 +20,9 @@ export const ContactPage: React.FC = () => {
           {isRtl ? 'تواصل مع Outfit Zone' : 'Contact Outfit Zone'}
         </h1>
         <p className="text-xs sm:text-sm text-[#f5f2eb]/70 max-w-xl leading-relaxed">
-          {content?.contact_text || (isRtl ? 'نحن هنا لمساعدتك في استفسارات المقاسات، تتبع شحنتك، أو أي استفسار يخص طلبك.' : 'We are here to help with sizing questions, tracking your order, or any inquiry.')}
+          {isRtl
+            ? content?.contact_text || 'نحن هنا لمساعدتك في استفسارات المقاسات، تتبع شحنتك، أو أي استفسار يخص طلبك.'
+            : content?.contact_text_en || 'We are here to help with sizing questions, tracking your order, or any inquiry.'}
         </p>
       </div>
 
@@ -148,7 +150,9 @@ export const ContactPage: React.FC = () => {
               <span>{isRtl ? 'سياسة التوصيل والمعاينة' : 'Delivery & Inspection Policy'}</span>
             </div>
             <p className={`leading-relaxed ${isDark ? 'text-neutral-400' : 'text-[#5a5752]'}`}>
-              {isRtl ? (content?.shipping_text || 'جميع الطلبات يتم شحنها لجميع المحافظات بنظام الدفع عند الاستلام كاش. يمكنك معاينة الطلب والتأكد من مطابقة المقاس قبل الدفع.') : 'All orders are shipped across all Egyptian governorates with Cash on Delivery. You can inspect the pieces and check sizes before payment.'}
+              {isRtl
+                ? content?.shipping_text || 'جميع الطلبات يتم شحنها لجميع المحافظات بنظام الدفع عند الاستلام كاش. يمكنك معاينة الطلب والتأكد من مطابقة المقاس قبل الدفع.'
+                : content?.shipping_text_en || 'All orders are shipped across all Egyptian governorates with Cash on Delivery. You can inspect the pieces and check sizes before payment.'}
             </p>
           </div>
         </div>

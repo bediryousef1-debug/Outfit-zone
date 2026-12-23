@@ -80,7 +80,7 @@ export const WhatsAppFloatingButton: React.FC<WhatsAppFloatingButtonProps> = ({
 
   return (
     <aside
-      aria-label="تواصل معنا عبر واتساب"
+      aria-label={t('footer.whatsapp_chat', 'Chat on WhatsApp')}
       data-oz-whatsapp-fab
       data-stand-down={standDown ? 'true' : undefined}
       className={`fixed start-3 sm:start-5 z-40 print:hidden transition-[transform,opacity] duration-300 ${
@@ -103,13 +103,13 @@ export const WhatsAppFloatingButton: React.FC<WhatsAppFloatingButtonProps> = ({
         href={whatsappUrl}
         target="_blank"
         rel="noreferrer noopener"
-        title={t('footer.contact_us', 'تواصل معنا عبر واتساب')}
+        title={t('footer.whatsapp_chat', 'Chat on WhatsApp')}
         className={`group oz-btn-press flex h-12 w-12 items-center justify-center rounded-full border shadow-xl backdrop-blur-md transition-all duration-200 hover:scale-105 ${
           isDark
             ? 'border-emerald-500/30 bg-[#111115]/92 text-white shadow-black/50 hover:border-emerald-400/60'
             : 'border-emerald-600/20 bg-white/94 text-neutral-900 shadow-black/15 hover:border-emerald-500/50'
         }`}
-        aria-label="تواصل معنا عبر واتساب"
+        aria-label={t('footer.whatsapp_chat', 'Chat on WhatsApp')}
       >
         <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#25D366] text-white shadow-sm">
           <MessageCircle className="h-[19px] w-[19px] fill-current" />

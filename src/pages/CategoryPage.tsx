@@ -6,6 +6,7 @@ import { ProductCard } from '../components/product/ProductCard';
 import { getSeoCategory } from '../data/seoCategories';
 import { SEO_GUIDES } from '../data/seoGuides';
 import { useLanguage } from '../context/LanguageContext';
+import { getLocalizedCategoryName } from '../utils/constants';
 import { FilterState, ProductFilterModal } from '../components/product/ProductFilterModal';
 
 interface CategoryPageProps {
@@ -142,35 +143,39 @@ export const CategoryPage: React.FC<CategoryPageProps> = ({ slug, onNavigate, on
     .map((guideSlug) => SEO_GUIDES[guideSlug])
     .filter(Boolean);
 
+  const displayNav = isAr ? copy.nav : getLocalizedCategoryName(slug, 'en') || copy.nav;
+
   return (
     <div className="max-w-7xl mx-auto px-2.5 sm:px-6 py-3 sm:py-8" dir="rtl">
       <header className="oz-page-hero px-5 py-6 sm:px-10 sm:py-11 mb-5 sm:mb-8">
-        <nav aria-label="مسار التصفح" className="text-[11px] sm:text-xs mb-3 text-[#f5f2eb]/65">
+        <nav aria-label={isAr ? 'مسار التصفح' : 'Breadcrumb'} className="text-[11px] sm:text-xs mb-3 text-[#f5f2eb]/65">
           <ol className="flex flex-wrap items-center gap-1">
             <li>
               <a href="/" onClick={(e) => { e.preventDefault(); onNavigate('/'); }} className="hover:text-white hover:underline">
-                الرئيسية
+                {isAr ? 'الرئيسية' : 'Home'}
               </a>
             </li>
             <li aria-hidden="true"><ChevronLeft size={14} className="inline" /></li>
             <li>
               <a href="/products" onClick={(e) => { e.preventDefault(); onNavigate('/products'); }} className="hover:text-white hover:underline">
-                كل المنتجات
+                {isAr ? 'كل المنتجات' : 'All Products'}
               </a>
             </li>
             <li aria-hidden="true"><ChevronLeft size={14} className="inline" /></li>
-            <li aria-current="page" className="text-[#d8ae73]">{copy.nav}</li>
+            <li aria-current="page" className="text-[#d8ae73]">{displayNav}</li>
           </ol>
         </nav>
 
-        <h1 className="oz-display-tight text-[1.95rem] sm:text-[3.2rem] text-[#f5f2eb] mb-2.5">{copy.h1}</h1>
-        <div className="max-w-2xl space-y-1.5 sm:space-y-2">
-          {copy.intro.map((paragraph, index) => (
-            <p key={index} className="text-xs sm:text-sm leading-relaxed text-[#f5f2eb]/75">
-              {paragraph}
-            </p>
-          ))}
-        </div>
+        <h1 className="oz-display-tight text-[1.95rem] sm:text-[3.2rem] text-[#f5f2eb] mb-2.5">{isAr ? copy.h1 : displayNav}</h1>
+        {isAr && (
+          <div className="max-w-2xl space-y-1.5 sm:space-y-2">
+            {copy.intro.map((paragraph, index) => (
+              <p key={index} className="text-xs sm:text-sm leading-relaxed text-[#f5f2eb]/75">
+                {paragraph}
+              </p>
+            ))}
+          </div>
+        )}
       </header>
 
       <section aria-label={isAr ? 'المنتجات في القسم' : 'Products in this category'} className="mb-12">
@@ -199,9 +204,9 @@ export const CategoryPage: React.FC<CategoryPageProps> = ({ slug, onNavigate, on
           <div className="oz-surface-stone p-8 text-center text-sm">{error}</div>
         ) : products.length === 0 ? (
           <div className="oz-surface-stone p-8 text-center text-sm">
-            مفيش موديلات متاحة في القسم ده دلوقتي.{' '}
+            {isAr ? 'مفيش موديلات متاحة في القسم ده دلوقتي.' : 'No pieces are available in this category right now.'}{' '}
             <a href="/products" onClick={(e) => { e.preventDefault(); onNavigate('/products'); }} className="underline font-bold">
-              شوف كل المنتجات
+              {isAr ? 'شوف كل المنتجات' : 'View all products'}
             </a>
             .
           </div>
@@ -227,7 +232,11 @@ export const CategoryPage: React.FC<CategoryPageProps> = ({ slug, onNavigate, on
                   disabled={isLoadingMore}
                   className="oz-pill-cta oz-pill-cta--dark disabled:opacity-60"
                 >
-                  <span>{isLoadingMore ? 'بيتحمّل...' : 'عرض المزيد'}</span>
+                  <span>
+                    {isLoadingMore
+                      ? isAr ? 'بيتحمّل...' : 'Loading...'
+                      : isAr ? 'عرض المزيد' : 'Load more'}
+                  </span>
                   <span className="oz-pill-cta__circle text-xs">↓</span>
                 </button>
               </div>
@@ -255,55 +264,59 @@ export const CategoryPage: React.FC<CategoryPageProps> = ({ slug, onNavigate, on
         />
       </section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-10">
-        {copy.sections.map((section) => (
-          <section key={section.h2} className="oz-surface-stone p-6">
-            <h2 className="oz-display-tight text-xl sm:text-2xl mb-3">{section.h2}</h2>
-            {section.paragraphs.map((paragraph, index) => (
-              <p key={index} className="text-xs sm:text-sm leading-relaxed mb-3 opacity-85">
-                {paragraph}
-              </p>
+      {isAr && (
+        <>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-10">
+            {copy.sections.map((section) => (
+              <section key={section.h2} className="oz-surface-stone p-6">
+                <h2 className="oz-display-tight text-xl sm:text-2xl mb-3">{section.h2}</h2>
+                {section.paragraphs.map((paragraph, index) => (
+                  <p key={index} className="text-xs sm:text-sm leading-relaxed mb-3 opacity-85">
+                    {paragraph}
+                  </p>
+                ))}
+                {section.list && (
+                  <ul className="list-disc pr-5 text-xs sm:text-sm leading-relaxed opacity-85 space-y-1">
+                    {section.list.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                )}
+              </section>
             ))}
-            {section.list && (
-              <ul className="list-disc pr-5 text-xs sm:text-sm leading-relaxed opacity-85 space-y-1">
-                {section.list.map((item) => (
-                  <li key={item}>{item}</li>
+          </div>
+
+          <section className="mb-10">
+            <h2 className="oz-display-tight text-2xl sm:text-3xl mb-4">أسئلة شائعة</h2>
+            <div className="space-y-2.5">
+              {copy.faq.map((item) => (
+                <details key={item.q} className="oz-surface-stone p-4">
+                  <summary className="cursor-pointer text-sm sm:text-base font-bold">{item.q}</summary>
+                  <p className="mt-2 text-xs sm:text-sm leading-relaxed opacity-80">{item.a}</p>
+                </details>
+              ))}
+            </div>
+          </section>
+
+          {relatedGuides.length > 0 && (
+            <section className="mb-10 oz-surface-stone p-6">
+              <h2 className="oz-display-tight text-xl sm:text-2xl mb-3">اقرا كمان</h2>
+              <ul className="space-y-2">
+                {relatedGuides.map((guide) => (
+                  <li key={guide.slug}>
+                    <a
+                      href={`/guides/${guide.slug}`}
+                      onClick={(e) => { e.preventDefault(); onNavigate(`/guides/${guide.slug}`); }}
+                      className="underline text-sm font-semibold"
+                    >
+                      {guide.title}
+                    </a>
+                  </li>
                 ))}
               </ul>
-            )}
-          </section>
-        ))}
-      </div>
-
-      <section className="mb-10">
-        <h2 className="oz-display-tight text-2xl sm:text-3xl mb-4">أسئلة شائعة</h2>
-        <div className="space-y-2.5">
-          {copy.faq.map((item) => (
-            <details key={item.q} className="oz-surface-stone p-4">
-              <summary className="cursor-pointer text-sm sm:text-base font-bold">{item.q}</summary>
-              <p className="mt-2 text-xs sm:text-sm leading-relaxed opacity-80">{item.a}</p>
-            </details>
-          ))}
-        </div>
-      </section>
-
-      {relatedGuides.length > 0 && (
-        <section className="mb-10 oz-surface-stone p-6">
-          <h2 className="oz-display-tight text-xl sm:text-2xl mb-3">اقرا كمان</h2>
-          <ul className="space-y-2">
-            {relatedGuides.map((guide) => (
-              <li key={guide.slug}>
-                <a
-                  href={`/guides/${guide.slug}`}
-                  onClick={(e) => { e.preventDefault(); onNavigate(`/guides/${guide.slug}`); }}
-                  className="underline text-sm font-semibold"
-                >
-                  {guide.title}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
+            </section>
+          )}
+        </>
       )}
 
       <div className="flex flex-wrap items-center gap-3">
@@ -312,8 +325,8 @@ export const CategoryPage: React.FC<CategoryPageProps> = ({ slug, onNavigate, on
           onClick={(e) => { e.preventDefault(); onNavigate('/products'); }}
           className="oz-pill-cta oz-pill-cta--dark"
         >
-          <span>تصفح كل المنتجات</span>
-          <span className="oz-pill-cta__circle text-xs">←</span>
+          <span>{isAr ? 'تصفح كل المنتجات' : 'Browse all products'}</span>
+          <span className="oz-pill-cta__circle text-xs">{isAr ? '←' : '→'}</span>
         </a>
         <a
           href="https://wa.me/201271061218"
@@ -322,7 +335,7 @@ export const CategoryPage: React.FC<CategoryPageProps> = ({ slug, onNavigate, on
           className="inline-flex items-center gap-2 rounded-full border border-black/15 dark:border-white/20 px-5 h-[44px] text-xs font-bold hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
         >
           <MessageCircle size={16} />
-          اسأل على واتساب
+          {isAr ? 'اسأل على واتساب' : 'Ask on WhatsApp'}
         </a>
       </div>
     </div>

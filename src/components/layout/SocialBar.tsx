@@ -2,6 +2,7 @@ import React from 'react';
 import { MessageCircle, Instagram, Facebook } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { useTheme } from '../../context/ThemeContext';
+import { useLanguage } from '../../context/LanguageContext';
 
 const TikTokIcon = ({ className = 'w-4 h-4' }: { className?: string }) => (
   <svg
@@ -22,6 +23,8 @@ interface SocialBarProps {
 export const SocialBar: React.FC<SocialBarProps> = ({ variant = 'inline' }) => {
   const { contactSocial, getWhatsAppUrl } = useStore();
   const { isDark } = useTheme();
+  const { language } = useLanguage();
+  const isAr = language === 'ar';
 
   if (!contactSocial) return null;
 
@@ -30,8 +33,12 @@ export const SocialBar: React.FC<SocialBarProps> = ({ variant = 'inline' }) => {
   if (contactSocial.whatsapp_number && variant === 'inline') {
     links.push({
       id: 'whatsapp',
-      name: 'واتساب',
-      url: getWhatsAppUrl('مرحباً Outfit Zone، لدي استفسار بخصوص المنتجات'),
+      name: isAr ? 'واتساب' : 'WhatsApp',
+      url: getWhatsAppUrl(
+        isAr
+          ? 'مرحباً Outfit Zone، لدي استفسار بخصوص المنتجات'
+          : 'Hello Outfit Zone, I have an inquiry about your products.'
+      ),
       icon: MessageCircle,
       hoverClass: 'hover:text-emerald-500 hover:border-emerald-500/40',
     });
@@ -40,7 +47,7 @@ export const SocialBar: React.FC<SocialBarProps> = ({ variant = 'inline' }) => {
   if (contactSocial.instagram_enabled && contactSocial.instagram_url) {
     links.push({
       id: 'instagram',
-      name: 'انستجرام',
+      name: isAr ? 'انستجرام' : 'Instagram',
       url: contactSocial.instagram_url,
       icon: Instagram,
       hoverClass: 'hover:text-pink-500 hover:border-pink-500/40',
@@ -50,7 +57,7 @@ export const SocialBar: React.FC<SocialBarProps> = ({ variant = 'inline' }) => {
   if (contactSocial.facebook_enabled && contactSocial.facebook_url) {
     links.push({
       id: 'facebook',
-      name: 'فيسبوك',
+      name: isAr ? 'فيسبوك' : 'Facebook',
       url: contactSocial.facebook_url,
       icon: Facebook,
       hoverClass: 'hover:text-blue-500 hover:border-blue-500/40',
@@ -60,7 +67,7 @@ export const SocialBar: React.FC<SocialBarProps> = ({ variant = 'inline' }) => {
   if (contactSocial.tiktok_enabled && contactSocial.tiktok_url) {
     links.push({
       id: 'tiktok',
-      name: 'تيك توك',
+      name: isAr ? 'تيك توك' : 'TikTok',
       url: contactSocial.tiktok_url,
       icon: TikTokIcon,
       hoverClass: 'hover:text-[var(--oz-accent)] hover:border-[var(--oz-accent-border)]',

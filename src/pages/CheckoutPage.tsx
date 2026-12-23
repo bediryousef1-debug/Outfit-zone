@@ -133,10 +133,18 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
       } else {
         setAppliedCoupon(null);
         setCouponDiscount(0);
-        setCouponError(res.error || 'كوبون الخصم غير صالح أو منتهي الصلاحية');
+        setCouponError(
+          res.error ||
+            (isRtl
+              ? 'كوبون الخصم غير صالح أو منتهي الصلاحية'
+              : 'Invalid or expired coupon code')
+        );
       }
     } catch (err: any) {
-      setCouponError(err.message || 'تعذر التحقق من الكوبون');
+      setCouponError(
+        err.message ||
+          (isRtl ? 'تعذر التحقق من الكوبون' : 'Could not verify the coupon code')
+      );
     } finally {
       setCouponLoading(false);
     }
@@ -311,7 +319,9 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
         if (!currentProduct || !currentVariant) {
           removeItem(cartItem.variantId);
           unavailableItems.push(
-            getLocalizedProductName(cartItem.product, language) || cartItem.product?.name || 'منتج'
+            getLocalizedProductName(cartItem.product, language) ||
+              cartItem.product?.name ||
+              (isRtl ? 'منتج' : 'Item')
           );
           cartWasUpdated = true;
           continue;
@@ -325,7 +335,11 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
             updateQuantity(cartItem.variantId, availableStock);
           }
           unavailableItems.push(
-            `${getLocalizedProductName(cartItem.product, language) || cartItem.product?.name || 'منتج'} (${cartItem.size} / ${cartItem.color})`
+            `${
+              getLocalizedProductName(cartItem.product, language) ||
+              cartItem.product?.name ||
+              (isRtl ? 'منتج' : 'Item')
+            } (${cartItem.size} / ${cartItem.color})`
           );
           cartWasUpdated = true;
         }
@@ -870,9 +884,9 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
 
                 <span className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[10px]">
                   {[
-                    { path: '/policies/returns', label: 'سياسة الاسترجاع' },
-                    { path: '/policies/shipping', label: 'الشحن والتوصيل' },
-                    { path: '/policies/exchange', label: 'استبدال المقاس' },
+                    { path: '/policies/returns', label: isRtl ? 'سياسة الاسترجاع' : 'Returns Policy' },
+                    { path: '/policies/shipping', label: isRtl ? 'الشحن والتوصيل' : 'Shipping & Delivery' },
+                    { path: '/policies/exchange', label: isRtl ? 'استبدال المقاس' : 'Size Exchange' },
                   ].map((item) => (
                     <a
                       key={item.path}
@@ -1020,7 +1034,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                         <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-semibold">
                           {appliedCoupon.discount_type === 'percentage'
                             ? `${appliedCoupon.discount_value}%`
-                            : `${appliedCoupon.discount_value} ج.م`}
+                            : formatPrice(appliedCoupon.discount_value, language)}
                         </span>
                       </div>
                       <span className="text-[11px] text-emerald-600 dark:text-emerald-400/80 block mt-0.5">

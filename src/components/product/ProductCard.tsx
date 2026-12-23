@@ -4,6 +4,7 @@ import { Heart, ArrowUpRight, ArrowUpLeft } from 'lucide-react';
 import { Product } from '../../types';
 import {
   formatPrice,
+  getLocalizedColorName,
   getLocalizedProductName,
 } from '../../utils/constants';
 import { getResponsiveImageSrcSet, resolveImageUrl } from '../../utils/imageHelper';
@@ -289,7 +290,7 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
                       {colorSwatches.map((sw) => (
                         <span
                           key={sw.hex}
-                          title={sw.color}
+                          title={getLocalizedColorName(sw.color, language)}
                           className={`w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full border ${
                             isDark ? 'border-white/25' : 'border-black/20'
                           }`}

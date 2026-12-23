@@ -19,7 +19,7 @@ import {
 import { Product, Category } from '../../types';
 import { useLanguage } from '../../context/LanguageContext';
 import { useTheme } from '../../context/ThemeContext';
-import { formatPrice, getLocalizedProductName } from '../../utils/constants';
+import { formatPrice, getLocalizedCategoryName, getLocalizedProductName } from '../../utils/constants';
 import { resolveImageUrl } from '../../utils/imageHelper';
 import '../../styles/home-wire.css';
 
@@ -238,8 +238,16 @@ export const WireHome: React.FC<WireHomeProps> = ({
     return productImg ? resolveImageUrl(productImg) : '';
   };
 
+  const resolveCategoryName = (category: Category) => {
+    if (isAr) return category.name;
+    if (category.name_en?.trim()) return category.name_en.trim();
+    const bySlug = getLocalizedCategoryName(category.slug, 'en');
+    if (bySlug && bySlug !== category.slug) return bySlug;
+    return getLocalizedCategoryName(category.name, 'en') || category.name;
+  };
+
   const renderCategoryCard = (category: Category, index: number) => {
-    const name = isAr ? category.name : category.name_en || category.name;
+    const name = resolveCategoryName(category);
     const imgSrc = resolveCategoryCover(category);
     const isShortMobile = index % 4 === 1 || index % 4 === 2;
     const colVariant = (index % 4) + 1;
@@ -319,7 +327,7 @@ export const WireHome: React.FC<WireHomeProps> = ({
   };
 
   const renderWideBannerCard = (category: Category, panoramic = false) => {
-    const name = isAr ? category.name : category.name_en || category.name;
+    const name = resolveCategoryName(category);
     const imgSrc = resolveCategoryCover(category);
     return (
       <article
@@ -357,7 +365,7 @@ export const WireHome: React.FC<WireHomeProps> = ({
   };
 
   const renderHorizontalCatCard = (category: Category, tone: 'dark' | 'stone') => {
-    const name = isAr ? category.name : category.name_en || category.name;
+    const name = resolveCategoryName(category);
     const imgSrc = resolveCategoryCover(category);
     return (
       <article
@@ -391,7 +399,7 @@ export const WireHome: React.FC<WireHomeProps> = ({
   };
 
   const renderCompactNotchCard = (category: Category) => {
-    const name = isAr ? category.name : category.name_en || category.name;
+    const name = resolveCategoryName(category);
     const imgSrc = resolveCategoryCover(category);
     return (
       <article
@@ -706,7 +714,7 @@ export const WireHome: React.FC<WireHomeProps> = ({
                   className="oz-wire-cat-pill"
                   onClick={() => onNavigate(`/category/${cat.slug}`)}
                 >
-                  {isAr ? cat.name : cat.name_en || cat.name}
+                  {resolveCategoryName(cat)}
                 </button>
               ))}
             </div>

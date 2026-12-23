@@ -1173,7 +1173,9 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
           {isBundle ? (
             <div className="space-y-4 mb-5">
               <p className={`text-xs font-bold ${isDark ? 'text-neutral-300' : 'text-neutral-700'}`}>
-                اختار مقاس كل قطعة في الطقم
+                {language === 'en'
+                  ? 'Choose a size for each piece in the set'
+                  : 'اختار مقاس كل قطعة في الطقم'}
               </p>
               {bundlePieces.map((piece) => {
                 const options = bundleSizesFor(piece);
@@ -1189,7 +1191,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                         </span>
                       ) : (
                         <span className={`text-[11px] ${isDark ? 'text-neutral-500' : 'text-neutral-500'}`}>
-                          مطلوب
+                          {language === 'en' ? 'Required' : 'مطلوب'}
                         </span>
                       )}
                     </div>
@@ -1235,7 +1237,9 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               })}
               {!bundleComplete && (
                 <p className="text-[11px] text-amber-500">
-                  لازم تختار مقاس لكل قطعة قبل الإضافة للسلة.
+                  {language === 'en'
+                    ? 'Please choose a size for each piece before adding to your bag.'
+                    : 'لازم تختار مقاس لكل قطعة قبل الإضافة للسلة.'}
                 </p>
               )}
             </div>

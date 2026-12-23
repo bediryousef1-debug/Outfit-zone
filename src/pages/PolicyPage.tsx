@@ -82,16 +82,89 @@ const CONTENT: Record<PolicyKey, { title: string; intro: string; sections: { hea
   },
 };
 
+const CONTENT_EN: Record<PolicyKey, { title: string; intro: string; sections: { heading: string; body: string }[] }> = {
+  returns: {
+    title: 'Returns Policy',
+    intro: 'We take every order seriously. If there is an issue with the piece you received, we will work with you to resolve it.',
+    sections: [
+      {
+        heading: 'Return Window',
+        body: 'You can request a return within 3 days of delivery, as long as the item is unused, in its original condition, and includes its original packaging.',
+      },
+      {
+        heading: 'Accepted Cases',
+        body: 'We accept returns if you received the wrong size, the wrong color, a manufacturing defect, or shipping damage. In these cases, we cover the full shipping cost.',
+      },
+      {
+        heading: 'Non-Returnable Cases',
+        body: 'Used, dirty, or tag-removed items, as well as custom-made items or special orders. Opened perfumes and personal accessories cannot be returned.',
+      },
+      {
+        heading: 'How to Request a Return',
+        body: 'Message us on WhatsApp or via the Contact Us page with your order number and a photo of the item. We respond within one business day to confirm and schedule pickup.',
+      },
+      {
+        heading: 'Refunds',
+        body: 'Once the item is received and inspected, refunds are issued in cash or via transfer to the original payment number within 3 business days of approval.',
+      },
+    ],
+  },
+  shipping: {
+    title: 'Shipping & Delivery',
+    intro: 'We deliver across all Egyptian governorates with cash on delivery on every order.',
+    sections: [
+      {
+        heading: 'Delivery Timeframe',
+        body: 'Orders typically arrive within 2 to 5 business days after confirmation on WhatsApp, depending on your governorate. Cairo and Giza are usually faster.',
+      },
+      {
+        heading: 'Shipping Fees',
+        body: 'Shipping fees are calculated by governorate and shown clearly at checkout before you confirm your order, with no hidden charges.',
+      },
+      {
+        heading: 'Cash on Delivery',
+        body: 'You pay in cash to the courier when your order arrives. You can open the package and inspect the fabric and size before paying.',
+      },
+      {
+        heading: 'If You Are Unavailable',
+        body: 'The courier calls before delivery. If unreachable, another attempt is made the next day. If the order is returned to us, we contact you to reschedule.',
+      },
+    ],
+  },
+  exchange: {
+    title: 'Size Exchange',
+    intro: 'If the size does not fit quite right, we can exchange it within 14 days of delivery.',
+    sections: [
+      {
+        heading: 'Window & Conditions',
+        body: 'Exchanges are available within 14 days of delivery, provided the item has not been worn outdoors and remains in original condition with its packaging.',
+      },
+      {
+        heading: 'Size Availability',
+        body: 'Exchanges depend on stock availability. If your preferred size is unavailable, we can suggest an alternative size or model of the same value, or issue a refund.',
+      },
+      {
+        heading: 'Exchange Shipping Costs',
+        body: 'If the mistake is on our side (wrong size or color), we cover shipping. For customer-requested size changes, round-trip shipping fees apply based on your governorate.',
+      },
+      {
+        heading: 'How to Request an Exchange',
+        body: 'Send your order number and requested size via WhatsApp or the Contact Us page. We confirm timing and fees before dispatching the courier.',
+      },
+    ],
+  },
+};
+
 export const PolicyPage: React.FC<PolicyPageProps> = ({ policy, onNavigate }) => {
   const { isDark } = useTheme();
   const { language } = useLanguage();
   const isAr = language === 'ar';
-  const data = CONTENT[policy];
+  const data = isAr ? CONTENT[policy] : CONTENT_EN[policy];
 
   const otherPolicies: { key: PolicyKey; label: string }[] = [
-    { key: 'returns', label: 'سياسة الاسترجاع' },
-    { key: 'shipping', label: 'الشحن والتوصيل' },
-    { key: 'exchange', label: 'استبدال المقاس' },
+    { key: 'returns', label: isAr ? 'سياسة الاسترجاع' : 'Returns Policy' },
+    { key: 'shipping', label: isAr ? 'الشحن والتوصيل' : 'Shipping & Delivery' },
+    { key: 'exchange', label: isAr ? 'استبدال المقاس' : 'Size Exchange' },
   ].filter((item) => item.key !== policy) as { key: PolicyKey; label: string }[];
 
   return (

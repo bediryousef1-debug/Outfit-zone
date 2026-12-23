@@ -17,7 +17,7 @@ import {
 import { api } from '../services/api';
 import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
-import { formatPrice, ORDER_STATUS_LABELS } from '../utils/constants';
+import { formatPrice, getOrderStatusLabel, ORDER_STATUS_LABELS } from '../utils/constants';
 
 interface OrderTrackingPageProps {
   onNavigate: (path: string) => void;
@@ -75,10 +75,15 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ onNavigate
   };
 
   const statusKey = order?.status || 'pending';
-  const statusInfo = ORDER_STATUS_LABELS[statusKey] || {
-    label: statusKey,
-    color: 'text-neutral-400 bg-neutral-900 border-neutral-700',
-  };
+  const statusInfo = ORDER_STATUS_LABELS[statusKey]
+    ? {
+        label: getOrderStatusLabel(statusKey, language),
+        color: ORDER_STATUS_LABELS[statusKey].color,
+      }
+    : {
+        label: statusKey,
+        color: 'text-neutral-400 bg-neutral-900 border-neutral-700',
+      };
 
   // Timeline steps
   const steps = [
@@ -309,7 +314,10 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ onNavigate
 
               <div className="space-y-2.5">
                 {(order.order_items || order.items || []).map((it: any, i: number) => {
-                  const pName = it.product_name || it.product_name_snapshot || 'موديل Outfit Zone';
+                  const pName =
+                    it.product_name ||
+                    it.product_name_snapshot ||
+                    (isRtl ? 'موديل Outfit Zone' : 'Outfit Zone Piece');
                   const qty = Number(it.quantity) || 1;
                   const price = Number(it.unit_price) || 0;
 

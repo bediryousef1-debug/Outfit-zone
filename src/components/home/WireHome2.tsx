@@ -235,10 +235,20 @@ export const WireHome: React.FC<WireHomeProps> = ({
 
       <section className="collection" id="collection" dir="ltr">
         <div className="head">
-          <h2>
-            Made for
-            <br />
-            <em>your space</em>
+          <h2 dir={isRtl ? 'rtl' : 'ltr'}>
+            {isRtl ? (
+              <>
+                مصممة
+                <br />
+                <em>لمساحتك</em>
+              </>
+            ) : (
+              <>
+                Made for
+                <br />
+                <em>your space</em>
+              </>
+            )}
           </h2>
           <svg viewBox="0 0 80 60" aria-hidden="true">
             <path d="M6 10c14 2 30 8 40 22 5 7 7 14 6 20" />

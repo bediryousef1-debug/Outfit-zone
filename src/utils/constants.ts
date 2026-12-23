@@ -28,14 +28,20 @@ export const EGYPTIAN_GOVERNORATES = [
   { id: 'south_sinai', nameAr: 'جنوب سيناء', nameEn: 'South Sinai' },
 ];
 
-export const ORDER_STATUS_LABELS: Record<string, { label: string; color: string }> = {
-  pending: { label: 'قيد المراجعة', color: 'text-amber-400 bg-amber-950/40 border-amber-800/50' },
-  confirmed: { label: 'تم التأكيد', color: 'text-blue-400 bg-blue-950/40 border-blue-800/50' },
-  shipped: { label: 'تم الشحن', color: 'text-purple-400 bg-purple-950/40 border-purple-800/50' },
-  delivered: { label: 'تم التسليم', color: 'text-emerald-400 bg-emerald-950/40 border-emerald-800/50' },
-  cancelled: { label: 'ملغي', color: 'text-rose-400 bg-rose-950/40 border-rose-800/50' },
-  returned: { label: 'مرتجع', color: 'text-orange-400 bg-orange-950/40 border-orange-800/50' },
+export const ORDER_STATUS_LABELS: Record<string, { label: string; labelEn: string; color: string }> = {
+  pending: { label: 'قيد المراجعة', labelEn: 'Pending Review', color: 'text-amber-400 bg-amber-950/40 border-amber-800/50' },
+  confirmed: { label: 'تم التأكيد', labelEn: 'Confirmed', color: 'text-blue-400 bg-blue-950/40 border-blue-800/50' },
+  shipped: { label: 'تم الشحن', labelEn: 'Shipped', color: 'text-purple-400 bg-purple-950/40 border-purple-800/50' },
+  delivered: { label: 'تم التسليم', labelEn: 'Delivered', color: 'text-emerald-400 bg-emerald-950/40 border-emerald-800/50' },
+  cancelled: { label: 'ملغي', labelEn: 'Cancelled', color: 'text-rose-400 bg-rose-950/40 border-rose-800/50' },
+  returned: { label: 'مرتجع', labelEn: 'Returned', color: 'text-orange-400 bg-orange-950/40 border-orange-800/50' },
 };
+
+export function getOrderStatusLabel(status: string, lang: 'ar' | 'en' = 'ar'): string {
+  const entry = ORDER_STATUS_LABELS[status];
+  if (!entry) return status;
+  return lang === 'en' ? entry.labelEn : entry.label;
+}
 
 
 export const STANDARD_SIZES = ['M', 'L', 'XL', '2XL', '3XL'];
@@ -276,17 +282,51 @@ export function getLocalizedCategoryName(
     'تيشيرتات box fit': { ar: 'تيشيرتات Box Fit', en: 'Box Fit T-Shirts' },
     'box fit t-shirts': { ar: 'تيشيرتات Box Fit', en: 'Box Fit T-Shirts' },
     'box-fit-t-shirts': { ar: 'تيشيرتات Box Fit', en: 'Box Fit T-Shirts' },
+    'box-fit': { ar: 'تيشيرتات Box Fit', en: 'Box Fit T-Shirts' },
     'تيشيرتات oversized': { ar: 'تيشيرتات Oversized', en: 'Oversized T-Shirts' },
     'oversized t-shirts': { ar: 'تيشيرتات Oversized', en: 'Oversized T-Shirts' },
     'oversized-t-shirts': { ar: 'تيشيرتات Oversized', en: 'Oversized T-Shirts' },
+    'oversized': { ar: 'تيشيرتات Oversized', en: 'Oversized T-Shirts' },
     'بولو ستريت وير': { ar: 'بولو ستريت وير', en: 'Streetwear Polos' },
     'streetwear polos': { ar: 'بولو ستريت وير', en: 'Streetwear Polos' },
     'streetwear-polos': { ar: 'بولو ستريت وير', en: 'Streetwear Polos' },
+    'polos': { ar: 'بولو ستريت وير', en: 'Streetwear Polos' },
     'قمصان ستريت وير': { ar: 'قمصان ستريت وير', en: 'Streetwear Shirts' },
     'streetwear shirts': { ar: 'قمصان ستريت وير', en: 'Streetwear Shirts' },
     'streetwear-shirts': { ar: 'قمصان ستريت وير', en: 'Streetwear Shirts' },
+    'shirts': { ar: 'قمصان ستريت وير', en: 'Streetwear Shirts' },
     'ستريت وير': { ar: 'ستريت وير', en: 'Streetwear' },
     'streetwear': { ar: 'ستريت وير', en: 'Streetwear' },
+    'أحذية': { ar: 'أحذية', en: 'Shoes' },
+    'احذية': { ar: 'أحذية', en: 'Shoes' },
+    'shoes': { ar: 'أحذية', en: 'Shoes' },
+    'سنيكرز': { ar: 'سنيكرز', en: 'Sneakers' },
+    'sneakers': { ar: 'سنيكرز', en: 'Sneakers' },
+    'تيشيرتات': { ar: 'تيشيرتات', en: 'T-Shirts' },
+    't-shirts': { ar: 'تيشيرتات', en: 'T-Shirts' },
+    'سويت شيرت وهودي': { ar: 'سويت شيرت وهودي', en: 'Hoodies & Sweatshirts' },
+    'sweatshirts-hoodies': { ar: 'سويت شيرت وهودي', en: 'Hoodies & Sweatshirts' },
+    'هودي': { ar: 'هودي', en: 'Hoodies' },
+    'هوديز': { ar: 'هوديز', en: 'Hoodies' },
+    'hoodies': { ar: 'هوديز', en: 'Hoodies' },
+    'جواكيت': { ar: 'جواكيت', en: 'Jackets' },
+    'jackets': { ar: 'جواكيت', en: 'Jackets' },
+    'بناطيل': { ar: 'بناطيل', en: 'Pants' },
+    'pants': { ar: 'بناطيل', en: 'Pants' },
+    'إكسسوارات': { ar: 'إكسسوارات', en: 'Accessories' },
+    'اكسسوارات': { ar: 'إكسسوارات', en: 'Accessories' },
+    'accessories': { ar: 'إكسسوارات', en: 'Accessories' },
+    'ترينج وأطقم': { ar: 'ترينج وأطقم', en: 'Tracksuits & Sets' },
+    'tracksuits-sets': { ar: 'ترينج وأطقم', en: 'Tracksuits & Sets' },
+    'طقم كامل': { ar: 'طقم كامل', en: 'Full Outfit' },
+    'full-outfit': { ar: 'طقم كامل', en: 'Full Outfit' },
+    'عروض خاصة': { ar: 'عروض خاصة', en: 'Special Offers' },
+    'باقات': { ar: 'باقات', en: 'Bundles' },
+    'bundles': { ar: 'عروض خاصة', en: 'Special Offers' },
+    'شنط': { ar: 'شنط', en: 'Bags' },
+    'bags': { ar: 'شنط', en: 'Bags' },
+    'عطور': { ar: 'عطور', en: 'Perfumes' },
+    'perfumes': { ar: 'عطور', en: 'Perfumes' },
   };
 
   const lookup = catMap[trimmed.toLowerCase()];

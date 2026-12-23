@@ -181,13 +181,18 @@ function AppContent() {
     } else if (pathname === '/contact') {
       document.title = isAr ? 'تواصل معنا | Outfit Zone' : 'Contact Us | Outfit Zone';
     } else if (pathname.startsWith('/policies')) {
-      document.title = isAr
-        ? pathname === '/policies/shipping'
-          ? 'الشحن والتوصيل | Outfit Zone'
+      document.title =
+        pathname === '/policies/shipping'
+          ? isAr
+            ? 'الشحن والتوصيل | Outfit Zone'
+            : 'Shipping & Delivery | Outfit Zone'
           : pathname === '/policies/exchange'
-          ? 'استبدال المقاس | Outfit Zone'
-          : 'سياسة الاسترجاع | Outfit Zone'
-        : 'Policies | Outfit Zone';
+          ? isAr
+            ? 'استبدال المقاس | Outfit Zone'
+            : 'Size Exchange | Outfit Zone'
+          : isAr
+          ? 'سياسة الاسترجاع | Outfit Zone'
+          : 'Returns Policy | Outfit Zone';
     } else if (pathname === '/track') {
       document.title = isAr ? 'تتبع حالة طلبك | Outfit Zone' : 'Track Your Order | Outfit Zone';
     } else if (pathname.startsWith('/admin')) {
