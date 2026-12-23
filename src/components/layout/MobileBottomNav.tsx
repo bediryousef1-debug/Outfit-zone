@@ -47,17 +47,19 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   ];
 
   return (
-    <nav
+    <div
       data-oz-mobile-nav
-      className={`fixed bottom-0 inset-x-0 z-40 md:hidden border-t backdrop-blur-xl transition-colors ${
-        isDark
-          ? 'bg-[#09090b]/92 border-white/10 text-neutral-400'
-          : 'bg-[#f7f6f2]/95 border-black/10 text-stone-600 shadow-lg'
-      }`}
-      aria-label="التنقل الرئيسي للهاتف"
-      style={{ paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 8px)' }}
+      className="fixed bottom-0 inset-x-0 z-40 md:hidden px-3 pointer-events-none"
+      style={{ paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 10px)' }}
     >
-      <div className="flex items-center justify-around h-14 px-2">
+      <nav
+        className={`pointer-events-auto rounded-full h-14 px-2 flex items-center justify-around shadow-2xl border transition-colors ${
+          isDark
+            ? 'bg-[#141418]/95 border-white/12 text-neutral-400 backdrop-blur-xl'
+            : 'bg-[#0d0d10]/96 border-white/10 text-white/60 backdrop-blur-xl'
+        }`}
+        aria-label="التنقل الرئيسي للهاتف"
+      >
         {navItems.map((item) => {
           const Icon = item.icon;
           const active = item.isActive;
@@ -66,32 +68,20 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               key={item.id}
               type="button"
               onClick={() => onNavigate(item.path)}
-              className={`flex flex-col items-center justify-center flex-1 py-1 transition-colors relative cursor-pointer ${
+              className={`flex items-center justify-center gap-1.5 h-10 px-3.5 rounded-full transition-all relative cursor-pointer ${
                 active
-                  ? isDark
-                    ? 'text-white font-extrabold'
-                    : 'text-[#111114] font-extrabold'
-                  : isDark
-                  ? 'text-neutral-400 hover:text-neutral-200'
-                  : 'text-stone-500 hover:text-[#111114]'
+                  ? 'bg-white text-[#0d0d10] font-bold shadow-sm'
+                  : 'text-white/70 hover:text-white'
               }`}
             >
-              <Icon
-                className={`w-5 h-5 transition-transform ${
-                  active ? 'scale-110 text-[var(--oz-accent)]' : ''
-                }`}
-              />
-              <span className="text-[10px] mt-1 tracking-tight">{item.label}</span>
-              {active && (
-                <span
-                  className="w-5 h-[2px] rounded-full mt-0.5 bg-[var(--oz-accent)]"
-                  aria-hidden="true"
-                />
-              )}
+              <Icon className="w-4 h-4 shrink-0" />
+              <span className={`text-[11px] tracking-tight ${active ? 'inline' : 'hidden xs:inline sm:inline'}`}>
+                {item.label}
+              </span>
             </button>
           );
         })}
-      </div>
-    </nav>
+      </nav>
+    </div>
   );
 };

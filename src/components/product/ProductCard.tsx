@@ -1,6 +1,6 @@
 import React from 'react';
 import { useLanguage } from '../../context/LanguageContext';
-import { Heart, ArrowUpLeft, ArrowUpRight } from 'lucide-react';
+import { Heart, ArrowUpRight, ArrowUpLeft } from 'lucide-react';
 import { Product } from '../../types';
 import {
   formatPrice,
@@ -11,10 +11,6 @@ import { useTheme } from '../../context/ThemeContext';
 import { useSale } from '../../context/SaleContext';
 import { isFavorite, toggleFavorite } from '../../utils/favorites';
 
-// A name such as "تيشيرت Drop Shoulder" is an Arabic run and a Latin run in one
-// string. The neutral characters between them follow the paragraph direction,
-// so a truncation can land inside the Latin word and the label reads as broken.
-// Each Latin run is isolated in its own element so it always stays whole.
 const LATIN_RUN = /([A-Za-z0-9][A-Za-z0-9&'’._+-]*)/g;
 const renderMixedRuns = (value: string) =>
   value.split(LATIN_RUN).map((part, index) =>
@@ -34,6 +30,12 @@ interface ProductCardProps {
   headingLevel?: 2 | 3;
 }
 
+/**
+ * Shared architectural product card matching the homepage's notched wireframe language:
+ * soft stone panel with a concentric concave cutout at the top corner cradling a
+ * floating circular arrow button, clean photography, unboxed metadata, and a compact
+ * dark capsule price tag at the bottom.
+ */
 export const ProductCard: React.FC<ProductCardProps> = React.memo(
   ({ product, onSelect, priority = false, headingLevel = 3 }) => {
     const { t, language, isRtl } = useLanguage();
@@ -70,13 +72,9 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
       product.images?.[0]?.image_url;
     const primaryImage = resolveImageUrl(rawImage);
 
-    // A running sale price is the live price; the normal price is what gets
-    // struck through next to it, so the discount reads as a discount and not as
-    // a new price. The math comes from the sale context unchanged.
     const view = priceView(product);
     const livePrice = view.price;
     const comparePrice = view.compareAt;
-
     const hasDiscount =
       comparePrice !== null &&
       comparePrice !== undefined &&
@@ -103,7 +101,6 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
       product.variants?.reduce((sum, v) => sum + v.stock_quantity, 0) ?? 0;
     const isOutOfStock = totalStock <= 0;
 
-    // Extract unique available sizes & color swatches for fast visual browsing
     const availableSizes = React.useMemo(() => {
       const seen = new Set<string>();
       const sizes: string[] = [];
@@ -131,274 +128,245 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
     }, [inStockVariants]);
 
     const localizedName = getLocalizedProductName(product, language);
-    // The colourway already shows as swatches, so a long "name - colour" is
-    // shortened to just the name. The name itself is not cut here: two lines are
-    // reserved and the browser truncates at the end of the second one, which
-    // keeps a mixed Arabic/Latin name from breaking inside a Latin word.
     const cardName =
       localizedName.split(/\s+-\s+/)[0].trim() || localizedName;
-    const localizedCategory =
-      language === 'en'
-        ? product.category?.name_en || product.category?.name
-        : product.category?.name;
 
     const TitleTag: 'h2' | 'h3' = headingLevel === 2 ? 'h2' : 'h3';
     const OpenArrow = isRtl ? ArrowUpLeft : ArrowUpRight;
 
+    // Concentric cutout corner matches floating 40px circular button (r=20px, scoop=28px)
+    const cutCenterX = isRtl ? '20px' : 'calc(100% - 20px)';
+    const notchMask = `radial-gradient(circle 28px at ${cutCenterX} 20px, transparent 27.5px, #000 28px), linear-gradient(#000, #000)`;
+
+    const statusText = isOutOfStock
+      ? t('product.out_of_stock', 'نفذت الكمية')
+      : hasDiscount
+        ? language === 'en'
+          ? `${discountPercent}% off`
+          : `خصم ${discountPercent}%`
+        : product.is_new
+          ? t('product.badge_new', 'جديد')
+          : '';
+
     return (
-      <a
+      <div
         data-oz-motion-card
         data-oz-lcp-priority={priority ? 'true' : undefined}
-        data-tilt-surface
-        data-tilt-max="5"
-        href={`/products/${product.slug}`}
-        onClick={(event) => {
-          event.preventDefault();
-          onSelect(product.slug);
-        }}
-        className={`oz-tilt group cursor-pointer oz-card-hover flex flex-col rounded-2xl overflow-hidden border ${
-          isDark
-            ? 'bg-[#121216] border-white/10 hover:border-[var(--oz-accent-border)]'
-            : 'bg-white border-black/8 hover:border-[var(--oz-accent-border)]'
-        }`}
+        className="group relative flex flex-col min-w-0"
       >
-        {/* Product Image Slot */}
-        <div
-          className={`relative aspect-[3/4] w-full overflow-hidden ${
-            isDark ? 'bg-[#191920]' : 'bg-[#efede7]'
+        <a
+          href={`/products/${product.slug}`}
+          onClick={(event) => {
+            event.preventDefault();
+            onSelect(product.slug);
+          }}
+          className={`flex flex-col h-full rounded-[22px] p-2.5 pb-3.5 transition-transform duration-300 ease-out group-hover:-translate-y-1 cursor-pointer ${
+            isDark ? 'bg-[#17171c] text-[#f5f2eb]' : 'bg-[#eae9e5] text-[#0d0d10]'
           }`}
+          style={{
+            WebkitMaskImage: notchMask,
+            WebkitMaskComposite: 'source-in',
+            maskImage: notchMask,
+            maskComposite: 'intersect',
+          }}
         >
-          {galleryImages.length > 1 ? (
-            <>
-              <div
-                ref={galleryRef}
-                className="oz-card-gallery flex h-full w-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden"
-                style={{
-                  scrollbarWidth: 'none',
-                  msOverflowStyle: 'none',
-                  WebkitOverflowScrolling: 'touch',
-                  overscrollBehaviorX: 'contain',
-                }}
-                onScroll={(event) => {
-                  const el = event.currentTarget;
-                  const index = Math.round(
-                    Math.abs(el.scrollLeft) / Math.max(1, el.clientWidth)
-                  );
-                  setActiveImage(
-                    Math.max(0, Math.min(galleryImages.length - 1, index))
-                  );
-                }}
-                aria-label={
-                  language === 'en'
-                    ? `${galleryImages.length} photos, swipe to see them`
-                    : `${galleryImages.length} صور، اسحب لرؤيتها`
-                }
-              >
-                {galleryImages.map((src, index) => (
-                  <img
-                    key={src + index}
-                    src={src}
-                    alt={index === 0 ? localizedName : `${localizedName} ${index + 1}`}
-                    width={600}
-                    height={800}
-                    loading={priority && index === 0 ? 'eager' : 'lazy'}
-                    fetchPriority={priority && index === 0 ? 'high' : 'auto'}
-                    decoding={priority && index === 0 ? 'sync' : 'async'}
-                    referrerPolicy="no-referrer"
-                    draggable={false}
-                    className="h-full w-full shrink-0 snap-center object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.03]"
-                  />
-                ))}
-              </div>
-
-              {/* Gallery indicator dots */}
-              <div className="pointer-events-none absolute bottom-2.5 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full bg-black/50 px-2 py-1 backdrop-blur-sm">
-                {galleryImages.map((src, index) => (
-                  <span
-                    key={src + index}
-                    className={`h-1 rounded-full transition-all ${
-                      index === activeImage
-                        ? 'w-4 bg-[var(--oz-accent-dark)]'
-                        : 'w-1.5 bg-white/55'
-                    }`}
-                  />
-                ))}
-              </div>
-            </>
-          ) : (
-            <img
-              src={primaryImage}
-              srcSet={getResponsiveImageSrcSet(rawImage)}
-              sizes="(max-width: 639px) 50vw, (max-width: 1023px) 33vw, 25vw"
-              alt={localizedName}
-              width={600}
-              height={800}
-              loading={priority ? 'eager' : 'lazy'}
-              fetchPriority={priority ? 'high' : 'auto'}
-              decoding={priority ? 'sync' : 'async'}
-              referrerPolicy="no-referrer"
-              className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500 ease-out"
-            />
-          )}
-
-          {/* Status badges */}
-          <div className="absolute top-2.5 start-2.5 flex flex-col gap-1.5 items-start pointer-events-none">
-            {isOutOfStock ? (
-              <span className="text-[10px] font-bold bg-neutral-900/90 text-neutral-200 px-2.5 py-0.5 rounded-full backdrop-blur-sm">
-                {t('product.out_of_stock', 'نفذت الكمية')}
-              </span>
-            ) : product.is_new ? (
-              <span className="text-[10px] font-extrabold oz-accent-bg px-2.5 py-0.5 rounded-full shadow-sm uppercase tracking-wider">
-                {t('product.badge_new', 'جديد')}
-              </span>
-            ) : null}
-
-            {hasDiscount && !isOutOfStock && (
-              // Written as words: "-13%" puts the minus on the wrong side in an
-              // Arabic line, and a discount should read as a discount.
-              <span className="text-[10px] font-bold bg-red-600 text-white px-2 py-0.5 rounded-full shadow-sm">
-                {language === 'en' ? `${discountPercent}% off` : `خصم ${discountPercent}%`}
-              </span>
-            )}
-          </div>
-
-          {/* Favorite button (fixes navigation leak with preventDefault) */}
-          <button
-            type="button"
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              setFavorite(toggleFavorite(product.id));
-            }}
-            className={`absolute top-2.5 end-2.5 w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-md transition-colors cursor-pointer ${
-              isDark
-                ? 'bg-black/55 text-neutral-200 hover:text-red-400 hover:bg-black/80'
-                : 'bg-white/85 text-stone-700 hover:text-red-500 hover:bg-white'
+          {/* Product Image */}
+          <div
+            className={`relative aspect-[3/3.8] w-full overflow-hidden rounded-[14px] ${
+              isDark ? 'bg-[#202027]' : 'bg-[#dedcd7]'
             }`}
-            aria-label={
-              favorite
-                ? t('product.remove_favorite', 'إزالة من المفضلة')
-                : t('product.add_favorite', 'أضف للمفضلة')
-            }
-            aria-pressed={favorite}
           >
-            <Heart className={`w-4 h-4 ${favorite ? 'fill-red-500 text-red-500' : ''}`} />
-          </button>
-
-          {/* Subtle quick-view hint on hover (desktop fine pointers) */}
-          <div className="pointer-events-none hidden sm:flex absolute bottom-3 end-3 opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200">
-            <span className="inline-flex items-center gap-1 rounded-full bg-black/75 text-white border border-white/15 backdrop-blur-md px-3 py-1 text-[10px] font-bold">
-              <span>{language === 'en' ? 'View' : 'معاينة'}</span>
-              <OpenArrow className="w-3 h-3" />
-            </span>
-          </div>
-        </div>
-
-        {/* Card Content */}
-        <div className="p-3.5 pb-4 sm:p-4 flex flex-col flex-1 justify-between gap-2.5 text-start">
-          <div>
-            <div className="flex items-center justify-end gap-2 mb-1">
-              {/* The category name is already on the tile above the shelf, and
-                  on the card it only repeated words from the title. */}
-
-              {colorSwatches.length > 1 && (
-                <div className="flex items-center gap-1 shrink-0" aria-hidden="true">
-                  {colorSwatches.map((sw) => (
-                    <span
-                      key={sw.hex}
-                      title={sw.color}
-                      className={`w-2.5 h-2.5 rounded-full border ${
-                        isDark ? 'border-white/25' : 'border-black/20'
-                      }`}
-                      style={{ backgroundColor: sw.hex }}
+            {galleryImages.length > 1 ? (
+              <>
+                <div
+                  ref={galleryRef}
+                  className="oz-card-gallery flex h-full w-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden"
+                  style={{
+                    scrollbarWidth: 'none',
+                    msOverflowStyle: 'none',
+                    WebkitOverflowScrolling: 'touch',
+                    overscrollBehaviorX: 'contain',
+                  }}
+                  onScroll={(event) => {
+                    const el = event.currentTarget;
+                    const index = Math.round(
+                      Math.abs(el.scrollLeft) / Math.max(1, el.clientWidth)
+                    );
+                    setActiveImage(
+                      Math.max(0, Math.min(galleryImages.length - 1, index))
+                    );
+                  }}
+                  aria-label={
+                    language === 'en'
+                      ? `${galleryImages.length} photos, swipe to see them`
+                      : `${galleryImages.length} صور، اسحب لرؤيتها`
+                  }
+                >
+                  {galleryImages.map((src, index) => (
+                    <img
+                      key={src + index}
+                      src={src}
+                      alt={index === 0 ? localizedName : `${localizedName} ${index + 1}`}
+                      width={600}
+                      height={760}
+                      loading={priority && index === 0 ? 'eager' : 'lazy'}
+                      fetchPriority={priority && index === 0 ? 'high' : 'auto'}
+                      decoding={priority && index === 0 ? 'sync' : 'async'}
+                      referrerPolicy="no-referrer"
+                      draggable={false}
+                      className="h-full w-full shrink-0 snap-center object-cover object-top transition-transform duration-500 ease-out group-hover:scale-[1.04]"
                     />
                   ))}
                 </div>
-              )}
-            </div>
 
-            <TitleTag
-              dir="auto"
-              // A name is never cut mid-word: two lines are reserved and the
-              // hyphen in "Box Fit - أسود" is glued to the word before it so a
-              // line can never start with it. Each Latin run is isolated so the
-              // neutral characters around it cannot drag the cut into the middle
-              // of a Latin word.
-              className={`text-sm sm:text-[15px] font-bold leading-snug line-clamp-2 min-h-[2.9em] transition-colors ${
+                {/* Gallery indicator dots */}
+                <div className="pointer-events-none absolute bottom-2 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full bg-black/45 px-2 py-1 backdrop-blur-sm">
+                  {galleryImages.map((src, index) => (
+                    <span
+                      key={src + index}
+                      className={`h-1 rounded-full transition-all ${
+                        index === activeImage
+                          ? 'w-3.5 bg-white'
+                          : 'w-1 bg-white/50'
+                      }`}
+                    />
+                  ))}
+                </div>
+              </>
+            ) : (
+              <img
+                src={primaryImage}
+                srcSet={getResponsiveImageSrcSet(rawImage)}
+                sizes="(max-width: 639px) 50vw, (max-width: 1023px) 33vw, 25vw"
+                alt={localizedName}
+                width={600}
+                height={760}
+                loading={priority ? 'eager' : 'lazy'}
+                fetchPriority={priority ? 'high' : 'auto'}
+                decoding={priority ? 'sync' : 'async'}
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+              />
+            )}
+
+            {/* Quiet favorite toggle tucked cleanly opposite the notch */}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setFavorite(toggleFavorite(product.id));
+              }}
+              className={`absolute top-2.5 start-2.5 w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-md transition-colors cursor-pointer ${
                 isDark
-                  ? 'text-white group-hover:text-[var(--oz-accent)]'
-                  : 'text-[#111114] group-hover:text-[var(--oz-accent)]'
+                  ? 'bg-black/50 text-white hover:bg-black/75'
+                  : 'bg-white/85 text-[#0d0d10] hover:bg-white'
               }`}
+              aria-label={
+                favorite
+                  ? t('product.remove_favorite', 'إزالة من المفضلة')
+                  : t('product.add_favorite', 'أضف للمفضلة')
+              }
+              aria-pressed={favorite}
             >
-              {renderMixedRuns(cardName.replace(/\s-\s/g, '\u00A0-\u00A0'))}
-            </TitleTag>
+              <Heart className={`w-3.5 h-3.5 ${favorite ? 'fill-red-500 text-red-500' : ''}`} />
+            </button>
           </div>
 
-          {/* Available size pills */}
-          {availableSizes.length > 0 && !isOutOfStock && (
-            <div className="flex flex-wrap items-center gap-1">
-              {availableSizes.slice(0, 4).map((size) => (
-                <span
-                  key={size}
-                  className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono font-semibold border ${
-                    isDark
-                      ? 'border-white/10 bg-white/4 text-neutral-300'
-                      : 'border-black/10 bg-[#f7f6f2] text-stone-700'
-                  }`}
-                >
-                  {size}
-                </span>
-              ))}
-              {availableSizes.length > 4 && (
-                <span
-                  className={`text-[10px] font-mono font-semibold px-1 ${
-                    isDark ? 'text-neutral-400' : 'text-stone-500'
-                  }`}
-                >
-                  +{availableSizes.length - 4}
-                </span>
-              )}
-            </div>
-          )}
+          {/* Card Content — Clean unboxed metadata + compact dark price pill */}
+          <div className="mt-3 px-0.5 flex flex-col flex-1 justify-between gap-2 text-start">
+            <div className="space-y-1">
+              {(statusText || colorSwatches.length > 1) && (
+                <div className="flex items-center justify-between gap-2 min-h-[16px]">
+                  <span
+                    className={`text-[10.5px] font-semibold truncate ${
+                      isOutOfStock
+                        ? 'text-neutral-500'
+                        : hasDiscount
+                          ? isDark
+                            ? 'text-amber-300'
+                            : 'text-[#8c6227]'
+                          : isDark
+                            ? 'text-neutral-400'
+                            : 'text-[#5a5752]'
+                    }`}
+                  >
+                    {statusText}
+                  </span>
 
-          {/* Pricing row */}
-          <div
-            className={`pt-2.5 pb-2 border-t flex items-baseline justify-between gap-2 ${
-              isDark ? 'border-white/8' : 'border-black/6'
-            }`}
-          >
-            <div className="flex items-baseline gap-2 min-w-0">
+                  {colorSwatches.length > 1 && (
+                    <div className="flex items-center gap-1 shrink-0" aria-hidden="true">
+                      {colorSwatches.map((sw) => (
+                        <span
+                          key={sw.hex}
+                          title={sw.color}
+                          className={`w-2.5 h-2.5 rounded-full border ${
+                            isDark ? 'border-white/25' : 'border-black/20'
+                          }`}
+                          style={{ backgroundColor: sw.hex }}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <TitleTag
+                dir="auto"
+                className={`text-[13px] sm:text-sm font-bold leading-snug line-clamp-2 min-h-[2.6em] transition-colors ${
+                  isDark
+                    ? 'text-[#f5f2eb] group-hover:text-[#d8ae73]'
+                    : 'text-[#0d0d10] group-hover:text-[#8c6227]'
+                }`}
+              >
+                {renderMixedRuns(cardName.replace(/\s-\s/g, '\u00A0-\u00A0'))}
+              </TitleTag>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 pt-1">
+              <div className="min-w-0 truncate text-[10.5px] font-medium opacity-70">
+                {!isOutOfStock && availableSizes.length > 0 ? (
+                  <span className="font-mono tabular-nums">
+                    {availableSizes.slice(0, 3).join(' · ')}
+                    {availableSizes.length > 3 ? ` +${availableSizes.length - 3}` : ''}
+                  </span>
+                ) : hasDiscount ? (
+                  <span className="tabular-nums line-through">
+                    {comparePriceLabel.amount} {comparePriceLabel.currency}
+                  </span>
+                ) : (
+                  <span>{isOutOfStock ? t('product.unavailable', 'غير متوفر') : ''}</span>
+                )}
+              </div>
+
+              {/* Signature dark capsule price pill */}
               <span
-                className={`text-sm sm:text-base font-extrabold font-mono-numbers whitespace-nowrap ${
-                  isDark ? 'text-white' : 'text-[#111114]'
+                className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-extrabold tabular-nums whitespace-nowrap ${
+                  isDark
+                    ? 'bg-[#f5f2eb] text-[#0d0d10]'
+                    : 'bg-[#0d0d10] text-white'
                 }`}
               >
                 {formatPrice(livePrice, language)}
               </span>
-
-              {hasDiscount && (
-                // The strike goes on the number only. Across the Arabic currency
-                // word a 12px line-through cuts the joined letterforms in half and
-                // the word reads as broken rather than as an old price.
-                <span
-                  className={`text-[13px] font-mono-numbers whitespace-nowrap ${
-                    isDark ? 'text-neutral-400' : 'text-stone-500'
-                  }`}
-                >
-                  <span className="line-through">{comparePriceLabel.amount}</span>
-                  <span className="ms-1">{comparePriceLabel.currency}</span>
-                </span>
-              )}
             </div>
-
-            {isOutOfStock && (
-              <span className="text-[10px] font-semibold text-neutral-500 shrink-0">
-                {t('product.unavailable', 'غير متوفر')}
-              </span>
-            )}
           </div>
-        </div>
-      </a>
+        </a>
+
+        {/* Floating circular button seated concentrically inside the concave notch */}
+        <button
+          type="button"
+          onClick={() => onSelect(product.slug)}
+          aria-label={isRtl ? `عرض ${localizedName}` : `View ${localizedName}`}
+          className={`absolute top-0 end-0 z-10 w-10 h-10 rounded-full flex items-center justify-center border shadow-md cursor-pointer transition-all duration-200 group-hover:scale-105 ${
+            isDark
+              ? 'bg-[#1f1f26] border-white/12 text-[#f5f2eb] group-hover:bg-[#f5f2eb] group-hover:text-[#0d0d10]'
+              : 'bg-white border-black/10 text-[#0d0d10] group-hover:bg-[#0d0d10] group-hover:text-white'
+          }`}
+        >
+          <OpenArrow className="w-4 h-4 stroke-[1.8]" />
+        </button>
+      </div>
     );
   }
 );

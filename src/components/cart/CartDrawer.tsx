@@ -4,6 +4,7 @@ import { X, Trash2, ShoppingBag, ArrowLeft, ArrowRight, ShieldCheck } from 'luci
 import { useCart } from '../../context/CartContext';
 import { useStore } from '../../context/StoreContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { useTheme } from '../../context/ThemeContext';
 import { resolveImageUrl } from '../../utils/imageHelper';
 import { formatPrice, getLocalizedColorName, getLocalizedProductName } from '../../utils/constants';
 
@@ -14,15 +15,16 @@ interface CartDrawerProps {
 export const CartDrawer: React.FC<CartDrawerProps> = ({ onNavigate }) => {
   const { items, removeItem, updateQuantity, isCartOpen, setIsCartOpen, subtotal, itemCount, pairsOffer, itemDiscount } = useCart();
   const { settings } = useStore();
-  const { t, language } = useLanguage();
-  const CheckoutArrow = ArrowLeft;
+  const { t, language, isRtl } = useLanguage();
+  const { isDark } = useTheme();
+  const CheckoutArrow = isRtl ? ArrowLeft : ArrowRight;
   const overlayRef = React.useRef<HTMLDivElement>(null);
   const panelRef = React.useRef<HTMLDivElement>(null);
   const totalRef = React.useRef<HTMLSpanElement>(null);
   const closingRef = React.useRef(false);
   const previousTotalRef = React.useRef<number | null>(null);
 
-  const shippingFee = settings?.shipping_fee || 65;
+  const shippingFee = settings?.shipping_fee ?? 65;
   const grandTotal = subtotal > 0 ? subtotal - pairsOffer.discount + shippingFee : 0;
 
   React.useEffect(() => {
@@ -95,42 +97,85 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onNavigate }) => {
   if (!isCartOpen) return null;
 
   return (
-    <div data-oz-cart-drawer ref={overlayRef} onClick={(event) => { if (event.target === event.currentTarget) closeDrawer(); }} className="fixed inset-0 z-50 flex justify-end bg-black/75 backdrop-blur-sm animate-in fade-in duration-200">
-      <div ref={panelRef} data-oz-scene className="bg-[#101014] border-l border-neutral-800 w-full max-w-md h-full flex flex-col shadow-2xl text-start">
-        
+    <div
+      data-oz-cart-drawer
+      ref={overlayRef}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) closeDrawer();
+      }}
+      className="fixed inset-0 z-50 flex justify-end bg-black/55 backdrop-blur-sm p-2 sm:p-3"
+    >
+      <div
+        ref={panelRef}
+        data-oz-scene
+        className={`w-full max-w-md h-full flex flex-col rounded-[26px] overflow-hidden shadow-2xl text-start border ${
+          isDark
+            ? 'bg-[#121216] border-white/10 text-[#f5f2eb]'
+            : 'bg-[#f4f4f2] border-black/10 text-[#0d0d10]'
+        }`}
+      >
         {/* Header */}
-        <div className="p-4 sm:p-5 border-b border-neutral-800 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <ShoppingBag className="w-5 h-5 text-white" />
-            <h3 className="text-base font-bold text-white">
-              {t('cart.title', 'Shopping Bag')} ({itemCount})
+        <div
+          className={`p-4 sm:p-5 border-b flex items-center justify-between ${
+            isDark ? 'border-white/10 bg-[#141418]' : 'border-black/8 bg-white'
+          }`}
+        >
+          <div className="flex items-center gap-2.5">
+            <span
+              className={`w-9 h-9 rounded-full grid place-items-center ${
+                isDark ? 'bg-[#f5f2eb] text-[#0d0d10]' : 'bg-[#0d0d10] text-white'
+              }`}
+            >
+              <ShoppingBag className="w-4 h-4" />
+            </span>
+            <h3 className="text-base font-bold tabular-nums">
+              {t('cart.title', 'عربة التسوق')} ({itemCount})
             </h3>
           </div>
           <button
+            type="button"
             onClick={() => closeDrawer()}
-            className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-neutral-800 transition-colors"
-            aria-label={t('cart.close', 'Close cart')}
+            className={`w-9 h-9 rounded-full border grid place-items-center transition-colors cursor-pointer ${
+              isDark
+                ? 'border-white/12 text-neutral-300 hover:bg-white/10 hover:text-white'
+                : 'border-black/12 text-[#5a5752] hover:bg-black/6 hover:text-[#0d0d10]'
+            }`}
+            aria-label={t('cart.close', 'إغلاق السلة')}
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Cart Items List */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3">
           {items.length === 0 ? (
-            <div className="h-full flex flex-col items-center justify-center text-center p-6 text-neutral-500">
-              <ShoppingBag className="w-12 h-12 stroke-[1] mb-3 text-neutral-600" />
-              <p className="text-sm font-semibold text-neutral-300 mb-1">
-                {t('cart.empty', 'Your bag is empty')}
+            <div className="h-full flex flex-col items-center justify-center text-center p-6">
+              <div
+                className={`w-16 h-16 rounded-full grid place-items-center mb-4 ${
+                  isDark ? 'bg-white/6 text-neutral-400' : 'bg-[#eae9e5] text-[#5a5752]'
+                }`}
+              >
+                <ShoppingBag className="w-7 h-7 stroke-[1.5]" />
+              </div>
+              <p className="text-base font-bold mb-1">
+                {t('cart.empty', 'سلتك فارغة حالياً')}
               </p>
-              <p className="text-xs text-neutral-500 mb-5">
-                {t('cart.empty_desc', 'You have not added any streetwear pieces to your bag yet.')}
+              <p
+                className={`text-xs mb-6 max-w-xs leading-relaxed ${
+                  isDark ? 'text-neutral-400' : 'text-[#5a5752]'
+                }`}
+              >
+                {t('cart.empty_desc', 'لم تقم بإضافة أي قطع إلى عربة التسوق بعد.')}
               </p>
               <button
+                type="button"
                 onClick={() => closeDrawer('/products')}
-                className="py-2.5 px-6 bg-white text-black text-xs font-bold rounded-lg hover:bg-neutral-200 transition-colors"
+                className="oz-pill-cta oz-pill-cta--dark"
               >
-                {t('checkout.browse_products', 'Browse Products Now')}
+                <span>{t('checkout.browse_products', 'تصفح المنتجات الآن')}</span>
+                <span className="oz-pill-cta__circle">
+                  <CheckoutArrow className="w-4 h-4" />
+                </span>
               </button>
             </div>
           ) : (
@@ -143,75 +188,94 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onNavigate }) => {
               return (
                 <div
                   key={item.variantId}
-                  data-oz-cart-row className="flex gap-3 p-3 rounded-xl bg-neutral-900/60 border border-neutral-800/80 items-start"
+                  data-oz-cart-row
+                  className={`flex gap-3 p-3 rounded-[20px] items-start border ${
+                    isDark
+                      ? 'bg-[#191920] border-white/8'
+                      : 'bg-[#eae9e5] border-black/6'
+                  }`}
                 >
-                  {/* Item Image */}
                   <img
                     src={primaryImg}
                     alt={item.product?.name || ''}
-                    className="w-16 h-20 object-cover rounded-lg bg-neutral-950 border border-neutral-800 shrink-0"
+                    className={`w-16 h-20 object-cover rounded-[12px] shrink-0 ${
+                      isDark ? 'bg-[#0d0d10]' : 'bg-[#dedcd7]'
+                    }`}
+                    referrerPolicy="no-referrer"
                   />
 
-                  {/* Item Details */}
-                  <div className="flex-1 flex flex-col justify-between h-20">
+                  <div className="flex-1 flex flex-col justify-between min-h-[80px] min-w-0">
                     <div>
                       <div className="flex items-start justify-between gap-2">
-                        <h4 className="text-xs font-bold text-white line-clamp-1">
+                        <h4 className="text-xs font-bold line-clamp-1">
                           {getLocalizedProductName(item.product, language) || item.product?.name}
                         </h4>
                         <button
+                          type="button"
                           onClick={(event) => removeDrawerItem(event, item.variantId)}
-                          className="text-neutral-500 hover:text-red-400 p-1 transition-colors"
-                          aria-label={t('cart.remove', 'Remove')}
+                          className={`p-1 rounded-full transition-colors cursor-pointer ${
+                            isDark
+                              ? 'text-neutral-400 hover:text-red-400 hover:bg-white/8'
+                              : 'text-[#5a5752] hover:text-red-600 hover:bg-black/6'
+                          }`}
+                          aria-label={t('cart.remove', 'حذف')}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </div>
 
-                      {/* Variant Specs */}
-                      <div className="text-[11px] text-neutral-400 flex items-center gap-1.5 mt-0.5">
-                        <span>{t('cart.color', 'Color:')} {getLocalizedColorName(item.color, language)}</span>
+                      <div
+                        className={`text-[11px] flex items-center gap-1.5 mt-0.5 ${
+                          isDark ? 'text-neutral-400' : 'text-[#5a5752]'
+                        }`}
+                      >
+                        <span>{getLocalizedColorName(item.color, language)}</span>
                         <span aria-hidden="true">·</span>
-                        <span className="font-mono">{t('cart.size', 'Size:')} {item.size}</span>
+                        <span className="font-mono">{item.size}</span>
                       </div>
                     </div>
 
-                    {/* Quantity & Price */}
-                    <div className="flex items-center justify-between pt-1">
-                      <div className="flex items-center border border-neutral-800 rounded bg-neutral-950 text-xs">
+                    <div className="flex items-center justify-between pt-2">
+                      <div
+                        className={`inline-flex items-center rounded-full border text-xs overflow-hidden ${
+                          isDark
+                            ? 'border-white/12 bg-[#0d0d10]'
+                            : 'border-black/12 bg-white'
+                        }`}
+                      >
                         <button
+                          type="button"
                           onClick={() => updateQuantity(item.variantId, item.quantity - 1)}
-                          className="px-2 py-0.5 text-neutral-400 hover:text-white"
-                          aria-label={t('cart.decrease', 'Decrease quantity')}
+                          className="px-2.5 py-1 hover:opacity-70 cursor-pointer"
+                          aria-label={t('cart.decrease', 'تقليل الكمية')}
                         >
                           -
                         </button>
-                        <span data-oz-quantity className="px-2 font-mono-numbers font-bold text-white">
+                        <span data-oz-quantity className="px-2 tabular-nums font-bold">
                           {item.quantity}
                         </span>
                         <button
+                          type="button"
                           onClick={() => updateQuantity(item.variantId, item.quantity + 1)}
-                          className="px-2 py-0.5 text-neutral-400 hover:text-white"
-                          aria-label={t('cart.increase', 'Increase quantity')}
+                          className="px-2.5 py-1 hover:opacity-70 cursor-pointer"
+                          aria-label={t('cart.increase', 'زيادة الكمية')}
                         >
                           +
                         </button>
                       </div>
 
-                      <div className="text-left font-mono-numbers text-xs font-bold text-white">
-                        {itemDiscount(item.variantId) > 0 ? (
-                          <span className="flex flex-col items-end gap-0.5">
-                            <span className="text-[10px] font-normal text-neutral-500 line-through">
-                              {formatPrice(item.unitPrice * item.quantity, language)}
-                            </span>
-                            <span className="text-emerald-400">
-                              {formatPrice(item.unitPrice * item.quantity - itemDiscount(item.variantId), language)}
-                            </span>
-                          </span>
-                        ) : (
-                          formatPrice(item.unitPrice * item.quantity, language)
+                      <span
+                        className={`rounded-full px-2.5 py-1 text-[11px] font-extrabold tabular-nums ${
+                          isDark
+                            ? 'bg-[#f5f2eb] text-[#0d0d10]'
+                            : 'bg-[#0d0d10] text-white'
+                        }`}
+                      >
+                        {formatPrice(
+                          item.unitPrice * item.quantity - itemDiscount(item.variantId),
+                          language
                         )}
-                      </div>
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -222,63 +286,90 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onNavigate }) => {
 
         {/* Footer & Checkout Action */}
         {items.length > 0 && (
-          <div className="p-4 sm:p-5 border-t border-neutral-800 bg-neutral-950 space-y-4">
-            {/* Price Breakdown */}
+          <div
+            className={`p-4 sm:p-5 border-t space-y-4 ${
+              isDark ? 'border-white/10 bg-[#141418]' : 'border-black/8 bg-white'
+            }`}
+          >
             <div className="space-y-1.5 text-xs">
-              <div className="flex justify-between text-neutral-400">
-                <span>{t('cart.subtotal', 'Subtotal:')}</span>
-                <span className="font-mono-numbers text-white font-medium">
+              <div
+                className={`flex justify-between ${
+                  isDark ? 'text-neutral-400' : 'text-[#5a5752]'
+                }`}
+              >
+                <span>{t('cart.subtotal', 'المجموع الفرعي:')}</span>
+                <span className="tabular-nums font-semibold text-current">
                   {formatPrice(subtotal, language)}
                 </span>
               </div>
               {pairsOffer.discount > 0 && (
-                <div className="flex justify-between text-emerald-400">
+                <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
                   <span>{t('cart.pairs_offer', 'اشتري اتنين وخد 10%')}</span>
-                  <span className="font-mono-numbers font-medium">
+                  <span className="tabular-nums font-semibold">
                     -{formatPrice(pairsOffer.discount, language)}
                   </span>
                 </div>
               )}
-              <div className="flex justify-between text-neutral-400">
-                <span>{t('cart.shipping', 'Shipping & Delivery:')}</span>
-                <span className="font-mono-numbers text-white font-medium">
+              <div
+                className={`flex justify-between ${
+                  isDark ? 'text-neutral-400' : 'text-[#5a5752]'
+                }`}
+              >
+                <span>{t('cart.shipping', 'الشحن والتوصيل:')}</span>
+                <span className="tabular-nums font-semibold text-current">
                   {formatPrice(shippingFee, language)}
                 </span>
               </div>
-              <div className="pt-2 border-t border-neutral-800/80 flex justify-between text-sm font-bold text-white">
-                <span>{t('checkout.total_on_delivery', 'Total on Delivery:')}</span>
-                <span ref={totalRef} className="font-mono-numbers text-base text-white">
+              <div
+                className={`pt-2.5 border-t flex justify-between text-sm font-bold ${
+                  isDark ? 'border-white/10' : 'border-black/8'
+                }`}
+              >
+                <span>{t('checkout.total_on_delivery', 'الإجمالي عند الاستلام:')}</span>
+                <span ref={totalRef} className="tabular-nums text-base font-extrabold">
                   {formatPrice(grandTotal, language)}
                 </span>
               </div>
             </div>
 
-            {/* Trust badge */}
-            <div className="flex items-center gap-2 text-[11px] text-neutral-400 bg-neutral-900/80 p-2.5 rounded-lg border border-neutral-800/70">
-              <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-              <span>{t('about.trust_text', 'Cash on delivery with the option to open the package and check the size and fabric before making any payment.')}</span>
+            <div
+              className={`flex items-center gap-2 text-[11px] ${
+                isDark ? 'text-neutral-400' : 'text-[#5a5752]'
+              }`}
+            >
+              <ShieldCheck className="w-4 h-4 shrink-0 text-[#8c6227] dark:text-[#d8ae73]" />
+              <span>
+                {language === 'en'
+                  ? 'Cash on delivery with free inspection before paying.'
+                  : 'الدفع عند الاستلام مع معاينة الطلب قبل الدفع.'}
+              </span>
             </div>
 
-            {/* Buttons */}
-            <div className="space-y-2">
+            <div className="grid grid-cols-1 gap-2">
               <button
+                type="button"
                 onClick={() => closeDrawer('/checkout')}
-                className="w-full py-3 px-4 bg-white text-black font-bold rounded-lg text-sm flex items-center justify-center gap-2 hover:bg-neutral-200 transition-colors shadow-sm"
+                className="oz-pill-cta oz-pill-cta--dark w-full justify-between"
               >
-                <span>{t('cart.drawer_checkout', 'Proceed to Checkout (Cash on Delivery)')}</span>
-                <CheckoutArrow className="w-4 h-4" />
+                <span>{t('cart.checkout', 'إتمام الطلب الآن')}</span>
+                <span className="oz-pill-cta__circle">
+                  <CheckoutArrow className="w-4 h-4" />
+                </span>
               </button>
-
               <button
-                onClick={() => closeDrawer()}
-                className="w-full py-2.5 text-center text-xs text-neutral-400 hover:text-white transition-colors"
+                type="button"
+                onClick={() => closeDrawer('/cart')}
+                className={`w-full py-2.5 rounded-full text-xs font-bold border transition-colors cursor-pointer ${
+                  isDark
+                    ? 'border-white/14 text-neutral-200 hover:bg-white/8'
+                    : 'border-black/14 text-[#0d0d10] hover:bg-black/5'
+                }`}
               >
-                {t('cart.continue_shopping', 'Continue Shopping')}
+                {t('cart.view_bag', 'عرض صفحة السلة')}
               </button>
             </div>
           </div>
         )}
-
       </div>
     </div>
   );

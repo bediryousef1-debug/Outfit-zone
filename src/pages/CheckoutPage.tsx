@@ -476,12 +476,12 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
   }
 
   return (
-    <div data-oz-scene className="max-w-6xl mx-auto px-3.5 sm:px-6 py-6 sm:py-12 text-start w-full max-w-full overflow-x-hidden">
-      {/* Header */}
-      <div className="mb-8">
+    <div data-oz-scene className="max-w-7xl mx-auto px-3.5 sm:px-6 py-6 sm:py-8 text-start w-full max-w-full overflow-x-hidden">
+      {/* Architectural Header */}
+      <div className="oz-page-hero px-6 py-8 sm:px-10 sm:py-10 mb-8">
         <button
           onClick={() => onNavigate('/cart')}
-          className="text-xs text-neutral-400 hover:text-black dark:hover:text-white flex items-center gap-1.5 mb-3 transition-colors cursor-pointer"
+          className="text-xs text-[#f5f2eb]/70 hover:text-white flex items-center gap-1.5 mb-3 transition-colors cursor-pointer"
         >
           <BackIcon className="w-4 h-4" />
 
@@ -490,15 +490,11 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
           </span>
         </button>
 
-        <h1
-          className={`text-2xl sm:text-3xl font-black ${
-            isDark ? 'text-white' : 'text-black'
-          }`}
-        >
+        <h1 className="oz-display-tight text-[2.2rem] sm:text-[3.2rem] text-[#f5f2eb]">
           {t('checkout.page_title', 'Checkout')}
         </h1>
 
-        <p className="text-xs text-neutral-400 mt-1">
+        <p className="text-xs sm:text-sm text-[#f5f2eb]/70 mt-2">
           {t(
             'checkout.cod_description',
             'Cash on Delivery · Free order inspection before receiving and paying'
@@ -519,13 +515,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
       >
         {/* Left: Customer & Delivery Info */}
         <div data-oz-scroll-scene className="lg:col-span-7 space-y-6 min-w-0">
-          <div
-            className={`p-5 sm:p-6 rounded-2xl border transition-colors ${
-              isDark
-                ? 'bg-[#121216] border-neutral-800'
-                : 'bg-white border-neutral-200 shadow-sm'
-            }`}
-          >
+          <div className="oz-surface-stone p-5 sm:p-7 transition-colors">
             <h2
               className={`text-base font-bold pb-3 border-b mb-5 ${
                 isDark
@@ -906,13 +896,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
 
         {/* Right: Order Summary */}
         <div data-oz-scroll-scene className="lg:col-span-5 space-y-6 lg:sticky lg:top-24 min-w-0">
-          <div
-            className={`p-5 sm:p-6 rounded-2xl border space-y-4 transition-colors ${
-              isDark
-                ? 'bg-[#121216] border-neutral-800'
-                : 'bg-white border-neutral-200 shadow-sm'
-            }`}
-          >
+          <div className="oz-surface-stone p-5 sm:p-7 space-y-4 transition-colors">
             <h2
               className={`text-base font-bold pb-3 border-b ${
                 isDark

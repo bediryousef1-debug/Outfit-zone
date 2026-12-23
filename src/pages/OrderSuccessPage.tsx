@@ -56,17 +56,17 @@ export const OrderSuccessPage: React.FC<OrderSuccessPageProps> = ({ orderNumber,
   const hasFullDetails = Boolean(order && (order.has_full_access || (order.customer_name && order.phone)));
 
   return (
-    <div data-oz-scene className="max-w-3xl mx-auto px-3.5 sm:px-6 py-8 sm:py-16 text-right w-full max-w-full overflow-x-hidden">
-      <div className="p-5 sm:p-10 rounded-3xl bg-[#121216] border border-neutral-800 shadow-2xl space-y-8 min-w-0">
+    <div data-oz-scene className="max-w-3xl mx-auto px-3.5 sm:px-6 py-8 sm:py-14 text-right w-full max-w-full overflow-x-hidden">
+      <div className="oz-page-hero p-6 sm:p-10 shadow-2xl space-y-8 min-w-0">
         
         {/* Success Icon & Header */}
-        <div className="text-center space-y-3 pb-6 border-b border-neutral-800/80">
-          <div className="w-16 h-16 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center mx-auto text-emerald-400">
+        <div className="text-center space-y-3 pb-6 border-b border-white/12">
+          <div className="w-16 h-16 rounded-full bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center mx-auto text-emerald-400">
             <CheckCircle2 className="w-9 h-9" />
           </div>
 
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-white">
-            {t("order.success_title", "Order Placed Successfully!")} 🎉
+          <h1 className="oz-display-tight text-3xl sm:text-4xl text-[#f5f2eb]">
+            {t("order.success_title", "Order Placed Successfully!")}
           </h1>
 
           <div className="inline-block bg-neutral-900 border border-neutral-800 px-3 sm:px-4 py-1.5 rounded-lg max-w-full">

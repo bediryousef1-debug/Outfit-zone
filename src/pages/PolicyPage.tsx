@@ -95,44 +95,46 @@ export const PolicyPage: React.FC<PolicyPageProps> = ({ policy, onNavigate }) =>
   ].filter((item) => item.key !== policy) as { key: PolicyKey; label: string }[];
 
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-10 sm:py-14 text-right">
-      <button
-        onClick={() => onNavigate('/')}
-        className={`text-xs mb-6 inline-flex items-center gap-1.5 ${isDark ? 'text-neutral-400 hover:text-white' : 'text-neutral-600 hover:text-black'}`}
-      >
-        ← الرئيسية
-      </button>
+    <div className="max-w-4xl mx-auto px-3.5 sm:px-6 py-6 sm:py-10 text-right">
+      <div className="oz-page-hero px-6 py-9 sm:px-10 sm:py-12 mb-8">
+        <button
+          onClick={() => onNavigate('/')}
+          className="text-xs mb-4 inline-flex items-center gap-1.5 text-[#f5f2eb]/70 hover:text-white cursor-pointer"
+        >
+          ← الرئيسية
+        </button>
 
-      <h1 className={`text-2xl sm:text-3xl font-extrabold mb-3 ${isDark ? 'text-white' : 'text-neutral-900'}`}>
-        {isAr ? data.title : data.title}
-      </h1>
+        <h1 className="oz-display-tight text-[2.2rem] sm:text-[3.2rem] text-[#f5f2eb] mb-2">
+          {isAr ? data.title : data.title}
+        </h1>
 
-      <p className={`text-sm mb-8 ${isDark ? 'text-neutral-400' : 'text-neutral-600'}`}>
-        {data.intro}
-      </p>
+        <p className="text-xs sm:text-sm text-[#f5f2eb]/75 max-w-xl">
+          {data.intro}
+        </p>
+      </div>
 
-      <div className="space-y-6">
+      <div className="space-y-4">
         {data.sections.map((section) => (
           <section
             key={section.heading}
-            className={`rounded-2xl border p-5 ${isDark ? 'border-neutral-800 bg-[#101014]' : 'border-neutral-200 bg-white'}`}
+            className="oz-surface-stone p-6"
           >
-            <h2 className={`text-sm font-bold mb-2 ${isDark ? 'text-white' : 'text-neutral-900'}`}>
+            <h2 className="text-sm sm:text-base font-bold mb-2">
               {section.heading}
             </h2>
-            <p className={`text-xs leading-relaxed ${isDark ? 'text-neutral-400' : 'text-neutral-600'}`}>
+            <p className={`text-xs sm:text-sm leading-relaxed ${isDark ? 'text-neutral-300' : 'text-[#5a5752]'}`}>
               {section.body}
             </p>
           </section>
         ))}
       </div>
 
-      <div className={`mt-10 pt-6 border-t flex flex-wrap gap-3 ${isDark ? 'border-neutral-800' : 'border-neutral-200'}`}>
+      <div className="mt-8 pt-6 border-t border-black/10 dark:border-white/10 flex flex-wrap gap-3">
         {otherPolicies.map((item) => (
           <button
             key={item.key}
             onClick={() => onNavigate(`/policies/${item.key}`)}
-            className={`text-xs px-3.5 py-2 rounded-full border ${isDark ? 'border-neutral-800 text-neutral-300 hover:bg-neutral-900' : 'border-neutral-300 text-neutral-700 hover:bg-neutral-100'}`}
+            className="text-xs font-semibold px-4 h-[40px] rounded-full border border-black/12 dark:border-white/15 bg-[#ecebe8] dark:bg-[#15151a] hover:border-black/30 dark:hover:border-white/30 transition-colors cursor-pointer"
           >
             {item.label}
           </button>
@@ -140,9 +142,10 @@ export const PolicyPage: React.FC<PolicyPageProps> = ({ policy, onNavigate }) =>
 
         <button
           onClick={() => onNavigate('/contact')}
-          className={`text-xs px-3.5 py-2 rounded-full border ${isDark ? 'border-neutral-800 text-neutral-300 hover:bg-neutral-900' : 'border-neutral-300 text-neutral-700 hover:bg-neutral-100'}`}
+          className="oz-pill-cta oz-pill-cta--dark"
         >
-          تواصل معنا
+          <span>تواصل معنا</span>
+          <span className="oz-pill-cta__circle text-xs">←</span>
         </button>
       </div>
     </div>

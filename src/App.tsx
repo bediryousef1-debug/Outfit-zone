@@ -431,8 +431,8 @@ function AppContent() {
     <div
       className={`min-h-screen flex flex-col font-sans transition-colors w-full max-w-full overflow-x-clip ${
         isDark
-          ? 'bg-[#09090b] text-[#f4f3ef]'
-          : 'bg-[#f7f6f2] text-[#111114]'
+          ? 'bg-[#0a0a0d] text-[#f5f2eb]'
+          : 'bg-[#f4f4f2] text-[#0d0d10]'
       }`}
     >
       {/* Customer Header. The home page carries its own bar, drawn to the

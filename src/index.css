@@ -801,3 +801,210 @@ html.oz-reveal-ready [data-reveal] {
   letter-spacing: 0;
   text-transform: none;
 }
+
+/* ============================================================================
+   Architectural Editorial Design System (Inspired by Reference Wireframe)
+   Propagates the dark matte hero frame + concave cutout notches + crisp stone
+   product panels + high-contrast serif display across the entire storefront.
+   ============================================================================ */
+
+:root {
+  --oz-frame-bg: #eef0f2;
+  --oz-paper: #f7f7f5;
+  --oz-stone: #ecebe8;
+  --oz-obsidian: #0d0d10;
+  --oz-obsidian-soft: #151519;
+  --oz-bone: #f5f2eb;
+  --oz-ink: #0d0d10;
+  --oz-line-light: rgba(13, 13, 16, 0.1);
+  --oz-line-dark: rgba(245, 242, 235, 0.16);
+}
+
+html.light {
+  --bg-main: #f4f4f2;
+  --bg-elevated: #ecebe8;
+  --bg-subtle: #e5e4e0;
+  --text-main: #0d0d10;
+  --text-muted: #5a5752;
+  --border-main: rgba(13, 13, 16, 0.09);
+  --border-strong: rgba(13, 13, 16, 0.18);
+  --oz-accent: #8c6227;
+  --oz-accent-ink: #fdfcfa;
+}
+
+html.dark {
+  --bg-main: #0a0a0d;
+  --bg-elevated: #141418;
+  --bg-subtle: #1c1c22;
+  --text-main: #f5f2eb;
+  --text-muted: #a3a09a;
+  --border-main: rgba(245, 242, 235, 0.1);
+  --border-strong: rgba(245, 242, 235, 0.22);
+  --oz-accent: #d8ae73;
+  --oz-accent-ink: #0d0d10;
+}
+
+/* Signature editorial banner used on Shop, Category, About, Contact, Track, etc. */
+.oz-page-hero {
+  position: relative;
+  border-radius: 26px;
+  background: #0d0d10;
+  color: #f5f2eb;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+html.dark .oz-page-hero {
+  background: #131318;
+  border: 1px solid rgba(245, 242, 235, 0.08);
+}
+
+.oz-page-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(600px circle at 10% 10%, rgba(255, 255, 255, 0.07), transparent 60%),
+    radial-gradient(500px circle at 92% 90%, rgba(216, 174, 115, 0.08), transparent 65%);
+  z-index: 0;
+}
+
+.oz-page-hero > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Signature notched top-corner product panel (matches the reference card cutout).
+   Uses source-in / intersect radial mask so the concave cutout reveals the exact
+   parent canvas cleanly in both light and dark modes. */
+.oz-notch-surface {
+  --oz-cut: 34px;
+  -webkit-mask-image:
+    radial-gradient(circle var(--oz-cut) at 100% 0, transparent calc(var(--oz-cut) - 0.5px), #000 var(--oz-cut)),
+    linear-gradient(#000, #000);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    radial-gradient(circle var(--oz-cut) at 100% 0, transparent calc(var(--oz-cut) - 0.5px), #000 var(--oz-cut)),
+    linear-gradient(#000, #000);
+  mask-composite: intersect;
+}
+
+[dir='rtl'] .oz-notch-surface {
+  -webkit-mask-image:
+    radial-gradient(circle var(--oz-cut) at 0 0, transparent calc(var(--oz-cut) - 0.5px), #000 var(--oz-cut)),
+    linear-gradient(#000, #000);
+  mask-image:
+    radial-gradient(circle var(--oz-cut) at 0 0, transparent calc(var(--oz-cut) - 0.5px), #000 var(--oz-cut)),
+    linear-gradient(#000, #000);
+}
+
+/* Signature pill CTA with embedded circular arrow badge */
+.oz-pill-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  height: 44px;
+  padding: 0 5px 0 18px;
+  border-radius: 9999px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease, opacity 0.2s ease;
+}
+
+[dir='rtl'] .oz-pill-cta {
+  padding: 0 18px 0 5px;
+}
+
+.oz-pill-cta:active {
+  transform: scale(0.97);
+}
+
+.oz-pill-cta__circle {
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.oz-pill-cta:hover .oz-pill-cta__circle {
+  transform: scale(1.06);
+}
+
+.oz-pill-cta--light {
+  background: #ffffff;
+  color: #0d0d10;
+}
+
+.oz-pill-cta--light .oz-pill-cta__circle {
+  background: #0d0d10;
+  color: #ffffff;
+}
+
+.oz-pill-cta--dark {
+  background: #0d0d10;
+  color: #ffffff;
+}
+
+.oz-pill-cta--dark .oz-pill-cta__circle {
+  background: #ffffff;
+  color: #0d0d10;
+}
+
+html.dark .oz-pill-cta--dark {
+  background: #f5f2eb;
+  color: #0d0d10;
+}
+
+html.dark .oz-pill-cta--dark .oz-pill-cta__circle {
+  background: #0d0d10;
+  color: #f5f2eb;
+}
+
+/* Balanced architectural surface panels */
+.oz-surface-panel {
+  border-radius: 22px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-main);
+}
+
+.oz-surface-stone {
+  border-radius: 20px;
+  background: #ecebe8;
+  color: #0d0d10;
+}
+
+html.dark .oz-surface-stone {
+  background: #15151a;
+  color: #f5f2eb;
+}
+
+/* Smooth hairline rule */
+.oz-hairline {
+  height: 1px;
+  background: var(--border-main);
+}
+
+/* Headline balance & display tuning */
+.oz-display-tight {
+  font-family: 'Instrument Serif', 'Amiri', 'Cairo', serif;
+  font-weight: 400;
+  line-height: 0.94;
+  text-wrap: balance;
+}
+
+[dir='rtl'] .oz-display-tight {
+  font-family: 'Amiri', 'Cairo', serif;
+  font-weight: 700;
+  line-height: 1.08;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+

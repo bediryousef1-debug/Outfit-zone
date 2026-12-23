@@ -17,42 +17,45 @@ export const NotFoundPage: React.FC<NotFoundPageProps> = ({ onNavigate }) => {
   const isAr = language === 'ar';
 
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-16 sm:py-24 text-center">
-      <p className={`text-4xl font-extrabold tracking-widest mb-2 ${isDark ? 'text-white' : 'text-neutral-900'}`}>
-        404
-      </p>
+    <div className="max-w-4xl mx-auto px-3.5 sm:px-6 py-10 sm:py-16 text-center">
+      <div className="oz-page-hero px-6 py-14 sm:px-12 sm:py-20">
+        <p className="oz-display-tight text-6xl sm:text-8xl text-[#d8ae73] mb-3 tabular-nums">
+          404
+        </p>
 
-      <h1 className={`text-xl sm:text-2xl font-extrabold mb-3 ${isDark ? 'text-white' : 'text-neutral-900'}`}>
-        {isAr ? 'الصفحة اللي بتدور عليها مش موجودة' : 'This page does not exist'}
-      </h1>
+        <h1 className="oz-display-tight text-2xl sm:text-4xl text-[#f5f2eb] mb-3">
+          {isAr ? 'الصفحة اللي بتدور عليها مش موجودة' : 'This page does not exist'}
+        </h1>
 
-      <p className={`text-sm mb-8 ${isDark ? 'text-neutral-400' : 'text-neutral-600'}`}>
-        {isAr
-          ? 'يمكن اللينك قديم أو فيه غلطة في الحروف. تشكيلة الملابس كلها موجودة، تقدر تكمل من هنا.'
-          : 'The link may be old or mistyped. The full collection is still here.'}
-      </p>
+        <p className="text-xs sm:text-sm text-[#f5f2eb]/70 max-w-md mx-auto mb-8">
+          {isAr
+            ? 'يمكن اللينك قديم أو فيه غلطة في الحروف. تشكيلة الملابس كلها موجودة، تقدر تكمل من هنا.'
+            : 'The link may be old or mistyped. The full collection is still here.'}
+        </p>
 
-      <div className="flex flex-wrap gap-3 justify-center">
-        <button
-          onClick={() => onNavigate('/')}
-          className={`text-xs font-bold px-5 py-3 rounded-full min-h-[44px] ${isDark ? 'bg-white text-black hover:bg-neutral-200' : 'bg-neutral-900 text-white hover:bg-neutral-800'}`}
-        >
-          {isAr ? 'الرئيسية' : 'Home'}
-        </button>
+        <div className="flex flex-wrap gap-3 justify-center items-center">
+          <button
+            onClick={() => onNavigate('/')}
+            className="oz-pill-cta oz-pill-cta--light"
+          >
+            <span>{isAr ? 'الرئيسية' : 'Home'}</span>
+            <span className="oz-pill-cta__circle text-xs">←</span>
+          </button>
 
-        <button
-          onClick={() => onNavigate('/products')}
-          className={`text-xs px-5 py-3 rounded-full border min-h-[44px] ${isDark ? 'border-neutral-800 text-neutral-300 hover:bg-neutral-900' : 'border-neutral-300 text-neutral-700 hover:bg-neutral-100'}`}
-        >
-          {isAr ? 'تشكيلة الملابس' : 'Shop the collection'}
-        </button>
+          <button
+            onClick={() => onNavigate('/products')}
+            className="text-xs font-semibold px-5 h-[44px] rounded-full border border-white/20 bg-white/5 text-[#f5f2eb] hover:bg-white/15 transition-colors cursor-pointer"
+          >
+            {isAr ? 'تشكيلة الملابس' : 'Shop the collection'}
+          </button>
 
-        <button
-          onClick={() => onNavigate('/contact')}
-          className={`text-xs px-5 py-3 rounded-full border min-h-[44px] ${isDark ? 'border-neutral-800 text-neutral-300 hover:bg-neutral-900' : 'border-neutral-300 text-neutral-700 hover:bg-neutral-100'}`}
-        >
-          {isAr ? 'تواصل معنا' : 'Contact us'}
-        </button>
+          <button
+            onClick={() => onNavigate('/contact')}
+            className="text-xs font-semibold px-5 h-[44px] rounded-full border border-white/20 bg-white/5 text-[#f5f2eb] hover:bg-white/15 transition-colors cursor-pointer"
+          >
+            {isAr ? 'تواصل معنا' : 'Contact us'}
+          </button>
+        </div>
       </div>
     </div>
   );

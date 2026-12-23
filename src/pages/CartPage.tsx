@@ -88,79 +88,66 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
 
   if (items.length === 0) {
     return (
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-20 text-center text-right w-full max-w-full overflow-x-hidden">
-        <div
-          className={`w-16 h-16 rounded-2xl border flex items-center justify-center mx-auto mb-4 ${
-            isDark
-              ? 'bg-neutral-900 border-neutral-800 text-neutral-400'
-              : 'bg-neutral-100 border-neutral-200 text-neutral-600'
-          }`}
-        >
-          <ShoppingBag className="w-8 h-8 stroke-[1.5]" />
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-16 text-center w-full max-w-full overflow-x-hidden">
+        <div className="oz-surface-stone py-16 px-6 max-w-xl mx-auto">
+          <div
+            className={`w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-5 ${
+              isDark ? 'bg-white/10 text-[#f5f2eb]' : 'bg-[#0d0d10] text-white'
+            }`}
+          >
+            <ShoppingBag className="w-7 h-7 stroke-[1.6]" />
+          </div>
+
+          <h1 className="oz-display-tight text-3xl sm:text-4xl mb-3">
+            {t('cart.empty_title', 'Your cart is empty')}
+          </h1>
+
+          <p className={`text-xs sm:text-sm max-w-md mx-auto mb-8 leading-relaxed ${
+            isDark ? 'text-neutral-400' : 'text-[#5a5752]'
+          }`}>
+            {t(
+              'cart.empty_text',
+              'You have not added any items to your cart yet. Browse our streetwear collection and choose your size with Cash on Delivery.'
+            )}
+          </p>
+
+          <button
+            onClick={() => onNavigate('/products')}
+            className="oz-pill-cta oz-pill-cta--dark"
+          >
+            <span>
+              {t('cart.browse', 'Browse Streetwear Collection')}
+            </span>
+            <span className="oz-pill-cta__circle">
+              <ArrowRight className="w-4 h-4" />
+            </span>
+          </button>
         </div>
-
-        <h1
-          className={`text-2xl font-extrabold mb-2 ${
-            isDark ? 'text-white' : 'text-neutral-900'
-          }`}
-        >
-          {t('cart.empty_title', 'Your cart is empty')}
-        </h1>
-
-        <p className="text-xs sm:text-sm text-neutral-400 max-w-md mx-auto mb-8 leading-relaxed">
-          {t(
-            'cart.empty_text',
-            'You have not added any items to your cart yet. Browse our streetwear collection and choose your size with Cash on Delivery.'
-          )}
-        </p>
-
-        <button
-          onClick={() => onNavigate('/products')}
-          className={`py-3 px-8 font-extrabold text-xs rounded-xl transition-colors inline-flex items-center gap-2 shadow-lg cursor-pointer ${
-            isDark
-              ? 'bg-white text-black hover:bg-neutral-200'
-              : 'bg-black text-white hover:bg-neutral-800'
-          }`}
-        >
-          <span>
-            {t('cart.browse', 'Browse Streetwear Collection')}
-          </span>
-          <ArrowRight className="w-4 h-4" />
-        </button>
       </div>
     );
   }
 
   return (
-    <div data-oz-scene className="max-w-6xl mx-auto px-3.5 sm:px-6 py-6 sm:py-8 text-right w-full max-w-full overflow-x-hidden">
-      {/* Breadcrumb navigation */}
-      <button
-        onClick={() => onNavigate('/products')}
-        className={`inline-flex items-center gap-1.5 text-xs mb-6 transition-colors cursor-pointer ${
-          isDark
-            ? 'text-neutral-400 hover:text-white'
-            : 'text-neutral-500 hover:text-black'
-        }`}
-      >
-        <ArrowRight className="w-4 h-4" />
-        <span>
-          {t(
-            'cart.continue_add',
-            'Continue Shopping & Add More Items'
-          )}
-        </span>
-      </button>
-
-      <div className="mb-8">
-        <h1
-          className={`text-2xl sm:text-3xl font-extrabold ${
-            isDark ? 'text-white' : 'text-neutral-900'
-          }`}
+    <div data-oz-scene className="max-w-7xl mx-auto px-3.5 sm:px-6 py-6 sm:py-8 text-right w-full max-w-full overflow-x-hidden">
+      <div className="oz-page-hero px-6 py-8 sm:px-10 sm:py-10 mb-8">
+        <button
+          onClick={() => onNavigate('/products')}
+          className="inline-flex items-center gap-1.5 text-xs mb-4 text-[#f5f2eb]/70 hover:text-white transition-colors cursor-pointer"
         >
+          <ArrowRight className="w-4 h-4" />
+          <span>
+            {t(
+              'cart.continue_add',
+              'Continue Shopping & Add More Items'
+            )}
+          </span>
+        </button>
+
+        <h1 className="oz-display-tight text-[2.2rem] sm:text-[3.2rem] text-[#f5f2eb]">
           {t('cart.title', 'Shopping Cart')}
         </h1>
 
-        <p className="text-xs text-neutral-400 mt-1">
+        <p className="text-xs sm:text-sm text-[#f5f2eb]/70 mt-2">
           {items.length}{' '}
           {items.length === 1
             ? t('cart.item_selected', 'item selected')
@@ -195,18 +182,14 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
                 key={item.variantId}
                 data-oz-cart-row
                 data-reveal
-                className={`p-4 sm:p-5 rounded-2xl border flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between transition-colors ${
-                  isDark
-                    ? 'bg-[#121216] border-neutral-800/80'
-                    : 'bg-white border-neutral-200 shadow-sm'
-                }`}
+                className="oz-surface-stone p-4 sm:p-5 flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between transition-colors"
               >
                 {/* Product Info */}
                 <div className="flex items-center gap-3 sm:gap-4 w-full sm:w-auto min-w-0">
                   <img
                     src={primaryImg}
                     alt={localizedProductName}
-                    className="w-20 h-24 sm:w-24 sm:h-28 object-cover rounded-xl bg-neutral-900 border border-neutral-800 shrink-0 cursor-pointer"
+                    className="w-20 h-24 sm:w-24 sm:h-28 object-cover rounded-[16px] bg-black/5 shrink-0 cursor-pointer"
                     onClick={() =>
                       onNavigate(
                         `/products/${item.product.slug}`
@@ -287,10 +270,10 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
                   }`}
                 >
                   <div
-                    className={`flex items-center border rounded-lg overflow-hidden ${
+                    className={`flex items-center rounded-full overflow-hidden p-0.5 ${
                       isDark
-                        ? 'border-neutral-700 bg-neutral-900'
-                        : 'border-neutral-300 bg-neutral-100'
+                        ? 'bg-white/10'
+                        : 'bg-white'
                     }`}
                   >
                     <button
@@ -439,23 +422,13 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
         {/* Order Summary Sidebar */}
         <div
           data-reveal
-          className={`lg:col-span-4 p-5 sm:p-6 rounded-2xl border space-y-6 sticky top-24 ${
-            isDark
-              ? 'bg-[#121216] border-neutral-800'
-              : 'bg-white border-neutral-200 shadow-sm'
-          }`}
+          className="lg:col-span-4 oz-page-hero p-6 sm:p-7 space-y-6 sticky top-24"
         >
-          <h2
-            className={`text-base font-bold pb-3 border-b ${
-              isDark
-                ? 'text-white border-neutral-800'
-                : 'text-neutral-900 border-neutral-100'
-            }`}
-          >
+          <h2 className="oz-display-tight text-2xl pb-3 border-b border-white/12 text-[#f5f2eb]">
             {t('cart.summary', 'Order Summary')}
           </h2>
 
-          <div className="space-y-3 text-xs text-neutral-400">
+          <div className="space-y-3 text-xs text-[#f5f2eb]/70">
             <div className="flex items-center justify-between">
               <span>
                 {t('cart.products_total', 'Products Total')} (
@@ -466,23 +439,17 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
                 {t('cart.pieces', 'pieces')}):
               </span>
 
-              <span
-                className={`font-mono-numbers font-semibold ${
-                  isDark
-                    ? 'text-white'
-                    : 'text-neutral-900'
-                }`}
-              >
+              <span className="font-mono-numbers tabular-nums font-semibold text-[#f5f2eb]">
                 {formatPrice(subtotal, language)}
               </span>
             </div>
 
             {pairsOffer.discount > 0 && (
-              <div className="flex items-center justify-between text-emerald-500">
+              <div className="flex items-center justify-between text-emerald-400">
                 <span>
                   {t('cart.pairs_offer', 'اشتري اتنين وخد 10%')}
                 </span>
-                <span className="font-mono-numbers font-semibold">
+                <span className="font-mono-numbers tabular-nums font-semibold">
                   -{formatPrice(pairsOffer.discount, language)}
                 </span>
               </div>
@@ -497,49 +464,27 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
                   )}
                 </span>
 
-                <span
-                  className={`font-mono-numbers ${
-                    isDark
-                      ? 'text-neutral-200'
-                      : 'text-neutral-700'
-                  }`}
-                >
+                <span className="font-mono-numbers tabular-nums text-[#f5f2eb]">
                   {formatPrice(shippingFee, language)}
                 </span>
               </div>
             )}
 
             {shippingKnown ? (
-            <div
-              className={`pt-3 border-t flex items-baseline justify-between text-base ${
-                isDark
-                  ? 'border-neutral-800'
-                  : 'border-neutral-100'
-              }`}
-            >
-              <span
-                className={`font-bold ${
-                  isDark
-                    ? 'text-white'
-                    : 'text-neutral-900'
-                }`}
-              >
+            <div className="pt-3 border-t border-white/12 flex items-baseline justify-between text-base">
+              <span className="font-bold text-[#f5f2eb]">
                 {t('cart.grand_total', 'Grand Total:')}
               </span>
 
               <div className="text-left">
                 <span
                   ref={totalRef}
-                  className={`font-mono-numbers font-black text-xl ${
-                    isDark
-                      ? 'text-white'
-                      : 'text-neutral-900'
-                  }`}
+                  className="font-mono-numbers tabular-nums font-black text-xl text-[#f5f2eb]"
                 >
                   {formatPrice(grandTotal, language)}
                 </span>
 
-                <span className="block text-[10px] text-neutral-400 font-normal">
+                <span className="block text-[10px] text-[#f5f2eb]/55 font-normal">
                   {t(
                     'cart.shipping_included',
                     'Shipping included for all governorates'
@@ -549,11 +494,7 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
             </div>
             ) : (
               <div
-                className={`pt-3 border-t text-[11px] leading-relaxed ${
-                  isDark
-                    ? 'border-neutral-800 text-neutral-400'
-                    : 'border-neutral-100 text-neutral-500'
-                }`}
+                className="pt-3 border-t border-white/12 text-[11px] leading-relaxed text-[#f5f2eb]/65"
                 style={{ paddingRight: '4.75rem' }}
               >
                 {t(
@@ -567,11 +508,7 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
           <div className="space-y-3 pt-2">
             <button
               onClick={() => onNavigate('/checkout')}
-              className={`w-full py-4 px-6 font-extrabold text-sm rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg cursor-pointer ${
-                isDark
-                  ? 'bg-white hover:bg-neutral-200 text-black'
-                  : 'bg-black hover:bg-neutral-800 text-white'
-              }`}
+              className="oz-pill-cta oz-pill-cta--light w-full justify-between h-[48px]"
             >
               <span>
                 {t(
@@ -580,16 +517,14 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
                 )}
               </span>
 
-              <ArrowRight className="w-4 h-4" />
+              <span className="oz-pill-cta__circle">
+                <ArrowRight className="w-4 h-4" />
+              </span>
             </button>
 
             <button
               onClick={() => onNavigate('/products')}
-              className={`w-full py-3 px-4 text-xs font-semibold rounded-xl border transition-colors cursor-pointer ${
-                isDark
-                  ? 'bg-neutral-900 hover:bg-neutral-800 text-neutral-300 hover:text-white border-neutral-800'
-                  : 'bg-neutral-100 hover:bg-neutral-200 text-neutral-700 hover:text-black border-neutral-200'
-              }`}
+              className="w-full h-[42px] px-4 text-xs font-semibold rounded-full border border-white/15 bg-white/5 hover:bg-white/10 text-[#f5f2eb]/85 transition-colors cursor-pointer"
             >
               {t(
                 'cart.continue_shopping',
@@ -598,13 +533,7 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
             </button>
           </div>
 
-          <div
-            className={`pt-2 border-t text-[11px] text-neutral-400 text-center ${
-              isDark
-                ? 'border-neutral-800/80'
-                : 'border-neutral-100'
-            }`}
-          >
+          <div className="pt-2 border-t border-white/12 text-[11px] text-[#f5f2eb]/55 text-center">
             {t(
               'cart.cod_all_egypt',
               'Cash on Delivery only, available across all governorates in Egypt'

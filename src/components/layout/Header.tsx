@@ -8,9 +8,7 @@ import {
   Moon,
   ChevronLeft,
   ChevronRight,
-  Globe,
 } from 'lucide-react';
-import { OutfitZoneLogo } from '../common/OutfitZoneLogo';
 import { useTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useSale } from '../../context/SaleContext';
@@ -22,18 +20,17 @@ interface HeaderProps {
   itemCount: number;
   setIsCartOpen: (open: boolean) => void;
   announcementText?: string;
-  // On the home page the hero card carries its own thin strip, so the app bar
-  // stands down while the hero is on screen and comes back on scroll. Search,
-  // cart and account stay one scroll away.
   standDown?: boolean;
 }
 
+/**
+ * Site-wide floating rounded matte-dark top bar matching the homepage reference wireframe.
+ */
 export const Header: React.FC<HeaderProps> = ({
   currentPath,
   onNavigate,
   itemCount,
   setIsCartOpen,
-  announcementText,
   standDown = false,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -43,13 +40,13 @@ export const Header: React.FC<HeaderProps> = ({
   const { isDark, toggleTheme } = useTheme();
   const { language, toggleLanguage, isRtl, t } = useLanguage();
   const { live: saleLive, sale: liveSale } = useSale();
+  const isAr = language === 'ar';
 
   const navLinks = [
     { label: t('nav.home', 'الرئيسية'), path: '/' },
     { label: t('nav.products', 'الموديلات'), path: '/products' },
-    { label: t('nav.track', 'تتبع طلبك'), path: '/track' },
     { label: t('nav.about', 'عن البراند'), path: '/about' },
-    { label: t('nav.account', 'حسابي'), path: '/account' },
+    { label: t('nav.track', 'تتبع طلبك'), path: '/track' },
   ];
 
   const handleNav = (path: string) => {
@@ -77,93 +74,46 @@ export const Header: React.FC<HeaderProps> = ({
     onNavigate(`/products?search=${encodeURIComponent(normalized)}`);
   };
 
-  const localizedAnnouncement =
-    language === 'en'
-      ? 'Cash on delivery across Egypt · Free inspection before you pay'
-      : announcementText ||
-        'الدفع عند الاستلام داخل جميع محافظات مصر · معاينة مجانية للطلب قبل الدفع';
-
   const ChevronIcon = isRtl ? ChevronLeft : ChevronRight;
 
   return (
     <>
-      {/* While a sale runs the strip above the header announces it and counts
-          down to the end; otherwise our own announcement bar shows. */}
-      <div className={standDown ? 'hidden' : ''}>
-      {saleLive && liveSale ? (
-        <SaleStrip sale={liveSale} />
-      ) : (
-        <div
-          className={`text-[10px] sm:text-xs py-2 px-3 text-center font-semibold border-b select-none transition-colors ${
-            isDark
-              ? 'bg-[#050507] text-[#e7e5e4] border-white/10'
-              : 'bg-[#111114] text-[#f5f5f4] border-black/10'
-          }`}
-        >
-          <div className="max-w-7xl mx-auto flex items-center justify-center gap-2.5 px-2 min-w-0">
-            <span
-              className="hidden sm:inline-block h-1.5 w-1.5 rounded-full bg-[#d8ae73] shrink-0"
-              aria-hidden="true"
-            />
-            {/* On a phone the full sentence cannot fit on one line, and a
-                clipped announcement reads as a defect. Short version only. */}
-            <span className="sm:hidden leading-relaxed tracking-tight truncate">
-              {language === 'en'
-                ? 'Cash on delivery across Egypt'
-                : 'الدفع عند الاستلام داخل جميع المحافظات'}
-            </span>
-            <span className="hidden sm:inline leading-relaxed tracking-tight truncate">
-              {localizedAnnouncement}
-            </span>
-            <span
-              className="hidden sm:inline-block h-1.5 w-1.5 rounded-full bg-[#d8ae73] shrink-0"
-              aria-hidden="true"
-            />
-          </div>
-        </div>
-      )}
-      </div>
+      {!standDown && saleLive && liveSale && <SaleStrip sale={liveSale} />}
 
-      {/* Main Sticky Header */}
       <header
         data-oz-layout-header
         data-stand-down={standDown ? 'true' : undefined}
-        className={`sticky top-0 z-40 w-full border-b backdrop-blur-xl transition-[transform,opacity,max-height,background-color] duration-300 ${
-          // Collapse the box as well as hiding it: a translated sticky element
-          // still holds its space, and the hero would start 100px down the page.
+        className={`sticky top-0 z-40 w-full transition-[transform,opacity,max-height] duration-300 ${
           standDown
-            ? 'pointer-events-none -translate-y-full opacity-0 max-h-0 overflow-hidden border-b-0'
+            ? 'pointer-events-none -translate-y-full opacity-0 max-h-0 overflow-hidden'
             : 'max-h-[120px]'
-        } ${
-          isDark
-            ? 'bg-[#09090b]/88 border-white/10 text-[#f4f3ef]'
-            : 'bg-[#f7f6f2]/92 border-black/8 text-[#111114]'
-        }`}
+        } px-2.5 sm:px-4 md:px-[18px] pt-2.5 sm:pt-3.5 pb-2`}
+        style={{
+          background:
+            'linear-gradient(180deg, var(--bg-main) 68%, transparent 100%)',
+        }}
       >
-        <div className="max-w-7xl mx-auto w-full px-3 sm:px-6 h-16 sm:h-[68px] min-w-0 flex items-center justify-between gap-2">
-          {/* Start: Mobile Menu Toggle + Desktop Inline Nav */}
-          <div className="flex items-center min-w-0 flex-1 gap-2 lg:gap-6">
+        <div className="max-w-[1444px] mx-auto relative">
+          {/* Signature Floating Rounded Obsidian Bar */}
+          <div
+            dir="ltr"
+            className="h-[54px] sm:h-[60px] rounded-full bg-[#0d0d10] dark:bg-[#141418] dark:border dark:border-white/10 text-[#f6f4ef] px-2 sm:px-2.5 ps-4 sm:ps-6 flex items-center justify-between gap-2 sm:gap-4 shadow-[0_12px_32px_-16px_rgba(0,0,0,0.45)]"
+          >
+            {/* Zone 1: Brand Wordmark */}
             <button
               type="button"
-              onClick={() => {
-                setMobileMenuOpen((prev) => !prev);
-                setIsSearchOpen(false);
-              }}
-              className={`lg:hidden p-2 rounded-lg transition-colors cursor-pointer ${
-                isDark
-                  ? 'hover:bg-white/10 text-white'
-                  : 'hover:bg-black/6 text-[#111114]'
-              }`}
-              aria-label={t('nav.menu', 'القائمة الرئيسية')}
-              aria-expanded={mobileMenuOpen}
-              aria-controls="oz-navigation-menu"
+              onClick={() => handleNav('/')}
+              className="text-white whitespace-nowrap shrink-0 cursor-pointer tracking-[0.09em] text-[18px] sm:text-[21px] leading-none"
+              style={{ fontFamily: "'Instrument Serif', 'Amiri', Georgia, serif" }}
+              aria-label="Outfit Zone Home"
             >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              OUTFIT ZONE
             </button>
 
+            {/* Zone 2: Centered Single-Line Nav Links */}
             <nav
               data-oz-header-nav
-              className="hidden lg:flex items-center gap-6 text-xs font-bold tracking-wide"
+              className="hidden lg:flex items-center gap-7 absolute left-1/2 -translate-x-1/2"
               aria-label={t('nav.menu', 'التنقل الرئيسي')}
             >
               {navLinks.map((link) => {
@@ -180,20 +130,16 @@ export const Header: React.FC<HeaderProps> = ({
                       event.preventDefault();
                       handleNav(link.path);
                     }}
-                    className={`transition-colors py-1.5 cursor-pointer relative whitespace-nowrap ${
+                    className={`relative py-1.5 text-[13px] font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                       isActive
-                        ? isDark
-                          ? 'text-white'
-                          : 'text-[#111114]'
-                        : isDark
-                        ? 'text-neutral-400 hover:text-white'
-                        : 'text-stone-600 hover:text-[#111114]'
+                        ? 'text-white'
+                        : 'text-[#f6f4ef]/65 hover:text-white'
                     }`}
                   >
                     {link.label}
                     {isActive && (
                       <span
-                        className="absolute bottom-0 inset-x-0 h-[2px] rounded-full bg-[var(--oz-accent)]"
+                        className="absolute bottom-0 inset-x-0 h-[1.5px] rounded-full bg-white"
                         aria-hidden="true"
                       />
                     )}
@@ -201,166 +147,118 @@ export const Header: React.FC<HeaderProps> = ({
                 );
               })}
             </nav>
-          </div>
 
-          {/* Center Logo */}
-          <div className="flex items-center justify-center flex-none min-w-0">
-            <button
-              type="button"
-              onClick={() => handleNav('/')}
-              className="text-center cursor-pointer py-1 flex items-center justify-center"
-              aria-label="Outfit Zone Home"
-            >
-              <OutfitZoneLogo
-                variant="lockup"
-                appearance={isDark ? 'on-dark' : 'on-light'}
-                className="h-[46px] sm:h-[52px] max-w-[110px] sm:max-w-none"
-              />
-            </button>
-          </div>
-
-          {/* End: Search, Language, Theme, Cart */}
-          <div className="flex items-center justify-end min-w-0 flex-1 gap-1 sm:gap-2">
-            {/* Search toggle */}
-            <button
-              type="button"
-              onClick={() => {
-                setIsSearchOpen((prev) => !prev);
-                setMobileMenuOpen(false);
-              }}
-              className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
-                isSearchOpen
-                  ? 'bg-[var(--oz-accent-soft)] text-[var(--oz-accent)]'
-                  : isDark
-                  ? 'hover:bg-white/10 text-neutral-200'
-                  : 'hover:bg-black/6 text-[#111114]'
-              }`}
-              aria-label={t('nav.search', 'بحث')}
-              aria-expanded={isSearchOpen}
-            >
-              {isSearchOpen ? <X className="w-[18px] h-[18px]" /> : <Search className="w-[18px] h-[18px]" />}
-            </button>
-
-            {/* Compact Language Switcher (AR / EN) */}
-            <button
-              type="button"
-              onClick={toggleLanguage}
-              className={`hidden sm:inline-flex items-center gap-1.5 h-9 px-2.5 rounded-full border text-[11px] font-bold font-mono tracking-wider transition-colors cursor-pointer ${
-                isDark
-                  ? 'border-white/12 bg-white/5 text-neutral-200 hover:border-[var(--oz-accent-border)] hover:text-[var(--oz-accent)]'
-                  : 'border-black/12 bg-white/70 text-[#111114] hover:border-[var(--oz-accent-border)] hover:text-[var(--oz-accent)]'
-              }`}
-              aria-label={language === 'ar' ? 'Switch to English' : 'التحويل إلى العربية'}
-              title={language === 'ar' ? 'English' : 'العربية'}
-            >
-              <Globe className="w-3.5 h-3.5" />
-              <span>{language === 'ar' ? 'EN' : 'AR'}</span>
-            </button>
-
-            {/* Theme Toggle */}
-            <button
-              type="button"
-              onClick={toggleTheme}
-              className={`w-9 h-9 rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
-                isDark
-                  ? 'border-white/12 bg-white/5 text-[var(--oz-accent)] hover:bg-white/10'
-                  : 'border-black/12 bg-white/70 text-[#111114] hover:bg-black/6'
-              }`}
-              title={
-                language === 'ar'
-                  ? isDark
-                    ? 'التحويل إلى الوضع الفاتح'
-                    : 'التحويل إلى الوضع الداكن'
-                  : isDark
-                  ? 'Switch to light mode'
-                  : 'Switch to dark mode'
-              }
-              aria-label={language === 'ar' ? 'تبديل مظهر الموقع' : 'Toggle theme'}
-            >
-              {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-            </button>
-
-            {/* Cart Button */}
-            <button
-              type="button"
-              onClick={() => setIsCartOpen(true)}
-              className={`relative h-9 w-9 sm:w-auto sm:px-3 rounded-full flex items-center justify-center gap-1.5 border transition-colors cursor-pointer ${
-                isDark
-                  ? 'border-white/12 bg-white/5 text-white hover:bg-white/10'
-                  : 'border-black/12 bg-white/70 text-[#111114] hover:bg-black/6'
-              }`}
-              aria-label={`${t('nav.cart', 'عربة التسوق')} (${itemCount})`}
-            >
-              <ShoppingBag className="w-[18px] h-[18px] stroke-[1.9]" />
-              <span
-                className={`min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center font-mono-numbers absolute -top-1 -end-1 sm:static ${
-                  itemCount > 0
-                    ? 'oz-accent-bg'
-                    : isDark
-                    ? 'bg-white/15 text-neutral-200'
-                    : 'bg-black/10 text-[#111114]'
-                }`}
-              >
-                {itemCount}
-              </span>
-            </button>
-          </div>
-        </div>
-
-        {/* Overlay Search Bar (does not shift hero below it) */}
-        {isSearchOpen && (
-          <div
-            className={`oz-menu-panel absolute top-full inset-x-0 z-50 border-b px-4 py-3.5 shadow-2xl backdrop-blur-xl ${
-              isDark
-                ? 'bg-[#0c0c10]/96 border-white/10'
-                : 'bg-white/96 border-black/10'
-            }`}
-          >
-            <form onSubmit={handleSearchSubmit} className="max-w-xl mx-auto relative flex items-center gap-2">
-              <div className="relative flex-1">
-                <input
-                  type="search"
-                  autoFocus
-                  placeholder={
-                    language === 'ar'
-                      ? 'ابحث عن هودي، سويت شيرت، جاكيت، أو حذاء...'
-                      : 'Search hoodies, sweatshirts, jackets, or shoes...'
-                  }
-                  value={headerSearchQuery}
-                  onChange={(e) => setHeaderSearchQuery(e.target.value)}
-                  className={`w-full rounded-full py-2.5 ps-10 pe-4 text-sm focus:outline-none transition-colors border ${
-                    isDark
-                      ? 'bg-white/6 border-white/14 text-white placeholder-neutral-400 focus:border-[var(--oz-accent)]'
-                      : 'bg-stone-100 border-black/12 text-[#111114] placeholder-stone-500 focus:border-[var(--oz-accent)]'
-                  }`}
-                />
-                <Search
-                  className={`w-4 h-4 absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none ${
-                    isDark ? 'text-neutral-400' : 'text-stone-500'
-                  }`}
-                />
-              </div>
+            {/* Zone 3: Actions + Signature White Pill CTA with Dark Circle */}
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
-                type="submit"
-                className="oz-btn-press oz-accent-bg px-5 py-2.5 rounded-full text-xs font-extrabold cursor-pointer shrink-0"
+                type="button"
+                onClick={() => {
+                  setIsSearchOpen((prev) => !prev);
+                  setMobileMenuOpen(false);
+                }}
+                className={`w-[34px] h-[34px] rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
+                  isSearchOpen
+                    ? 'border-white bg-white text-[#0d0d10]'
+                    : 'border-white/18 text-[#f6f4ef]/88 hover:bg-white/12 hover:text-white'
+                }`}
+                aria-label={t('nav.search', 'بحث')}
+                aria-expanded={isSearchOpen}
               >
-                {language === 'ar' ? 'بحث' : 'Search'}
+                {isSearchOpen ? <X className="w-4 h-4" /> : <Search className="w-4 h-4" />}
               </button>
-            </form>
-          </div>
-        )}
 
-        {/* Mobile Drawer Menu */}
-        {mobileMenuOpen && (
-          <div
-            id="oz-navigation-menu"
-            className={`oz-menu-panel lg:hidden absolute top-full inset-x-0 z-50 border-b px-4 py-5 shadow-2xl backdrop-blur-xl ${
-              isDark
-                ? 'bg-[#09090b]/98 border-white/10 text-white'
-                : 'bg-[#f7f6f2]/98 border-black/10 text-[#111114]'
-            }`}
-          >
-            <div className="space-y-1.5">
+              <button
+                type="button"
+                onClick={toggleLanguage}
+                className="hidden sm:grid place-items-center w-[34px] h-[34px] rounded-full border border-white/18 text-[11px] font-bold text-[#f6f4ef]/88 hover:bg-white/12 hover:text-white transition-colors cursor-pointer"
+                aria-label={isAr ? 'Switch to English' : 'التحويل إلى العربية'}
+              >
+                {isAr ? 'EN' : 'ع'}
+              </button>
+
+              <button
+                type="button"
+                onClick={toggleTheme}
+                className="w-[34px] h-[34px] rounded-full border border-white/18 grid place-items-center text-[#f6f4ef]/88 hover:bg-white/12 hover:text-white transition-colors cursor-pointer"
+                aria-label={isAr ? 'تبديل مظهر الموقع' : 'Toggle theme'}
+              >
+                {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen((prev) => !prev);
+                  setIsSearchOpen(false);
+                }}
+                className="lg:hidden w-[34px] h-[34px] rounded-full border border-white/18 grid place-items-center text-white hover:bg-white/12 transition-colors cursor-pointer"
+                aria-label={t('nav.menu', 'القائمة الرئيسية')}
+                aria-expanded={mobileMenuOpen}
+                aria-controls="oz-navigation-menu"
+              >
+                {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+              </button>
+
+              <div className="h-[40px] sm:h-[44px] rounded-full bg-white text-[#0d0d10] inline-flex items-center gap-2 ps-1 sm:ps-4 pe-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => handleNav('/products')}
+                  className="hidden sm:inline text-[12.5px] font-bold text-[#0d0d10] whitespace-nowrap cursor-pointer"
+                >
+                  {isAr ? 'تسوق الآن' : 'Shop Now'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsCartOpen(true)}
+                  className="relative w-[32px] h-[32px] sm:w-[36px] sm:h-[36px] rounded-full bg-[#0d0d10] text-white grid place-items-center cursor-pointer transition-transform hover:scale-105"
+                  aria-label={`${t('nav.cart', 'عربة التسوق')} (${itemCount})`}
+                >
+                  <ShoppingBag className="w-4 h-4" />
+                  {itemCount > 0 && (
+                    <span className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-[#d8ae73] text-[#0d0d10] text-[9px] font-extrabold grid place-items-center tabular-nums leading-none">
+                      {itemCount}
+                    </span>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Overlay Search Panel */}
+          {isSearchOpen && (
+            <div className="oz-menu-panel absolute top-full inset-x-0 mt-2 z-50 rounded-[22px] bg-[#0d0d10] dark:bg-[#141418] border border-white/12 p-3 sm:p-4 shadow-2xl">
+              <form onSubmit={handleSearchSubmit} className="max-w-xl mx-auto flex items-center gap-2">
+                <div className="relative flex-1">
+                  <input
+                    type="search"
+                    autoFocus
+                    placeholder={
+                      isAr
+                        ? 'ابحث عن هودي، سويت شيرت، جاكيت، أو حذاء...'
+                        : 'Search hoodies, sweatshirts, jackets, or shoes...'
+                    }
+                    value={headerSearchQuery}
+                    onChange={(e) => setHeaderSearchQuery(e.target.value)}
+                    className="w-full rounded-full py-2.5 ps-10 pe-4 text-sm bg-white/8 border border-white/14 text-white placeholder-neutral-400 focus:outline-none focus:border-white/40"
+                  />
+                  <Search className="w-4 h-4 absolute start-3.5 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none" />
+                </div>
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 rounded-full bg-white text-[#0d0d10] text-xs font-extrabold cursor-pointer shrink-0 hover:bg-neutral-200 transition-colors"
+                >
+                  {isAr ? 'بحث' : 'Search'}
+                </button>
+              </form>
+            </div>
+          )}
+
+          {/* Mobile Drawer Menu */}
+          {mobileMenuOpen && (
+            <div
+              id="oz-navigation-menu"
+              className="oz-menu-panel lg:hidden absolute top-full inset-x-0 mt-2 z-50 rounded-[22px] bg-[#0d0d10] dark:bg-[#141418] border border-white/12 p-3.5 shadow-2xl space-y-1.5"
+            >
               {navLinks.map((link) => {
                 const isActive =
                   link.path === '/'
@@ -374,44 +272,44 @@ export const Header: React.FC<HeaderProps> = ({
                       event.preventDefault();
                       handleNav(link.path);
                     }}
-                    className={`w-full text-start py-3 px-4 rounded-xl text-sm font-bold transition-colors flex items-center justify-between cursor-pointer ${
+                    className={`w-full text-start py-3 px-4 rounded-full text-sm font-semibold transition-colors flex items-center justify-between cursor-pointer ${
                       isActive
-                        ? 'oz-accent-pill'
-                        : isDark
-                        ? 'text-neutral-200 hover:bg-white/6'
-                        : 'text-stone-800 hover:bg-black/5'
+                        ? 'bg-white text-[#0d0d10]'
+                        : 'text-neutral-200 hover:bg-white/10'
                     }`}
                   >
                     <span>{link.label}</span>
-                    <ChevronIcon className="w-4 h-4 opacity-60" />
+                    <ChevronIcon className="w-4 h-4 opacity-70" />
                   </a>
                 );
               })}
 
-              {/* Language switcher inside mobile menu */}
+              <a
+                href="/account"
+                onClick={(event) => {
+                  event.preventDefault();
+                  handleNav('/account');
+                }}
+                className="w-full text-start py-3 px-4 rounded-full text-sm font-semibold text-neutral-200 hover:bg-white/10 transition-colors flex items-center justify-between cursor-pointer"
+              >
+                <span>{t('nav.account', 'حسابي')}</span>
+                <ChevronIcon className="w-4 h-4 opacity-70" />
+              </a>
+
               <button
                 type="button"
                 onClick={() => {
                   toggleLanguage();
                   setMobileMenuOpen(false);
                 }}
-                className={`w-full mt-2 py-3 px-4 rounded-xl text-sm font-bold flex items-center justify-between border cursor-pointer ${
-                  isDark
-                    ? 'border-white/10 text-neutral-200 hover:bg-white/6'
-                    : 'border-black/10 text-stone-800 hover:bg-black/5'
-                }`}
+                className="w-full mt-2 py-2.5 px-4 rounded-full text-xs font-bold border border-white/15 text-neutral-200 hover:bg-white/10 flex items-center justify-between cursor-pointer"
               >
-                <span className="flex items-center gap-2">
-                  <Globe className="w-4 h-4 text-[var(--oz-accent)]" />
-                  {language === 'ar' ? 'English' : 'العربية'}
-                </span>
-                <span className="font-mono text-xs opacity-70">
-                  {language === 'ar' ? 'EN' : 'AR'}
-                </span>
+                <span>{isAr ? 'Switch to English' : 'التحويل إلى العربية'}</span>
+                <span className="font-mono">{isAr ? 'EN' : 'AR'}</span>
               </button>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </header>
     </>
   );

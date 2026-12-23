@@ -14,41 +14,35 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
   const { isDark } = useTheme();
 
   return (
-    <div data-oz-scene className="max-w-4xl mx-auto px-3.5 sm:px-6 py-8 sm:py-16 text-right space-y-12 w-full max-w-full overflow-x-hidden">
-      {/* Header */}
-      <div className={`space-y-3 pb-8 border-b ${isDark ? 'border-neutral-800' : 'border-neutral-200'}`}>
-        <span className="text-xs font-bold text-neutral-500 uppercase tracking-wider">
-          {t('about.title', 'About the Brand')}
+    <div data-oz-scene className="max-w-5xl mx-auto px-3.5 sm:px-6 py-6 sm:py-10 text-right space-y-10 w-full max-w-full overflow-x-hidden">
+      {/* Architectural Header */}
+      <div className="oz-page-hero px-6 py-10 sm:px-10 sm:py-14 space-y-3">
+        <span className="inline-block text-[11px] font-semibold text-[#d8ae73] uppercase tracking-[0.2em]">
+          + {t('about.title', 'About the Brand')}
         </span>
-        <h1 className={`text-3xl sm:text-4xl font-extrabold ${isDark ? 'text-white' : 'text-neutral-900'}`}>
+        <h1 className="oz-display-tight text-[2.4rem] sm:text-[3.6rem] text-[#f5f2eb]">
           {t('about.story_title', 'Our Story at Outfit Zone')}
         </h1>
-        <p className="text-sm sm:text-base text-neutral-400 max-w-2xl leading-relaxed">
+        <p className="text-xs sm:text-sm text-[#f5f2eb]/70 max-w-2xl leading-relaxed">
           {t('about.description', 'An Egyptian store for shoes, sneakers and men’s clothing: a hand-picked catalogue with real sizes and photos of the actual product.')}
         </p>
       </div>
 
-      <div className="-mx-3.5 sm:-mx-6" aria-label={t('about.story_divider', 'Outfit Zone story divider')}>
-        <ZoneMarquee />
-      </div>
-
       {/* Main Philosophy */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
-        <div className={`space-y-4 text-xs sm:text-sm leading-relaxed ${isDark ? 'text-neutral-300' : 'text-neutral-700'}`}>
-          <h2 className={`text-xl font-bold ${isDark ? 'text-white' : 'text-neutral-900'}`}>
+        <div className="oz-surface-stone p-6 sm:p-8 space-y-4 text-xs sm:text-sm leading-relaxed">
+          <h2 className="oz-display-tight text-2xl sm:text-3xl">
             {t('about.why_title', 'Why Did We Start Outfit Zone?')}
           </h2>
-          <p>
+          <p className={isDark ? 'text-neutral-300' : 'text-[#0d0d10]/85'}>
             {t('about.why_text', 'Outfit Zone was founded from a clear passion for streetwear culture and a desire to fill a real gap in the local market: offering men’s T-shirts and polos with genuinely loose, comfortable cuts, made from heavy cotton fabrics without exaggerated prices or overly loud designs.')}
           </p>
-          <p className="text-neutral-400">
+          <p className={isDark ? 'text-neutral-400' : 'text-[#5a5752]'}>
             {t('about.details', 'We focus on the details that matter to streetwear wearers: collar durability after washing, the natural flow of Drop Shoulders, and a carefully balanced fit that gives you a distinctive presence without excess fabric.')}
           </p>
         </div>
 
-        <div className={`aspect-[4/3] rounded-2xl overflow-hidden border shadow-xl ${
-          isDark ? 'border-neutral-800 bg-neutral-900' : 'border-neutral-200 bg-neutral-100'
-        }`}>
+        <div className="aspect-[4/3] rounded-[26px] overflow-hidden bg-[#0d0d10] shadow-xl">
           <img
             src={resolveImageUrl('/images/hero_streetwear_editorial_1790342899745.jpg')}
             alt="Outfit Zone Streetwear Aesthetics"
@@ -57,51 +51,49 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
         </div>
       </div>
 
-      {/* Core Principles (No fake claims, only actual product focus) */}
-      <div className={`space-y-4 pt-6 border-t ${isDark ? 'border-neutral-800' : 'border-neutral-200'}`}>
-        <h3 className={`text-lg font-bold ${isDark ? 'text-white' : 'text-neutral-900'}`}>
+      <div className="-mx-3.5 sm:-mx-6" aria-label={t('about.story_divider', 'Outfit Zone story divider')}>
+        <ZoneMarquee />
+      </div>
+
+      {/* Core Principles */}
+      <div className="space-y-5">
+        <h3 className="oz-display-tight text-2xl sm:text-3xl">
           {t('about.standards', 'The standards we follow in every piece:')}
         </h3>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className={`p-5 rounded-xl border space-y-2 ${
-            isDark ? 'bg-[#121216] border-neutral-800' : 'bg-white border-neutral-200 shadow-sm'
-          }`}>
-            <div className={`w-8 h-8 rounded-lg border flex items-center justify-center ${
-              isDark ? 'bg-neutral-900 border-neutral-800 text-white' : 'bg-neutral-100 border-neutral-200 text-neutral-800'
+          <div className="oz-surface-stone p-6 space-y-3">
+            <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
+              isDark ? 'bg-white/10 text-[#f5f2eb]' : 'bg-[#0d0d10] text-white'
             }`}>
               <Check className="w-4 h-4" />
             </div>
-            <h4 className={`text-sm font-bold ${isDark ? 'text-white' : 'text-neutral-900'}`}>{t('about.cotton_title', '100% Heavy Cotton Fabrics')}</h4>
-            <p className="text-xs text-neutral-400 leading-relaxed">
+            <h4 className="text-sm font-bold">{t('about.cotton_title', '100% Heavy Cotton Fabrics')}</h4>
+            <p className={`text-xs leading-relaxed ${isDark ? 'text-neutral-400' : 'text-[#5a5752]'}`}>
               {t('about.cotton_text', 'أحذية وسنيكرز وملابس رجالي مختارة واحدة واحدة: مقاسات حقيقية، صور للمنتج نفسه، والدفع عند الاستلام مع معاينة قبل ما تدفع.')}
             </p>
           </div>
 
-          <div className={`p-5 rounded-xl border space-y-2 ${
-            isDark ? 'bg-[#121216] border-neutral-800' : 'bg-white border-neutral-200 shadow-sm'
-          }`}>
-            <div className={`w-8 h-8 rounded-lg border flex items-center justify-center ${
-              isDark ? 'bg-neutral-900 border-neutral-800 text-white' : 'bg-neutral-100 border-neutral-200 text-neutral-800'
+          <div className="oz-surface-stone p-6 space-y-3">
+            <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
+              isDark ? 'bg-white/10 text-[#f5f2eb]' : 'bg-[#0d0d10] text-white'
             }`}>
               <Sparkles className="w-4 h-4" />
             </div>
-            <h4 className={`text-sm font-bold ${isDark ? 'text-white' : 'text-neutral-900'}`}>{t('about.fit_title', 'Sizes from 38')}</h4>
-            <p className="text-xs text-neutral-400 leading-relaxed">
+            <h4 className="text-sm font-bold">{t('about.fit_title', 'Sizes from 38')}</h4>
+            <p className={`text-xs leading-relaxed ${isDark ? 'text-neutral-400' : 'text-[#5a5752]'}`}>
               {t('about.fit_text', 'Modern cuts designed to give you freedom of movement and a balanced, comfortable look throughout the day.')}
             </p>
           </div>
 
-          <div className={`p-5 rounded-xl border space-y-2 ${
-            isDark ? 'bg-[#121216] border-neutral-800' : 'bg-white border-neutral-200 shadow-sm'
-          }`}>
-            <div className={`w-8 h-8 rounded-lg border flex items-center justify-center ${
-              isDark ? 'bg-neutral-900 border-neutral-800 text-white' : 'bg-neutral-100 border-neutral-200 text-neutral-800'
+          <div className="oz-surface-stone p-6 space-y-3">
+            <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
+              isDark ? 'bg-white/10 text-[#f5f2eb]' : 'bg-[#0d0d10] text-white'
             }`}>
               <ShieldCheck className="w-4 h-4" />
             </div>
-            <h4 className={`text-sm font-bold ${isDark ? 'text-white' : 'text-neutral-900'}`}>{t('about.trust_title', 'Try Before You Pay')}</h4>
-            <p className="text-xs text-neutral-400 leading-relaxed">
+            <h4 className="text-sm font-bold">{t('about.trust_title', 'Try Before You Pay')}</h4>
+            <p className={`text-xs leading-relaxed ${isDark ? 'text-neutral-400' : 'text-[#5a5752]'}`}>
               {t('about.trust_text', 'Cash on delivery with the option to open the package and check the size and fabric before making any payment.')}
             </p>
           </div>
@@ -109,17 +101,15 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
       </div>
 
       {/* CTA */}
-      <div className="pt-6 text-center">
+      <div className="pt-4 text-center">
         <button
           onClick={() => onNavigate('/products')}
-          className={`py-3 px-8 font-extrabold text-xs rounded-xl transition-colors inline-flex items-center gap-2 shadow-lg cursor-pointer ${
-            isDark
-              ? 'bg-white hover:bg-neutral-200 text-black'
-              : 'bg-black hover:bg-neutral-800 text-white'
-          }`}
+          className="oz-pill-cta oz-pill-cta--dark"
         >
           <span>{t('about.explore', 'Explore Products Now')}</span>
-          <ArrowLeft className="w-4 h-4" />
+          <span className="oz-pill-cta__circle">
+            <ArrowLeft className="w-4 h-4" />
+          </span>
         </button>
       </div>
     </div>

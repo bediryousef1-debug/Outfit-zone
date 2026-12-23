@@ -884,10 +884,10 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
         <div className="lg:col-span-7 space-y-4 min-w-0">
           <div
             data-reveal
-            className={`relative aspect-[4/5] sm:aspect-[3/4] w-full overflow-hidden border shadow-2xl transition-all duration-300 -mx-3.5 sm:mx-0 rounded-none sm:rounded-3xl ${
+            className={`relative aspect-[4/5] sm:aspect-[3/4] w-full overflow-hidden border transition-all duration-300 -mx-3.5 sm:mx-0 rounded-none sm:rounded-[28px] ${
               isDark
-                ? 'bg-[#141418] border-neutral-800'
-                : 'bg-neutral-100 border-neutral-200'
+                ? 'bg-[#15151a] border-white/10'
+                : 'bg-[#ecebe8] border-black/8'
             }`}
             style={{
               // The frame's className must not change when the zoom toggles:
@@ -1042,10 +1042,10 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
             </div>
 
             <h1
-              className={`text-2xl sm:text-3xl lg:text-4xl font-black leading-tight tracking-tight ${
+              className={`oz-display-tight text-[2.2rem] sm:text-[3rem] lg:text-[3.4rem] ${
                 isDark
-                  ? 'text-white'
-                  : 'text-neutral-900'
+                  ? 'text-[#f5f2eb]'
+                  : 'text-[#0d0d10]'
               }`}
             >
               {getLocalizedProductName(
@@ -1264,14 +1264,14 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
             <button
               onClick={handleDirectOrder}
               disabled={!canAddToCart}
-              className={`w-full py-4 sm:py-4.5 px-6 rounded-2xl font-black text-base sm:text-lg flex flex-col items-center justify-center gap-0.5 transition-all duration-200 shadow-xl cursor-pointer active:scale-[0.98] motion-reduce:transition-none ${
+              className={`w-full py-4 sm:py-4.5 px-6 rounded-full font-bold text-base sm:text-lg flex flex-col items-center justify-center gap-0.5 transition-all duration-200 shadow-xl cursor-pointer active:scale-[0.98] motion-reduce:transition-none ${
                 !canAddToCart
                   ? isDark
                     ? 'bg-neutral-800 text-neutral-500 cursor-not-allowed border border-neutral-700/60'
-                    : 'bg-neutral-200 text-neutral-400 cursor-not-allowed border border-neutral-300'
+                    : 'bg-[#e5e4e0] text-[#5a5752]/60 cursor-not-allowed border border-black/10'
                   : isDark
-                  ? 'bg-white text-black hover:bg-neutral-100 shadow-white/10 hover:shadow-white/20'
-                  : 'bg-black text-white hover:bg-neutral-900 shadow-black/20 hover:shadow-black/30'
+                  ? 'bg-[#f5f2eb] text-[#0d0d10] hover:bg-white'
+                  : 'bg-[#0d0d10] text-white hover:bg-[#1a1a20]'
               }`}
             >
               <span className="flex items-center gap-2">
@@ -1327,16 +1327,16 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
             <button
               onClick={handleAddToCart}
               disabled={!canAddToCart}
-              className={`w-full py-3.5 px-6 rounded-2xl font-bold text-sm sm:text-base flex items-center justify-center gap-2.5 border transition-all duration-200 cursor-pointer active:scale-[0.98] motion-reduce:transition-none ${
+              className={`w-full py-3.5 px-6 rounded-full font-bold text-sm sm:text-base flex items-center justify-center gap-2.5 border transition-all duration-200 cursor-pointer active:scale-[0.98] motion-reduce:transition-none ${
                 !canAddToCart
                   ? isDark
-                    ? 'border-neutral-800/80 bg-neutral-900/30 text-neutral-600 cursor-not-allowed'
-                    : 'border-neutral-200 bg-neutral-100 text-neutral-400 cursor-not-allowed'
+                    ? 'border-white/10 bg-[#15151a] text-neutral-600 cursor-not-allowed'
+                    : 'border-black/10 bg-[#ecebe8] text-[#5a5752]/50 cursor-not-allowed'
                   : justAdded
                   ? 'bg-emerald-600 border-emerald-600 text-white'
                   : isDark
-                  ? 'bg-neutral-900/80 border-neutral-800 text-neutral-200 hover:bg-neutral-800 hover:text-white hover:border-neutral-700'
-                  : 'bg-white border-neutral-300 text-neutral-800 hover:bg-neutral-100 hover:border-neutral-400 shadow-xs'
+                  ? 'bg-[#15151a] border-white/15 text-[#f5f2eb] hover:bg-white/10'
+                  : 'bg-[#ecebe8] border-black/10 text-[#0d0d10] hover:bg-[#e2e1dd]'
               }`}
             >
               <ShoppingBag className="w-4 h-4 stroke-[2]" />
@@ -1375,11 +1375,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
           {/* Trust Highlights */}
           <div
             data-reveal
-            className={`p-4 rounded-2xl border space-y-3 text-xs transition-colors ${
-              isDark
-                ? 'bg-[#121216] border-neutral-800/80 text-neutral-300'
-                : 'bg-neutral-50 border-neutral-200 text-neutral-700 shadow-xs'
-            }`}
+            className="oz-surface-stone p-5 space-y-3 text-xs transition-colors"
           >
             <div className="flex items-center gap-2.5">
               <Truck className="w-4 h-4 text-neutral-400 shrink-0" />
@@ -1438,8 +1434,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
             {t('product.story_eyebrow', 'القصة والخامة')}
           </span>
           <h2
-            className={`text-2xl sm:text-[2rem] font-black leading-[1.15] tracking-[-0.02em] ${
-              isDark ? 'text-white' : 'text-neutral-950'
+            className={`oz-display-tight text-[2rem] sm:text-[2.6rem] ${
+              isDark ? 'text-[#f5f2eb]' : 'text-[#0d0d10]'
             }`}
           >
             {getLocalizedProductName(product, language)}
@@ -1514,8 +1510,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 {t('product.related_eyebrow', 'من نفس التشكيلة')}
               </span>
               <h2
-                className={`text-[1.5rem] sm:text-[2rem] font-black tracking-[-0.02em] leading-[1.1] ${
-                  isDark ? 'text-white' : 'text-neutral-950'
+                className={`oz-display-tight text-[1.9rem] sm:text-[2.6rem] ${
+                  isDark ? 'text-[#f5f2eb]' : 'text-[#0d0d10]'
                 }`}
               >
                 {t('product.related_title', 'قطع تكمّل الإطلالة')}
@@ -1557,18 +1553,22 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
         }`}
       >
         {/* Section Tabs Switcher */}
-        <div className="flex items-center gap-3 mb-8 border-b border-neutral-800 pb-3">
+        <div className={`flex items-center gap-2.5 mb-8 border-b pb-4 ${
+          isDark ? 'border-white/10' : 'border-black/10'
+        }`}>
           <button
             type="button"
             onClick={() =>
               setActiveFeedbackTab('reviews')
             }
-            className={`flex items-center gap-2 py-2 px-4 rounded-xl text-xs sm:text-sm font-black transition-all cursor-pointer ${
+            className={`flex items-center gap-2 py-2.5 px-5 rounded-full text-xs sm:text-sm font-bold transition-all cursor-pointer ${
               activeFeedbackTab === 'reviews'
                 ? isDark
-                  ? 'bg-white text-black shadow-md'
-                  : 'bg-black text-white shadow-md'
-                : 'text-neutral-400 hover:text-white bg-neutral-900/60'
+                  ? 'bg-[#f5f2eb] text-[#0d0d10] shadow-sm'
+                  : 'bg-[#0d0d10] text-white shadow-sm'
+                : isDark
+                ? 'text-neutral-300 bg-[#15151a] hover:bg-white/10'
+                : 'text-[#0d0d10]/75 bg-[#ecebe8] hover:bg-[#e2e1dd]'
             }`}
           >
             <Star className="w-4 h-4 fill-current" />
@@ -1590,12 +1590,14 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
             onClick={() =>
               setActiveFeedbackTab('comments')
             }
-            className={`flex items-center gap-2 py-2 px-4 rounded-xl text-xs sm:text-sm font-black transition-all cursor-pointer ${
+            className={`flex items-center gap-2 py-2.5 px-5 rounded-full text-xs sm:text-sm font-bold transition-all cursor-pointer ${
               activeFeedbackTab === 'comments'
                 ? isDark
-                  ? 'bg-white text-black shadow-md'
-                  : 'bg-black text-white shadow-md'
-                : 'text-neutral-400 hover:text-white bg-neutral-900/60'
+                  ? 'bg-[#f5f2eb] text-[#0d0d10] shadow-sm'
+                  : 'bg-[#0d0d10] text-white shadow-sm'
+                : isDark
+                ? 'text-neutral-300 bg-[#15151a] hover:bg-white/10'
+                : 'text-[#0d0d10]/75 bg-[#ecebe8] hover:bg-[#e2e1dd]'
             }`}
           >
             <MessageCircle className="w-4 h-4" />

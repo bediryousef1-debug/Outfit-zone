@@ -1,65 +1,537 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
+import {
+  ArrowUpRight,
+  ArrowDownRight,
+  ArrowDownLeft,
+  ArrowLeft,
+  ArrowRight,
+  ShoppingBag,
+  Sun,
+  Moon,
+  Menu,
+  X,
+  Plus,
+} from 'lucide-react';
 import { Product, Category } from '../../types';
 import { useLanguage } from '../../context/LanguageContext';
+import { useTheme } from '../../context/ThemeContext';
 import { formatPrice, getLocalizedProductName } from '../../utils/constants';
 import { getResponsiveImageSrcSet, resolveImageUrl } from '../../utils/imageHelper';
 import '../../styles/home-wire.css';
 
-interface HeroSlide { id: string; image_url: string; subtitle_ar?: string; subtitle_en?: string; }
-interface WireHomeProps { announcement?: string; products: Product[]; categories: Category[]; slides: HeroSlide[]; activeSlide: number; onGoToSlide: (index: number) => void; onNavigate: (path: string) => void; onSelectProduct: (slug: string) => void; cartCount: number; onOpenCart: () => void; }
+interface HeroSlide {
+  id: string;
+  image_url: string;
+  title_line1_ar?: string;
+  title_line1_en?: string;
+  title_line2_ar?: string;
+  title_line2_en?: string;
+  subtitle_ar?: string;
+  subtitle_en?: string;
+  description_ar?: string;
+  description_en?: string;
+  button_link?: string;
+}
 
-const Arrow = ({ external = false }: { external?: boolean }) => <svg viewBox="0 0 24 24" aria-hidden="true">{external ? <path d="M7 17 17 7M9 7h8v8" /> : <path d="M4 12h15M13 6l6 6-6 6" />}</svg>;
-const HangerMark = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7.2a2.1 2.1 0 1 0-2.1-2.1M12 7.2 3.4 13.1a1.4 1.4 0 0 0 .8 2.6h15.6a1.4 1.4 0 0 0 .8-2.6L12 7.2z" /></svg>;
-const primaryImage = (product?: Product) => product?.images?.find((img) => img.is_primary)?.image_url || product?.images?.[0]?.image_url || '';
+interface WireHomeProps {
+  announcement?: string;
+  products: Product[];
+  categories: Category[];
+  slides: HeroSlide[];
+  activeSlide: number;
+  onGoToSlide: (index: number) => void;
+  onNavigate: (path: string) => void;
+  onSelectProduct: (slug: string) => void;
+  cartCount: number;
+  onOpenCart: () => void;
+}
 
-export const WireHome: React.FC<WireHomeProps> = ({ products, categories, slides, activeSlide, onGoToSlide, onNavigate, onSelectProduct, cartCount, onOpenCart }) => {
+const primaryImage = (product?: Product) =>
+  product?.images?.find((img) => img.is_primary)?.image_url ||
+  product?.images?.[0]?.image_url ||
+  '';
+
+export const WireHome: React.FC<WireHomeProps> = ({
+  products,
+  categories,
+  slides,
+  activeSlide,
+  onGoToSlide,
+  onNavigate,
+  onSelectProduct,
+  cartCount,
+  onOpenCart,
+}) => {
   const { language, isRtl, toggleLanguage } = useLanguage();
-  const [scrollProgress, setScrollProgress] = useState(0);
-  const [pointer, setPointer] = useState({ x: 0, y: 0 });
-  const heroRef = useRef<HTMLElement>(null);
+  const { isDark, toggleTheme } = useTheme();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const isAr = language === 'ar';
   const slide = slides[activeSlide] || slides[0];
-  const nextSlide = slides.length > 1 ? slides[(activeSlide + 1) % slides.length] : undefined;
+  const nextSlide =
+    slides.length > 1 ? slides[(activeSlide + 1) % slides.length] : undefined;
+
   const pieces = products.slice(0, 4);
-  const pills = categories.slice(0, 3);
-  const heroPhoto = slide?.image_url ? resolveImageUrl(slide.image_url) : '';
-  const galleryPhoto = primaryImage(pieces[0]);
-  const previewPhoto = nextSlide?.image_url ? resolveImageUrl(nextSlide.image_url) : primaryImage(pieces[1]);
+  const topCats = categories.filter((c) => c.is_active !== false).slice(0, 3);
 
-  useEffect(() => {
-    const update = () => { const hero = heroRef.current; if (!hero) return; const rect = hero.getBoundingClientRect(); setScrollProgress(Math.min(1, Math.max(0, (window.innerHeight - rect.top) / (window.innerHeight + rect.height)))); };
-    update(); window.addEventListener('scroll', update, { passive: true }); window.addEventListener('resize', update);
-    return () => { window.removeEventListener('scroll', update); window.removeEventListener('resize', update); };
-  }, []);
-  const handlePointer = (event: React.PointerEvent<HTMLElement>) => { if (event.pointerType === 'touch') return; const rect = event.currentTarget.getBoundingClientRect(); setPointer({ x: (event.clientX - rect.left) / rect.width - 0.5, y: (event.clientY - rect.top) / rect.height - 0.5 }); };
-  const heroStyle = { '--scene-shift': `${pointer.x * -10}px`, '--scene-y': `${scrollProgress * -18 + pointer.y * -6}px`, '--mid-shift': `${pointer.x * 22}px`, '--mid-y': `${scrollProgress * -38 + pointer.y * 10}px`, '--near-shift': `${pointer.x * 34}px`, '--near-y': `${scrollProgress * -70}px` } as React.CSSProperties;
+  const heroPhoto = slide?.image_url
+    ? resolveImageUrl(slide.image_url)
+    : '/images/hero_streetwear_editorial_1790342899745.jpg';
+  const galleryPhoto = primaryImage(pieces[0]) || heroPhoto;
+  const previewPhoto = nextSlide?.image_url
+    ? resolveImageUrl(nextSlide.image_url)
+    : primaryImage(pieces[1]) || heroPhoto;
 
-  return <div className="ozwire" dir={isRtl ? 'rtl' : 'ltr'}>
-    <header className="bar" dir="ltr">
-      <button type="button" className="mark" onClick={() => onNavigate('/')} aria-label="Outfit Zone"><HangerMark /></button>
-      <span className="wordmark">OUTFIT ZONE<small>EST. 2025 · EGYPT</small></span>
-      <nav className="nav"><button className="on" onClick={() => onNavigate('/')}>{language === 'en' ? 'Home' : 'الرئيسية'}</button><button onClick={() => onNavigate('/products')}>{language === 'en' ? 'Shop' : 'الموديلات'}</button><button onClick={() => onNavigate('/about')}>{language === 'en' ? 'The brand' : 'عن البراند'}</button></nav>
-      <button className="shop" onClick={() => onNavigate('/products')}>{language === 'en' ? 'Shop collection' : 'تسوّق التشكيلة'}<i><Arrow /></i></button>
-      <button type="button" className="lang" onClick={toggleLanguage} aria-label={language === 'en' ? 'Switch to Arabic' : 'التبديل إلى الإنجليزية'}>{language === 'en' ? 'ع' : 'EN'}</button>
-      <button type="button" className="cart" onClick={onOpenCart} aria-label={language === 'en' ? 'Cart' : 'عربة التسوق'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h2l2.2 10.2a1.6 1.6 0 0 0 1.6 1.3h8.4a1.6 1.6 0 0 0 1.6-1.2L21 8H7" /><circle cx="10" cy="20" r="1.2" /><circle cx="18" cy="20" r="1.2" /></svg>{cartCount > 0 && <b>{cartCount}</b>}</button>
-    </header>
+  const spotlightProduct = pieces[0];
+  const pointerLabel = spotlightProduct
+    ? getLocalizedProductName(spotlightProduct, language)
+    : isAr
+      ? slide?.subtitle_ar || 'الإصدار الجديد'
+      : slide?.subtitle_en || 'New Edition';
+  const pointerPrice = spotlightProduct
+    ? formatPrice(spotlightProduct.price, language)
+    : isAr
+      ? 'الدفع عند الاستلام'
+      : 'Cash on delivery';
 
-    <section ref={heroRef} className="hero" style={heroStyle} onPointerMove={handlePointer} onPointerLeave={() => setPointer({ x: 0, y: 0 })} dir="ltr">
-      {heroPhoto && <img className="photo hero-plane scene-plane" src={heroPhoto} alt={slide?.subtitle_ar || 'Outfit Zone streetwear editorial'} />}
-      <img className="hero-plane mid-plane" src="/images/parallax-hero-midground.png" alt="" aria-hidden="true" />
-      <img className="hero-plane near-plane" src="/images/parallax-hero-near.png" alt="" aria-hidden="true" />
-      <div className="hero-grain" aria-hidden="true" />
-      <button className="tab" onClick={() => onNavigate('/products')}><b />{language === 'en' ? 'A NEW COLLECTION' : 'تشكيلة جديدة'}</button>
-      <button className="gallery" onClick={() => onNavigate('/products')} aria-label={language === 'en' ? 'Explore the collection' : 'تصفح التشكيلة'}>{galleryPhoto && <img src={resolveImageUrl(galleryPhoto)} alt="" />}<span>{language === 'en' ? 'EXPLORE STATEMENT' : 'تصفح التشكيلة'}</span></button>
-      <div className="pills" dir="rtl">{pills.map((category) => <button key={category.id} onClick={() => onNavigate(`/category/${category.slug}`)}>{language === 'en' ? category.name_en || category.name : category.name}</button>)}</div>
-      <div className="copy"><p className="lead"><b /><b /></p><h1>WEAR IN<br /><em>THE ZONE</em></h1><div className="dots">{slides.map((s, idx) => <button key={s.id} className={idx === activeSlide ? 'on' : undefined} onClick={() => onGoToSlide(idx)} aria-label={`${language === 'en' ? 'Slide' : 'الشريحة'} ${idx + 1}`} />)}</div></div>
-      <button className="preview" onClick={() => (nextSlide ? onGoToSlide((activeSlide + 1) % slides.length) : onNavigate('/products'))}>{previewPhoto && <img src={resolveImageUrl(previewPhoto)} alt="" />}<span>{language === 'en' ? 'NEXT DROP' : 'القطعة التالية'}</span><i><Arrow /></i></button>
-    </section>
+  const heroDesc = isAr
+    ? slide?.description_ar ||
+      'قطع ستريت وير رجالي مختارة بعناية من خامات ثقيلة وقصّات يومية مريحة، مع معاينة كاملة قبل الدفع.'
+    : slide?.description_en ||
+      'More than streetwear, it is your everyday presence. Clean cuts, heavyweight cotton, and real comfort across Egypt.';
 
-    <section className="collection" id="collection" dir="ltr"><div className="head"><div><span className="eyebrow">01 / THE EDIT</span><h2>Made for<br /><em>your space</em></h2></div><p dir={isRtl ? 'rtl' : 'ltr'}>{isRtl ? 'قطع مختارة بعناية بتجمع بين التصميم الخالد والراحة اليومية والشخصية المميزة.' : 'Thoughtfully made menswear for the way you move through the city.'}</p></div>
-      <div className="grid">{pieces.map((product, index) => <article key={product.id} className={`card c${index + 1}`}><button className="inner" onClick={() => onSelectProduct(product.slug)} aria-label={getLocalizedProductName(product, language)}><span className="shot"><img src={resolveImageUrl(primaryImage(product))} srcSet={getResponsiveImageSrcSet(primaryImage(product))} sizes="(min-width: 900px) 25vw, 50vw" alt={getLocalizedProductName(product, language)} /></span><span className="meta"><span className="name" dir="rtl">{getLocalizedProductName(product, language)}</span><span className="price" dir="rtl">{formatPrice(product.price, language)}</span></span></button><button className="go" onClick={() => onSelectProduct(product.slug)} aria-label={language === 'en' ? 'View product' : 'عرض المنتج'}><span><Arrow external /></span></button></article>)}</div>
-      <div className="foot"><span>OUTFIT ZONE — CAIRO</span><button onClick={() => onNavigate('/products')}>{language === 'en' ? 'VIEW ALL PIECES' : 'كل القطع'} <Arrow /></button></div>
-    </section>
-  </div>;
+  const navItems = [
+    { label: isAr ? 'الرئيسية' : 'Home', path: '/' },
+    { label: isAr ? 'الموديلات' : 'Shop', path: '/products' },
+    { label: isAr ? 'عن البراند' : 'Our Story', path: '/about' },
+    { label: isAr ? 'تتبع طلبك' : 'Track', path: '/track' },
+  ];
+
+  const DiagArrow = isRtl ? ArrowDownLeft : ArrowDownRight;
+  const ForwardArrow = isRtl ? ArrowLeft : ArrowRight;
+
+  return (
+    <div className="oz-wire" dir={isRtl ? 'rtl' : 'ltr'}>
+      {/* 1. Architectural Rounded Top Bar (matches reference header bar) */}
+      <header className="oz-wire-bar" dir="ltr">
+        <button
+          type="button"
+          className="oz-wire-brand"
+          onClick={() => onNavigate('/')}
+          aria-label="Outfit Zone"
+        >
+          OUTFIT ZONE
+        </button>
+
+        <nav className="oz-wire-nav" aria-label={isAr ? 'التنقل الرئيسي' : 'Main navigation'}>
+          {navItems.map((item, idx) => (
+            <button
+              key={item.path}
+              type="button"
+              className={idx === 0 ? 'is-active' : undefined}
+              onClick={() => onNavigate(item.path)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </nav>
+
+        <div className="oz-wire-bar-actions">
+          <button
+            type="button"
+            className="oz-wire-icon-btn"
+            onClick={toggleLanguage}
+            aria-label={isAr ? 'Switch to English' : 'التحويل للعربية'}
+          >
+            {isAr ? 'EN' : 'ع'}
+          </button>
+
+          <button
+            type="button"
+            className="oz-wire-icon-btn"
+            onClick={toggleTheme}
+            aria-label={isAr ? 'تبديل المظهر' : 'Toggle theme'}
+          >
+            {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+          </button>
+
+          <button
+            type="button"
+            className="oz-wire-mobile-menu-btn"
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            aria-label={isAr ? 'القائمة' : 'Menu'}
+          >
+            {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+          </button>
+
+          <div className="oz-wire-cta-pill">
+            <button
+              type="button"
+              className="oz-wire-cta-label hidden sm:inline"
+              onClick={() => onNavigate('/products')}
+            >
+              {isAr ? 'تسوق الآن' : 'Shop Collection'}
+            </button>
+            <button
+              type="button"
+              className="oz-wire-cta-circle"
+              onClick={onOpenCart}
+              aria-label={isAr ? 'عربة التسوق' : 'Shopping bag'}
+            >
+              <ShoppingBag className="w-4 h-4" />
+              {cartCount > 0 && (
+                <span className="oz-wire-cart-badge tabular-nums">{cartCount}</span>
+              )}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Mobile Dropdown Nav */}
+      {mobileMenuOpen && (
+        <nav className="oz-wire-mobile-drawer" aria-label={isAr ? 'قائمة الهاتف' : 'Mobile menu'}>
+          {navItems.map((item, idx) => (
+            <button
+              key={item.path}
+              type="button"
+              className={idx === 0 ? 'is-active' : undefined}
+              onClick={() => {
+                setMobileMenuOpen(false);
+                onNavigate(item.path);
+              }}
+            >
+              {item.label}
+            </button>
+          ))}
+        </nav>
+      )}
+
+      {/* 2. Signature Hero Stage with 4 Seamless Concave Corner Cutouts */}
+      <section className="oz-wire-hero" dir="ltr" aria-label={isAr ? 'عرض Outfit Zone الرئيسي' : 'Outfit Zone Hero'}>
+        <img
+          src={heroPhoto}
+          alt={
+            isAr
+              ? slide?.subtitle_ar || 'تشكيلة Outfit Zone'
+              : slide?.subtitle_en || 'Outfit Zone collection'
+          }
+          className="oz-wire-hero-img"
+          fetchPriority="high"
+          decoding="async"
+          referrerPolicy="no-referrer"
+        />
+        <div className="oz-wire-hero-scrim" aria-hidden="true" />
+
+        {/* Cutout A + B: Top-left inset preview card + "+ NEW COLLECTION" tab */}
+        <div className="oz-wire-inset-tl-wrap">
+          <button
+            type="button"
+            className="oz-wire-inset-tl"
+            onClick={() => onNavigate('/products')}
+            aria-label={isAr ? 'استكشف التشكيلة' : 'Explore Collection'}
+          >
+            <img
+              src={resolveImageUrl(galleryPhoto)}
+              alt=""
+              loading="lazy"
+              referrerPolicy="no-referrer"
+            />
+            <span className="oz-wire-inset-caption" dir={isRtl ? 'rtl' : 'ltr'}>
+              {isAr ? 'استكشف التشكيلة' : 'Explore Collection'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className="oz-wire-step-tab"
+            onClick={() => onNavigate('/products?filter=new')}
+          >
+            <Plus className="w-3 h-3" />
+            <span>{isAr ? 'تشكيلة جديدة' : 'NEW COLLECTION'}</span>
+          </button>
+        </div>
+
+        {/* Cutout C: Top-right category pills */}
+        {topCats.length > 0 && (
+          <div className="oz-wire-pills-wrap" dir={isRtl ? 'rtl' : 'ltr'}>
+            {topCats.map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                className="oz-wire-cat-pill"
+                onClick={() => onNavigate(`/category/${cat.slug}`)}
+              >
+                {isAr ? cat.name : cat.name_en || cat.name}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Mid-Left editorial description */}
+        <p className="oz-wire-hero-desc" dir={isRtl ? 'rtl' : 'ltr'}>
+          {heroDesc}
+        </p>
+
+        {/* Mid-Right product pointer callout */}
+        <button
+          type="button"
+          className="oz-wire-pointer"
+          onClick={() =>
+            spotlightProduct
+              ? onSelectProduct(spotlightProduct.slug)
+              : onNavigate('/products')
+          }
+        >
+          <span className="oz-wire-pointer-dot" aria-hidden="true" />
+          <span className="oz-wire-pointer-line" aria-hidden="true" />
+          <span className="oz-wire-pointer-meta" dir={isRtl ? 'rtl' : 'ltr'}>
+            <span className="oz-wire-pointer-name">{pointerLabel}</span>
+            <span className="oz-wire-pointer-price">{pointerPrice}</span>
+          </span>
+        </button>
+
+        {/* Bottom-Left monumental 2-line display headline */}
+        <div className="oz-wire-hero-copy" dir={isRtl ? 'rtl' : 'ltr'}>
+          <h1 className={`oz-wire-hero-title ${isAr ? 'is-ar' : ''}`}>
+            {isAr ? (
+              <>
+                ستايل يعبّر عنك
+                <br />
+                <em>في كل تفصيلة</em>
+              </>
+            ) : (
+              <>
+                Streetwear that feels
+                <br />
+                <em>Like a Statement</em>
+              </>
+            )}
+          </h1>
+
+          {slides.length > 1 && (
+            <div className="oz-wire-dots" role="tablist" aria-label={isAr ? 'الشرائح' : 'Slides'}>
+              {slides.map((s, idx) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={idx === activeSlide}
+                  className={idx === activeSlide ? 'is-active' : undefined}
+                  onClick={() => onGoToSlide(idx)}
+                  aria-label={`${isAr ? 'شريحة' : 'Slide'} ${idx + 1}`}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Cutout D: Bottom-right preview card */}
+        <div className="oz-wire-inset-br-wrap">
+          <button
+            type="button"
+            className="oz-wire-inset-br"
+            onClick={() =>
+              nextSlide
+                ? onGoToSlide((activeSlide + 1) % slides.length)
+                : onNavigate('/products')
+            }
+            aria-label={isAr ? 'تصفح الكل' : 'Explore All'}
+          >
+            <img
+              src={resolveImageUrl(previewPhoto)}
+              alt=""
+              loading="lazy"
+              referrerPolicy="no-referrer"
+            />
+            <span className="oz-wire-inset-caption" dir={isRtl ? 'rtl' : 'ltr'}>
+              {isAr ? 'تصفح الكل' : 'Explore All'}
+            </span>
+          </button>
+        </div>
+      </section>
+
+      {/* Mobile scrollable category pills */}
+      {topCats.length > 0 && (
+        <div className="oz-wire-mobile-cats" aria-label={isAr ? 'الأقسام' : 'Categories'}>
+          {topCats.map((cat) => (
+            <button
+              key={cat.id}
+              type="button"
+              onClick={() => onNavigate(`/category/${cat.slug}`)}
+            >
+              {isAr ? cat.name : cat.name_en || cat.name}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* 3. Staggered 4-Card Notched Showcase ("Made for your style") */}
+      <section className="oz-wire-collection" id="collection">
+        <div className="oz-wire-collection-head">
+          <h2 className={`oz-wire-collection-title ${isAr ? 'is-ar' : ''}`}>
+            {isAr ? (
+              <>
+                مصممة
+                <br />
+                لستايلك اليومي
+              </>
+            ) : (
+              <>
+                Made for
+                <br />
+                your space
+              </>
+            )}
+          </h2>
+
+          <div className="oz-wire-collection-subrow">
+            <p className="oz-wire-collection-desc">
+              {isAr
+                ? 'اكتشف قطع مختارة بتجمع بين القصّات العصرية والخامات العملية والراحة اليومية في كل خروج.'
+                : 'Discover thoughtfully crafted streetwear that brings together clean silhouettes, everyday comfort, and distinctive character.'}
+            </p>
+            <span className="oz-wire-diag-arrow" aria-hidden="true">
+              <DiagArrow className="w-8 h-8 stroke-[1.5]" />
+            </span>
+          </div>
+        </div>
+
+        {pieces.length > 0 ? (
+          <div className="oz-wire-grid">
+            {pieces.map((product, index) => {
+              const name = getLocalizedProductName(product, language);
+              const imgUrl = primaryImage(product);
+              return (
+                <article
+                  key={product.id}
+                  className={`oz-wire-card is-${index + 1}`}
+                  onClick={() => onSelectProduct(product.slug)}
+                >
+                  <div className="oz-wire-card-panel">
+                    <div className="oz-wire-card-shot">
+                      <img
+                        src={resolveImageUrl(imgUrl)}
+                        srcSet={getResponsiveImageSrcSet(imgUrl)}
+                        sizes="(min-width: 900px) 24vw, 48vw"
+                        alt={name}
+                        loading={index < 2 ? 'eager' : 'lazy'}
+                        decoding="async"
+                        referrerPolicy="no-referrer"
+                      />
+                    </div>
+                    <div className="oz-wire-card-meta">
+                      <span className="oz-wire-card-name">{name}</span>
+                      <span className="oz-wire-card-price">
+                        {formatPrice(product.price, language)}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Floating circular button seated in the concave top-right notch */}
+                  <button
+                    type="button"
+                    className="oz-wire-card-arrow"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onSelectProduct(product.slug);
+                    }}
+                    aria-label={isAr ? `عرض ${name}` : `View ${name}`}
+                  >
+                    <ArrowUpRight className="w-4 h-4 stroke-[1.8]" />
+                  </button>
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="oz-wire-grid" aria-busy="true">
+            {[1, 2, 3, 4].map((idx) => (
+              <div
+                key={idx}
+                className={`oz-wire-card is-${idx}`}
+                style={{ pointerEvents: 'none' }}
+              >
+                <div className="oz-wire-card-panel">
+                  <div className="oz-wire-card-shot animate-pulse" />
+                  <div className="oz-wire-card-meta">
+                    <span className="h-3 w-24 rounded-full bg-black/10 dark:bg-white/10 animate-pulse" />
+                    <span className="h-6 w-14 rounded-full bg-black/15 dark:bg-white/15 animate-pulse" />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div className="oz-wire-collection-foot">
+          <span className="oz-wire-foot-label">
+            {isAr ? 'OUTFIT ZONE · القاهرة' : 'OUTFIT ZONE · CAIRO'}
+          </span>
+          <button
+            type="button"
+            className="oz-pill-cta oz-pill-cta--dark"
+            onClick={() => onNavigate('/products')}
+          >
+            <span>{isAr ? 'عرض جميع الموديلات' : 'View all pieces'}</span>
+            <span className="oz-pill-cta__circle">
+              <ForwardArrow className="w-4 h-4" />
+            </span>
+          </button>
+        </div>
+      </section>
+
+      {/* 4. Compact Architectural Brand Statement Band */}
+      <section className="oz-wire-statement" aria-label={isAr ? 'معايير المتجر' : 'Store standards'}>
+        <div>
+          <h2 className={`oz-wire-statement-title ${isAr ? 'is-ar' : ''}`}>
+            {isAr ? 'تجربة شراء واضحة ومضمونة' : 'Built for real comfort.'}
+          </h2>
+          <p className="text-xs sm:text-sm text-[#f6f4ef]/70 mb-5 leading-relaxed max-w-sm">
+            {isAr
+              ? 'صور حقيقية لنفس القطعة، مقاسات دقيقة، ومعاينة الطلب قبل ما تدفع جنيه واحد.'
+              : 'Actual product photography, accurate sizing, and full inspection before you pay.'}
+          </p>
+          <button
+            type="button"
+            className="oz-pill-cta oz-pill-cta--light"
+            onClick={() => onNavigate('/size-calculator')}
+          >
+            <span>{isAr ? 'حاسبة المقاسات' : 'Size Calculator'}</span>
+            <span className="oz-pill-cta__circle">
+              <ForwardArrow className="w-4 h-4" />
+            </span>
+          </button>
+        </div>
+
+        <div className="oz-wire-statement-grid">
+          <div className="oz-wire-stat-cell">
+            <h3>{isAr ? 'الدفع عند الاستلام' : 'Cash on Delivery'}</h3>
+            <p>
+              {isAr
+                ? 'توصيل لجميع محافظات مصر مع الدفع كاش للمندوب وقت الاستلام.'
+                : 'Shipped nationwide across Egypt with cash payment at your door.'}
+            </p>
+          </div>
+          <div className="oz-wire-stat-cell">
+            <h3>{isAr ? 'معاينة قبل الدفع' : 'Free Inspection'}</h3>
+            <p>
+              {isAr
+                ? 'افتح الشحنة وتأكد من الخامة والمقاس بنفسك قبل السداد.'
+                : 'Open the package and check fabric & fit with the courier first.'}
+            </p>
+          </div>
+          <div className="oz-wire-stat-cell">
+            <h3>{isAr ? 'استبدال خلال 14 يوم' : '14-Day Exchange'}</h3>
+            <p>
+              {isAr
+                ? 'لو المقاس مش مظبوط، تقدر تستبدله بسهولة خلال 14 يوم.'
+                : 'Need another size? Exchange easily within 14 days of delivery.'}
+            </p>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
 };
 
 export default WireHome;
