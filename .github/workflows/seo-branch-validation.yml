@@ -15,8 +15,13 @@ jobs:
         with:
           node-version: 22
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci
       - name: TypeScript check
         run: npm run lint
       - name: Production build
+        # CI has no catalogue credentials and does not need them: this step only
+        # proves the bundle compiles. The catalogue guard stays on for real
+        # builds, which run with the project's environment set.
+        env:
+          ALLOW_EMPTY_CATALOGUE: '1'
         run: npm run build
