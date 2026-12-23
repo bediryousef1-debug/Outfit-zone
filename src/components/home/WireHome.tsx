@@ -185,6 +185,14 @@ export const WireHome: React.FC<WireHomeProps> = ({
           ))}
         </div>
 
+        <div className="anno" dir={isRtl ? 'rtl' : 'ltr'}>
+          <span className="annoLine" />
+          <div className="annoText">
+            <b>{language === 'en' ? 'Egyptian streetwear' : 'ستريت وير مصري'}</b>
+            <b>{language === 'en' ? 'Made for the zone' : 'معمول للزون'}</b>
+          </div>
+        </div>
+
         <div className="copy">
           <h1>
             {titleLine1}
@@ -215,12 +223,12 @@ export const WireHome: React.FC<WireHomeProps> = ({
             Made for
             <br />
             your space
-          </h2>
-          <div className="headSide">
-            <svg viewBox="0 0 80 60" aria-hidden="true">
+            <svg className="headArrow" viewBox="0 0 80 60" aria-hidden="true">
               <path d="M6 10c14 2 30 8 40 22 5 7 7 14 6 20" />
               <path d="M44 50l8 4 3-9" />
             </svg>
+          </h2>
+          <div className="headSide">
             <p dir={isRtl ? 'rtl' : 'ltr'}>
               {isRtl
                 ? 'قطع مختارة بعناية بتجمع بين التصميم الخالد والراحة اليومية والشخصية المميزة.'
