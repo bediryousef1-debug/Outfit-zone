@@ -315,3 +315,15 @@
   .ozwire .hero-meta span{width:18px;flex-basis:18px}
   .ozwire .hero-meta p{font-size:7.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 }
+
+/* ---- 1. page frame: one light card with the bar and hero inset inside it ---- */
+.ozwire{
+  --frame:#EFF3F6;
+  background:var(--frame);
+  border-radius:35px;
+  overflow:hidden;
+}
+body:has(.ozwire){background:#EFF3F6}
+.ozwire .wrap{padding:13px 7px 0}
+.ozwire .bar{margin:0 6px}
+.ozwire .hero{margin-top:7px}
