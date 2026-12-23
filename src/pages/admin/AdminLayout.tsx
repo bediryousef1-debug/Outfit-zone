@@ -64,7 +64,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
   ];
 
   return (
-    <div dir="rtl" className="min-h-screen w-full max-w-full overflow-x-hidden bg-[#09090b] text-neutral-200 flex flex-col text-right selection:bg-neutral-800 selection:text-white">
+    <div dir="rtl" className="min-h-screen w-full max-w-full overflow-x-clip bg-[#09090b] text-neutral-200 flex flex-col text-right selection:bg-neutral-800 selection:text-white">
 
       {/* Admin Top Bar */}
       <header className="sticky top-0 z-30 w-full max-w-full bg-[#0e0e12] border-b border-neutral-800">
@@ -147,7 +147,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
       </div>
 
       {/* Main Content */}
-      <main className="flex-1 w-full max-w-7xl min-w-0 mx-auto p-4 sm:p-6 lg:p-8 overflow-x-hidden pb-24 sm:pb-8">
+      <main className="flex-1 w-full max-w-7xl min-w-0 mx-auto p-4 sm:p-6 lg:p-8 overflow-x-clip pb-24 sm:pb-8">
         {children}
       </main>
 
