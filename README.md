@@ -610,3 +610,9 @@ and the desktop card is 1.85:1, so a portrait slide crops to a face and shoulder
 and the crop is right. This needs a landscape hero image from the owner, or his decision on a different crop
 rule; it is not something to change silently.
 
+
+## Handover - brand model, December 2026
+
+`brand/model/` holds Outfit Zone's standing brand model: `ref-front.jpg`, `ref-threequarter.jpg`, `ref-profile.jpg` and `ref-fullbody.jpg`. The four frames were pulled from the leather-jacket ad he sent, and they replace the earlier street clips.
+
+Every generated clip must start from `ref-front.jpg`, with the other three used as reference images, so the face stays the same man from beat to beat. Do not start a clip from another face, and do not let the model drift between outfits.
