@@ -387,7 +387,7 @@ export const AdminOrdersPage: React.FC<AdminOrdersPageProps> = ({ onSelectOrder 
                   <th className="py-3 px-4">الإجمالي (COD)</th>
                   <th className="py-3 px-4">الحالة</th>
                   <th className="py-3 px-4">تاريخ الطلب</th>
-                  <th className="py-3 px-4 text-center">إجراءات</th>
+                  <th className="py-3 px-4 text-center max-sm:sticky max-sm:left-0 max-sm:z-10 max-sm:bg-[#121216] max-sm:border-r max-sm:border-neutral-800">إجراءات</th>
                 </tr>
               </thead>
 
@@ -480,7 +480,7 @@ export const AdminOrdersPage: React.FC<AdminOrdersPageProps> = ({ onSelectOrder 
                         )}
                       </td>
 
-                      <td className="py-3 px-4 text-center whitespace-nowrap">
+                      <td className="py-3 px-4 text-center whitespace-nowrap max-sm:sticky max-sm:left-0 max-sm:z-10 max-sm:bg-[#121216] max-sm:border-r max-sm:border-neutral-800">
                         <div
                           className="flex items-center justify-center gap-1.5"
                           onClick={(e) => e.stopPropagation()}

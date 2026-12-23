@@ -190,7 +190,7 @@ export const AdminContentPage: React.FC = () => {
       className="space-y-8 max-w-5xl mx-auto pb-12"
     >
       {/* Header & Save Button */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sticky top-16 z-20 bg-[#09090b]/95 backdrop-blur-md py-4 border-b border-neutral-800">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sticky top-16 z-20 bg-[#09090b]/95 backdrop-blur-md py-4 border-b border-neutral-800 max-sm:static max-sm:bg-transparent max-sm:backdrop-blur-none max-sm:border-b-0 max-sm:pb-0">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-white flex items-center gap-2">
             <FileText className="w-6 h-6 text-neutral-300" />
@@ -205,7 +205,20 @@ export const AdminContentPage: React.FC = () => {
         <button
           type="submit"
           disabled={isSaving}
-          className="w-full sm:w-auto justify-center py-2.5 px-6 min-h-[38px] rounded-xl bg-white hover:bg-neutral-200 text-black font-black text-xs transition-all shadow-lg flex items-center gap-2 cursor-pointer disabled:opacity-50"
+          className="w-full sm:w-auto justify-center py-2.5 px-6 min-h-[38px] rounded-xl bg-white hover:bg-neutral-200 text-black font-black text-xs transition-all shadow-lg flex items-center gap-2 cursor-pointer disabled:opacity-50 max-sm:hidden"
+        >
+          <Save className="w-4 h-4" />
+          <span>{isSaving ? 'جاري الحفظ...' : 'حفظ التعديلات'}</span>
+        </button>
+      </div>
+
+      {/* Phones: only the save row sticks, so the title and description scroll
+          away instead of eating the top third of a 360px screen. */}
+      <div className="sm:hidden sticky top-16 z-20 -mx-4 px-4 py-2 bg-[#09090b]/95 backdrop-blur-md border-b border-neutral-800">
+        <button
+          type="submit"
+          disabled={isSaving}
+          className="w-full justify-center py-2.5 px-6 min-h-[38px] rounded-xl bg-white hover:bg-neutral-200 text-black font-black text-xs transition-all shadow-lg flex items-center gap-2 cursor-pointer disabled:opacity-50"
         >
           <Save className="w-4 h-4" />
           <span>{isSaving ? 'جاري الحفظ...' : 'حفظ التعديلات'}</span>

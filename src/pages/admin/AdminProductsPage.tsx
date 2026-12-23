@@ -270,7 +270,7 @@ export const AdminProductsPage: React.FC<AdminProductsPageProps> = ({
                   <th className="py-3 px-4">الترتيب</th>
                   <th className="py-3 px-4">إجمالي المخزون</th>
                   <th className="py-3 px-4">الحالة</th>
-                  <th className="py-3 px-4 text-center">إجراءات</th>
+                  <th className="py-3 px-4 text-center max-sm:sticky max-sm:left-0 max-sm:z-10 max-sm:bg-[#121216] max-sm:border-r max-sm:border-neutral-800">إجراءات</th>
                 </tr>
               </thead>
 
@@ -445,7 +445,7 @@ export const AdminProductsPage: React.FC<AdminProductsPageProps> = ({
                         )}
                       </td>
 
-                      <td className="py-3 px-4 whitespace-nowrap">
+                      <td className="py-3 px-4 whitespace-nowrap max-sm:sticky max-sm:left-0 max-sm:z-10 max-sm:bg-[#121216] max-sm:border-r max-sm:border-neutral-800">
                         <div className="flex items-center justify-center gap-2">
                           {supplierLinks[product.id] !== null ? (
                             <button

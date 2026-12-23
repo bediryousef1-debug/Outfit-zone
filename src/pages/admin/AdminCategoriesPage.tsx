@@ -259,7 +259,7 @@ export const AdminCategoriesPage: React.FC = () => {
                   <th className="p-4">القسم</th>
                   <th className="p-4">الرابط المرجعي (Slug)</th>
                   <th className="p-4">الحالة</th>
-                  <th className="p-4 text-center">إجراءات</th>
+                  <th className="p-4 text-center max-sm:sticky max-sm:left-0 max-sm:z-10 max-sm:bg-[#0f0f13] max-sm:border-r max-sm:border-neutral-800">إجراءات</th>
                 </tr>
               </thead>
 
@@ -331,7 +331,7 @@ export const AdminCategoriesPage: React.FC = () => {
                         </span>
                       </td>
 
-                      <td className="p-4 text-center whitespace-nowrap">
+                      <td className="p-4 text-center whitespace-nowrap max-sm:sticky max-sm:left-0 max-sm:z-10 max-sm:bg-[#0f0f13] max-sm:border-r max-sm:border-neutral-800">
                         <div className="flex items-center justify-center gap-2">
                           <button
                             type="button"
