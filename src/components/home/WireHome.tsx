@@ -20,6 +20,7 @@ import { Product, Category } from '../../types';
 import { useLanguage } from '../../context/LanguageContext';
 import { DepthVeil } from '../webgl/DepthVeil';
 import { useTheme } from '../../context/ThemeContext';
+import { useSale } from '../../context/SaleContext';
 import { formatPrice, getLocalizedCategoryName, getLocalizedProductName } from '../../utils/constants';
 import { resolveImageUrl } from '../../utils/imageHelper';
 import '../../styles/home-wire.css';
@@ -151,6 +152,7 @@ export const WireHome: React.FC<WireHomeProps> = ({
 }) => {
   const { language, isRtl, toggleLanguage } = useLanguage();
   const { isDark, toggleTheme } = useTheme();
+  const { priceView } = useSale();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const swipeStartXRef = React.useRef<number | null>(null);
 
@@ -186,8 +188,12 @@ export const WireHome: React.FC<WireHomeProps> = ({
     : isAr
       ? slide?.subtitle_ar || 'الإصدار الجديد'
       : slide?.subtitle_en || 'New Edition';
+  // The home page carries its own bar, so the site header's sale strip never
+  // reaches it: the strip is rendered here instead, and the spotlight callout
+  // shows the price the customer actually pays today (sale price while a sale
+  // is live, shelf price otherwise).
   const pointerPrice = spotlightProduct
-    ? formatPrice(spotlightProduct.price, language)
+    ? formatPrice(priceView(spotlightProduct).price, language)
     : isAr
       ? 'الدفع عند الاستلام'
       : 'Cash on delivery';
