@@ -211,21 +211,12 @@ export const WireHome: React.FC<WireHomeProps> = ({
         {/* Mid-left: two small lines of the slide's own copy, as in the render.
             The bars that were here were a placeholder for this, not decoration. */}
         {(slide?.description_ar || slide?.description_en || localizedSubtitle) && (
-          <p className="para" dir={isRtl ? 'rtl' : 'ltr'}>
-            {language === 'en'
-              ? slide?.description_en || localizedSubtitle
-              : slide?.description_ar || localizedSubtitle}
-          </p>
-        )}
+          )}
 
         {/* Right of the hero: one line from the store with its rule, not an
             invented price. */}
         {announcement && (
-          <div className="hero-meta" dir={isRtl ? 'rtl' : 'ltr'}>
-            <span aria-hidden="true" />
-            <p>{announcement}</p>
-          </div>
-        )}
+                  )}
 
         <div className="copy">
           <h1>
