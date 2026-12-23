@@ -356,3 +356,15 @@ body:has(.ozwire){background:#EFF3F6}
 /* ---- nits from the comparison sheet ---- */
 .ozwire .bar{padding:0 7px 0 7px}
 .ozwire .hero{margin-top:11px;border-radius:10px}
+
+/* ---- 2. hero in his landscape frame; his own photo inside it, untouched ---- */
+.ozwire .hero{aspect-ratio:1.74;border-radius:10px}
+.ozwire .hero::before{
+  content:"";position:absolute;inset:0;z-index:0;
+  background-image:var(--slide-img);background-size:cover;background-position:center;
+  filter:blur(44px) brightness(1.03) saturate(1.03);transform:scale(1.15);
+}
+.ozwire .hero>img.photo{
+  position:absolute;inset:0;margin:auto;width:auto;height:100%;max-width:none;
+  object-fit:contain;object-position:center;border-radius:0;
+}
