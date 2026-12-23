@@ -114,13 +114,7 @@ export const WireHome: React.FC<WireHomeProps> = ({
     <div className="ozwire" dir={isRtl ? 'rtl' : 'ltr'}>
       {/* The bar is its own strip with a gap above the hero, not the hero's top edge. */}
       <header className="bar" dir="ltr">
-        <button type="button" className="mark" onClick={() => onNavigate('/')} aria-label="Outfit Zone">
-          <HangerMark />
-        </button>
-        <span className="wordmark">
-          OUTFIT ZONE
-          <small>EST. 2025 · EGYPT</small>
-        </span>
+        <span className="wordmark" onClick={() => onNavigate('/')}>OUTFIT ZONE</span>
         <nav className="nav">
           {navLinks.map((link, i) => (
             <a
@@ -140,22 +134,6 @@ export const WireHome: React.FC<WireHomeProps> = ({
             <ArrowIn />
           </i>
         </a>
-        <button
-          type="button"
-          className="lang"
-          onClick={toggleLanguage}
-          aria-label={language === 'en' ? 'Switch to Arabic' : 'التبديل إلى الإنجليزية'}
-        >
-          {language === 'en' ? 'ع' : 'EN'}
-        </button>
-        <button type="button" className="cart" onClick={onOpenCart} aria-label={language === 'en' ? 'Cart' : 'عربة التسوق'}>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 5h2l2.2 10.2a1.6 1.6 0 0 0 1.6 1.3h8.4a1.6 1.6 0 0 0 1.6-1.2L21 8H7" />
-            <circle cx="10" cy="20" r="1.2" />
-            <circle cx="18" cy="20" r="1.2" />
-          </svg>
-          {cartCount > 0 && <b>{cartCount}</b>}
-        </button>
       </header>
 
       <section className="hero" dir="ltr">
