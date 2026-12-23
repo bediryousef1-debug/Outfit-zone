@@ -11,11 +11,15 @@ interface WhatsAppFloatingButtonProps {
   // add-to-cart, so the floating one steps aside there and stays on every
   // other page and on desktop.
   hideOnMobile?: boolean;
+  // While this element is on screen the button stands down on a phone, so it
+  // cannot sit on top of a hero headline. Anywhere else it behaves as before.
+  standDownWhileSelector?: string;
 }
 
 export const WhatsAppFloatingButton: React.FC<WhatsAppFloatingButtonProps> = ({
   customMessage,
   hideOnMobile = false,
+  standDownWhileSelector,
 }) => {
   const { getWhatsAppUrl } = useStore();
   const { isDark } = useTheme();
@@ -23,6 +27,37 @@ export const WhatsAppFloatingButton: React.FC<WhatsAppFloatingButtonProps> = ({
 
   const whatsappUrl = getWhatsAppUrl(customMessage);
   const [isScrollVisible, setIsScrollVisible] = useState(true);
+  const [standDown, setStandDown] = useState(false);
+
+  useEffect(() => {
+    if (!standDownWhileSelector || typeof IntersectionObserver === 'undefined') return;
+
+    // The page below this button can mount after it, so the target is looked
+    // for a moment instead of once.
+    let observer: IntersectionObserver | null = null;
+    let attempts = 0;
+    let timer = 0;
+
+    const attach = () => {
+      const target = document.querySelector(standDownWhileSelector);
+      if (!target) {
+        if (attempts++ < 30) timer = window.setTimeout(attach, 100);
+        return;
+      }
+      observer = new IntersectionObserver(
+        ([entry]) => setStandDown(entry.isIntersecting),
+        { threshold: 0.15 }
+      );
+      observer.observe(target);
+    };
+
+    attach();
+
+    return () => {
+      window.clearTimeout(timer);
+      observer?.disconnect();
+    };
+  }, [standDownWhileSelector]);
 
   useEffect(() => {
     let lastScrollY = window.scrollY;
@@ -46,10 +81,17 @@ export const WhatsAppFloatingButton: React.FC<WhatsAppFloatingButtonProps> = ({
   return (
     <aside
       aria-label="تواصل معنا عبر واتساب"
+      data-oz-whatsapp-fab
+      data-stand-down={standDown ? 'true' : undefined}
       className={`fixed start-3 sm:start-5 z-40 print:hidden transition-[transform,opacity] duration-300 ${
         hideOnMobile ? 'hidden sm:block' : ''
       } ${
-        isScrollVisible
+        // One decision, not two competing sets of utilities: the scroll state
+        // and the stand-down both write opacity, and whichever class comes
+        // later in the stylesheet wins, so they are resolved here instead.
+        standDown
+          ? 'pointer-events-none translate-y-4 opacity-0'
+          : isScrollVisible
           ? 'translate-y-0 opacity-100'
           : 'translate-y-4 opacity-0 pointer-events-none md:translate-y-0 md:opacity-100 md:pointer-events-auto'
       }`}

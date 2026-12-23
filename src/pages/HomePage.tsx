@@ -480,15 +480,14 @@ export const HomePage: React.FC<HomePageProps> = ({
   const PrevChevron = isRtl ? ChevronRight : ChevronLeft;
   const NextChevron = isRtl ? ChevronLeft : ChevronRight;
 
-  // Smart balanced column grid for featured products (no awkward half-empty desktop row!)
-  const featuredGridClass =
-    featuredProducts.length === 1
-      ? 'grid-cols-1 max-w-sm mx-auto'
-      : featuredProducts.length === 2
-      ? 'grid-cols-2 max-w-3xl mx-auto'
-      : featuredProducts.length === 3
-      ? 'grid-cols-2 lg:grid-cols-3'
-      : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4';
+  // The collection row is deliberately uneven: each piece sits at a different
+  // height so the row reads as a spread rather than as a shelf of tiles.
+  const STAGGER_OFFSETS = [
+    '',
+    'mt-6 sm:mt-10 lg:mt-16 lg:max-w-[92%]',
+    'lg:mt-6',
+    'mt-6 sm:mt-10 lg:mt-24 lg:max-w-[94%]',
+  ];
 
   // If categories leave 1 orphan card on 4-col grid (e.g. 9 items), make the first card span 2 cols!
   const hasCategoryOrphanOnDesktop = activeCategories.length >= 5 && activeCategories.length % 4 === 1;
@@ -511,6 +510,7 @@ export const HomePage: React.FC<HomePageProps> = ({
 
       {currentSlide && (
         <section
+          id="oz-hero"
           data-oz-motion="hero"
           className="oz-hero-stage relative border-b border-[var(--border-main)]"
           data-slide-phase={slidePhase}
@@ -533,359 +533,326 @@ export const HomePage: React.FC<HomePageProps> = ({
             isRtl ? 'عروض وتشكيلات Outfit Zone' : 'Outfit Zone offers and collections'
           }
         >
-          {/* Real-time 3D WebGL sculpted fabric/light backdrop */}
-          <HeroWebGLCanvas isDark={isDark} />
+          {/* Full-bleed slide photograph. It is the tallest thing on the
+              page, so it is the one asset that decides the first screen. */}
+          <div
+            ref={heroFrameRef}
+            onPointerMove={handleFramePointerMove}
+            onPointerLeave={handleFramePointerLeave}
+            className="absolute inset-0 z-0"
+          >
+            <img
+              key={`hero-img-${currentSlide.id}`}
+              src={resolveImageUrl(currentSlide.image_url)}
+              srcSet={getResponsiveImageSrcSet(currentSlide.image_url)}
+              sizes="100vw"
+              alt={localizedSubtitle || localizedTitleLine1}
+              className="oz-hero-image h-full w-full object-cover object-center"
+              width={1200}
+              height={960}
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
+              draggable={false}
+            />
+            {/* Scrim: the copy has to stay readable over any photograph. */}
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/25"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-[radial-gradient(ellipse_at_70%_20%,transparent_35%,rgba(0,0,0,0.35)_100%)]"
+            />
+          </div>
 
-          {/* Second WebGL plane: gold ribbon mesh drifting behind the copy */}
-          <SilkField
-            isDark={isDark}
-            variant="mesh"
-            intensity={0.9}
-            className="z-[1] hidden opacity-70 sm:block"
-          />
+          {/* Small collection card, top-left, as the reference has it. */}
+          <div className="absolute start-4 top-4 z-20 sm:start-6 sm:top-6">
+            <div className="flex items-center gap-2.5 rounded-2xl border border-white/15 bg-black/45 p-2 pe-3 backdrop-blur-md">
+              <img
+                src={resolveImageUrl(currentSlide.image_url)}
+                alt=""
+                aria-hidden="true"
+                className="h-10 w-10 rounded-xl object-cover"
+                loading="lazy"
+                decoding="async"
+              />
+              <span className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-white/90">
+                {localizedTag}
+              </span>
+            </div>
+          </div>
 
-          {/* Film grain: one inline SVG tile, keeps the large flat areas from banding */}
-          <div aria-hidden="true" className="oz-grain pointer-events-none absolute inset-0 z-[2]" />
-
-          {/* Subtle ambient radial grid texture for editorial polish */}
+          {/* Vertical scroll hint on the trailing edge. */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-[1] opacity-[0.04]"
-            style={{
-              backgroundImage: isDark
-                ? 'radial-gradient(#ffffff 1px, transparent 1px)'
-                : 'radial-gradient(#111114 1px, transparent 1px)',
-              backgroundSize: '28px 28px',
-            }}
-          />
+            className="absolute end-3 top-1/2 z-20 hidden -translate-y-1/2 sm:flex flex-col items-center gap-2"
+          >
+            <span className="h-10 w-[1px] bg-white/35" />
+            <span
+              className="font-mono text-[9px] font-semibold uppercase tracking-[0.32em] text-white/70"
+              style={{ writingMode: 'vertical-rl' }}
+            >
+              {language === 'en' ? 'SCROLL' : 'انزل'}
+            </span>
+            <span className="h-10 w-[1px] bg-white/35" />
+          </div>
 
-          <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 pt-4 pb-10 sm:py-8 lg:py-10">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-12 items-center">
-              {/* Text Column */}
-              <div
-                key={`copy-${currentSlide.id}`}
-                className="lg:col-span-6 lg:pe-6 space-y-4 sm:space-y-5 text-start order-2 lg:order-1 oz-hero-slide-copy"
-              >
-                {/* Eyebrow & Counter */}
-                <div className="flex items-center justify-between gap-4">
-                  <div className="inline-flex items-center gap-2.5 oz-accent-pill px-3 py-1 rounded-full">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--oz-accent)]" aria-hidden="true" />
-                    <span className="font-mono text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.14em]">
-                      {localizedTag}
-                    </span>
-                  </div>
+          {/* Compact next-slide card, bottom-right. */}
+          {currentSlides.length > 1 && nextSlideData && (
+            <button
+              type="button"
+              onClick={nextSlide}
+              aria-label={isRtl ? 'الشريحة التالية' : 'Next slide'}
+              className="absolute end-6 bottom-6 z-20 hidden items-center gap-2.5 rounded-2xl border border-white/15 bg-black/45 p-2 pe-3 text-start backdrop-blur-md transition-transform hover:-translate-y-0.5 cursor-pointer sm:flex"
+            >
+              <img
+                src={resolveImageUrl(nextSlideData.image_url)}
+                alt=""
+                aria-hidden="true"
+                className="h-11 w-11 rounded-xl object-cover"
+                loading="lazy"
+                decoding="async"
+              />
+              <span className="leading-tight">
+                <span className="block font-mono text-[9px] font-bold uppercase tracking-[0.18em] text-[var(--oz-accent)]">
+                  {isRtl ? 'التالي' : 'NEXT'}
+                </span>
+                <span className="block max-w-[8rem] truncate text-[11px] font-bold text-white">
+                  {!isRtl && nextSlideData.title_line1_en
+                    ? nextSlideData.title_line1_en
+                    : nextSlideData.title_line1_ar}
+                </span>
+              </span>
+            </button>
+          )}
 
-                  <div
-                    className={`font-mono-numbers text-xs font-semibold ${
-                      isDark ? 'text-neutral-400' : 'text-stone-500'
-                    }`}
-                    dir="ltr"
-                  >
-                    <span className={isDark ? 'text-white' : 'text-[#111114]'}>
-                      0{activeSlide + 1}
-                    </span>
-                    <span className="mx-1 opacity-50">/</span>
-                    <span>0{currentSlides.length}</span>
-                  </div>
-                </div>
-
-                {/* Headline & Subtitle */}
-                <div className="space-y-2">
-                  <h1
-                    // The headline is two spans, so its text content runs the
-                    // two lines together; the label gives assistive tech the
-                    // sentence with the space it is meant to have.
-                    aria-label={`${localizedTitleLine1} ${localizedTitleLine2 || ''}`.trim()}
-                    className={`font-syne text-[2.6rem] sm:text-5xl lg:text-[4.1rem] xl:text-[4.6rem] font-black tracking-[-0.035em] leading-[0.95] text-balance ${
-                      isDark ? 'text-white' : 'text-[#111114]'
-                    }`}
-                  >
-                    <span className="block">{localizedTitleLine1}</span>
-                    {localizedTitleLine2 && (
-                      <span className="oz-hero-outline block mt-0.5">
-                        {localizedTitleLine2}
-                      </span>
-                    )}
-                  </h1>
-
-                  {localizedSubtitle && (
-                    <h2
-                      className={`text-lg sm:text-2xl font-extrabold leading-snug text-balance ${
-                        isDark ? 'text-neutral-200' : 'text-stone-800'
-                      }`}
-                    >
-                      {localizedSubtitle}
-                    </h2>
-                  )}
-                </div>
-
-                {localizedDescription && (
-                  <p
-                    className={`text-sm sm:text-[15px] leading-relaxed max-w-lg ${
-                      isDark ? 'text-neutral-300' : 'text-stone-600'
-                    }`}
-                  >
-                    {localizedDescription}
-                  </p>
-                )}
-
-                {/* Primary & Secondary CTAs */}
-                <div className="flex flex-wrap items-center gap-3 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => onNavigate(currentSlide.button_link)}
-                    className={`oz-btn-press group py-3 px-7 rounded-full font-extrabold text-sm flex items-center justify-center gap-2.5 shadow-lg cursor-pointer ${
-                      isDark
-                        ? 'bg-[var(--oz-accent)] text-[#111114] hover:brightness-110 shadow-black/40'
-                        : 'bg-[#111114] text-white hover:bg-stone-800 shadow-black/15'
-                    }`}
-                  >
-                    <span>{localizedCta}</span>
-                    <ForwardArrow className="w-4 h-4 transition-transform group-hover:-translate-x-0.5 rtl:group-hover:-translate-x-0.5 ltr:group-hover:translate-x-0.5" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('/products')}
-                    className={`oz-btn-press py-3 px-6 rounded-full font-bold text-sm border backdrop-blur-sm cursor-pointer ${
-                      isDark
-                        ? 'border-white/18 bg-white/6 text-white hover:bg-white/12'
-                        : 'border-black/15 bg-white/80 text-[#111114] hover:bg-white'
-                    }`}
-                  >
-                    {language === 'en' ? 'Shop All' : 'كل الموديلات'}
-                  </button>
-                </div>
-
-                {/* Carousel Controls + WCAG 2.2.2 Play/Pause Button */}
-                {currentSlides.length > 1 && (
-                  <div
-                    className={`flex items-center justify-between gap-4 pt-4 border-t max-w-lg ${
-                      isDark ? 'border-white/10' : 'border-black/10'
-                    }`}
-                  >
-                    <div
-                      className="flex items-center"
-                      role="tablist"
-                      aria-label={isRtl ? 'شرائح السلايدر' : 'Slider slides'}
-                    >
-                      {currentSlides.map((slide, idx) => {
-                        const isActive = activeSlide === idx;
-                        const slideTitle =
-                          !isRtl && slide.title_line1_en
-                            ? slide.title_line1_en
-                            : slide.title_line1_ar;
-
-                        return (
-                          <button
-                            key={slide.id}
-                            type="button"
-                            onClick={() => goToSlide(idx, idx > activeSlide ? 1 : -1)}
-                            role="tab"
-                            aria-selected={isActive}
-                            aria-label={
-                              isRtl
-                                ? `الشريحة ${idx + 1}: ${slideTitle}`
-                                : `Slide ${idx + 1}: ${slideTitle}`
-                            }
-                            className="min-h-[44px] min-w-[36px] inline-flex items-center justify-center cursor-pointer"
-                          >
-                            <span
-                              aria-hidden="true"
-                              className={`relative block h-1.5 overflow-hidden rounded-full transition-all duration-300 ${
-                                isActive
-                                  ? 'w-8 bg-[var(--oz-accent)]'
-                                  : isDark
-                                  ? 'w-2.5 bg-white/25 hover:bg-white/50'
-                                  : 'w-2.5 bg-black/20 hover:bg-black/45'
-                              }`}
-                            >
-                              {isActive && !isUserPaused && !isHoverPaused && (
-                                <span className="oz-hero-dot-progress" aria-hidden="true" />
-                              )}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => setIsUserPaused((prev) => !prev)}
-                        aria-label={
-                          isUserPaused
-                            ? isRtl
-                              ? 'تشغيل التبديل التلقائي'
-                              : 'Resume autoplay'
-                            : isRtl
-                            ? 'إيقاف التبديل التلقائي مؤقتًا'
-                            : 'Pause autoplay'
-                        }
-                        className={`w-9 h-9 rounded-full flex items-center justify-center border transition-colors cursor-pointer ${
-                          isDark
-                            ? 'border-white/15 bg-white/5 text-neutral-200 hover:border-[var(--oz-accent-border)] hover:text-[var(--oz-accent)]'
-                            : 'border-black/15 bg-white/80 text-stone-700 hover:border-[var(--oz-accent-border)] hover:text-[var(--oz-accent)]'
-                        }`}
-                      >
-                        {isUserPaused ? (
-                          <Play className="w-3.5 h-3.5" />
-                        ) : (
-                          <Pause className="w-3.5 h-3.5" />
-                        )}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={prevSlide}
-                        aria-label={isRtl ? 'الشريحة السابقة' : 'Previous slide'}
-                        className={`w-9 h-9 rounded-full flex items-center justify-center border transition-colors cursor-pointer ${
-                          isDark
-                            ? 'border-white/15 bg-white/5 text-white hover:bg-white hover:text-black'
-                            : 'border-black/15 bg-white/80 text-[#111114] hover:bg-[#111114] hover:text-white'
-                        }`}
-                      >
-                        <PrevChevron className="w-4 h-4" />
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={nextSlide}
-                        aria-label={isRtl ? 'الشريحة التالية' : 'Next slide'}
-                        className={`w-9 h-9 rounded-full flex items-center justify-center border transition-colors cursor-pointer ${
-                          isDark
-                            ? 'border-white/15 bg-white/5 text-white hover:bg-white hover:text-black'
-                            : 'border-black/15 bg-white/80 text-[#111114] hover:bg-[#111114] hover:text-white'
-                        }`}
-                      >
-                        <NextChevron className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-                )}
+          {/* Copy sits over the photograph, low, clear of the bottom nav. */}
+          <div className="relative z-10 flex min-h-[calc(100svh-7rem)] flex-col justify-end px-4 pb-[132px] pt-24 sm:px-6 sm:pb-[124px] lg:pb-10">
+            <div
+              key={`copy-${currentSlide.id}`}
+              className="oz-hero-slide-copy max-w-2xl space-y-4 text-start"
+            >
+              <div className="flex items-center gap-3">
+                <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 backdrop-blur-sm">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--oz-accent)]" aria-hidden="true" />
+                  <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-white">
+                    {language === 'en' ? 'OUTFIT ZONE' : 'أوتفيت زون'}
+                  </span>
+                </span>
+                <span className="font-mono-numbers text-xs font-semibold text-white/70" dir="ltr">
+                  <span className="text-white">0{activeSlide + 1}</span>
+                  <span className="mx-1 opacity-50">/</span>
+                  <span>0{currentSlides.length}</span>
+                </span>
               </div>
 
-              {/* 3D Tilt Visual Showcase Card */}
-              <div
-                key={`visual-${currentSlide.id}`}
-                className="lg:col-span-6 relative order-1 lg:order-2 lg:-ms-14 xl:-ms-20 lg:z-20 oz-hero-slide-visual"
+              <h1
+                aria-label={`${localizedTitleLine1} ${localizedTitleLine2 || ''}`.trim()}
+                className="font-syne text-[2.7rem] font-black leading-[0.92] tracking-[-0.035em] text-white text-balance [text-shadow:0_2px_24px_rgba(0,0,0,0.6)] [filter:drop-shadow(0_1px_10px_rgba(0,0,0,0.5))] sm:text-6xl lg:text-[4.6rem]"
               >
-                {currentSlides.length > 1 && nextSlideData && (
-                  <button
-                    type="button"
-                    onClick={nextSlide}
-                    className={`absolute -bottom-5 start-5 z-30 hidden lg:flex items-center gap-3 rounded-2xl border p-2.5 pe-3 backdrop-blur-xl transition-transform hover:-translate-y-0.5 cursor-pointer ${
-                      isDark
-                        ? 'border-white/12 bg-[#111116]/85 shadow-2xl shadow-black/50'
-                        : 'border-black/10 bg-white/90 shadow-xl shadow-black/10'
-                    }`}
-                    aria-label={
-                      isRtl ? 'الشريحة التالية' : 'Next slide'
-                    }
-                  >
-                    <img
-                      src={resolveImageUrl(nextSlideData.image_url)}
-                      alt=""
-                      aria-hidden="true"
-                      className="h-14 w-14 rounded-xl object-cover"
-                      loading="lazy"
-                      decoding="async"
-                    />
-                    <span className="text-start leading-tight">
-                      <span className="block font-mono text-[9px] font-bold uppercase tracking-[0.18em] text-[var(--oz-accent)]">
-                        {isRtl ? 'التالي' : 'NEXT'}
-                      </span>
-                      <span
-                        className={`block text-xs font-bold ${
-                          isDark ? 'text-white' : 'text-[#111114]'
-                        }`}
-                      >
-                        {!isRtl && nextSlideData.title_line1_en
-                          ? nextSlideData.title_line1_en
-                          : nextSlideData.title_line1_ar}
-                      </span>
-                    </span>
-                    <span
-                      className={`flex h-7 w-7 items-center justify-center rounded-full ${
-                        isDark ? 'bg-white/10 text-white' : 'bg-black/8 text-[#111114]'
-                      }`}
-                    >
-                      <ForwardArrow className="h-3.5 w-3.5" />
-                    </span>
-                  </button>
+                <span className="block">{localizedTitleLine1}</span>
+                {localizedTitleLine2 && (
+                  <span className="oz-hero-outline block mt-1">{localizedTitleLine2}</span>
                 )}
-                <div
-                  ref={heroFrameRef}
-                  onPointerMove={handleFramePointerMove}
-                  onPointerLeave={handleFramePointerLeave}
+              </h1>
+
+              {(localizedSubtitle || localizedDescription) && (
+                <p className="max-w-md text-sm leading-relaxed text-white/80 sm:text-base">
+                  {localizedDescription || localizedSubtitle}
+                </p>
+              )}
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <button
+                  type="button"
                   onClick={() => onNavigate(currentSlide.button_link)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      onNavigate(currentSlide.button_link);
-                    }
-                  }}
-                  aria-label={isRtl ? `عرض ${localizedSubtitle}` : `View ${localizedSubtitle}`}
-                  className={`oz-hero-3d-frame group relative -mx-4 w-[calc(100%+2rem)] sm:mx-auto sm:w-full sm:max-w-[560px] lg:max-w-none aspect-[4/5] sm:aspect-[5/4] lg:aspect-[5/4] max-h-[520px] sm:max-h-[400px] lg:max-h-[470px] rounded-none sm:rounded-3xl overflow-hidden border-x-0 border-y sm:border shadow-2xl cursor-pointer ${
-                    isDark
-                      ? 'bg-[#121216] border-white/15 hover:border-[var(--oz-accent-border)] shadow-black/60'
-                      : 'bg-white border-black/10 hover:border-[var(--oz-accent-border)] shadow-black/15'
-                  }`}
+                  className="oz-btn-press group flex items-center justify-center gap-2.5 rounded-full bg-[var(--oz-accent)] px-7 py-3 text-sm font-extrabold text-[#111114] shadow-lg shadow-black/40 cursor-pointer hover:brightness-110"
                 >
-                  <img
-                    src={resolveImageUrl(currentSlide.image_url)}
-                    srcSet={getResponsiveImageSrcSet(currentSlide.image_url)}
-                    sizes="(max-width: 639px) 100vw, (max-width: 1023px) 560px, 600px"
-                    alt={localizedSubtitle || localizedTitleLine1}
-                    className="oz-hero-image w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.04]"
-                    width={1200}
-                    height={960}
-                    loading="eager"
-                    fetchPriority="high"
-                    decoding="async"
-                    draggable={false}
-                  />
+                  <span>{localizedCta}</span>
+                  <ForwardArrow className="h-4 w-4" />
+                </button>
 
-                  {/* Editorial vignette gradient for crisp badge legibility */}
-                  <div
-                    className="absolute inset-0 pointer-events-none bg-gradient-to-t from-black/65 via-black/10 to-black/20"
-                    aria-hidden="true"
-                  />
-
-                  {/* Corner editorial crop ticks */}
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute top-4 start-4 w-5 h-5 border-t-2 border-s-2 border-[var(--oz-accent-dark)]/80 rounded-ts-sm"
-                  />
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute bottom-4 end-4 w-5 h-5 border-b-2 border-e-2 border-[var(--oz-accent-dark)]/80 rounded-be-sm"
-                  />
-
-                  {localizedBadgeTop && (
-                    <div className="absolute top-5 end-5 pointer-events-none select-none">
-                      <span className="inline-block px-3 py-1 rounded-full bg-black/55 backdrop-blur-md border border-white/20 text-[11px] font-mono font-bold tracking-wider text-white">
-                        {localizedBadgeTop}
-                      </span>
-                    </div>
-                  )}
-
-                  {localizedBadgeBottom && (
-                    <div className="absolute bottom-5 start-5 pointer-events-none select-none text-start">
-                      <span className="text-[11px] sm:text-xs font-mono font-bold uppercase tracking-[0.18em] text-white/95 drop-shadow">
-                        {localizedBadgeBottom}
-                      </span>
-                      <div className="w-8 h-[2px] bg-[var(--oz-accent-dark)] mt-1.5" />
-                    </div>
-                  )}
-                </div>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('/products')}
+                  className="oz-btn-press rounded-full border border-white/25 bg-white/10 px-6 py-3 text-sm font-bold text-white backdrop-blur-sm cursor-pointer hover:bg-white/20"
+                >
+                  {language === 'en' ? 'Shop All' : 'كل الموديلات'}
+                </button>
               </div>
+
+              {currentSlides.length > 1 && (
+                <div className="flex max-w-md items-center justify-between gap-4 border-t border-white/15 pt-4">
+                  <div className="flex items-center" role="tablist" aria-label={isRtl ? 'شرائح السلايدر' : 'Slider slides'}>
+                    {currentSlides.map((slide, idx) => {
+                      const isActive = activeSlide === idx;
+                      const slideTitle = !isRtl && slide.title_line1_en ? slide.title_line1_en : slide.title_line1_ar;
+
+                      return (
+                        <button
+                          key={slide.id}
+                          type="button"
+                          onClick={() => goToSlide(idx, idx > activeSlide ? 1 : -1)}
+                          role="tab"
+                          aria-selected={isActive}
+                          aria-label={isRtl ? `الشريحة ${idx + 1}: ${slideTitle}` : `Slide ${idx + 1}: ${slideTitle}`}
+                          className="inline-flex min-h-[44px] min-w-[36px] items-center justify-center cursor-pointer"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={`relative block h-1.5 overflow-hidden rounded-full transition-all duration-300 ${
+                              isActive ? 'w-8 bg-[var(--oz-accent)]' : 'w-2.5 bg-white/35 hover:bg-white/60'
+                            }`}
+                          >
+                            {isActive && !isUserPaused && !isHoverPaused && (
+                              <span className="oz-hero-dot-progress" aria-hidden="true" />
+                            )}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setIsUserPaused((prev) => !prev)}
+                      aria-label={
+                        isUserPaused
+                          ? isRtl ? 'تشغيل التبديل التلقائي' : 'Resume autoplay'
+                          : isRtl ? 'إيقاف التبديل التلقائي مؤقتًا' : 'Pause autoplay'
+                      }
+                      className="flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white transition-colors cursor-pointer hover:bg-white/20"
+                    >
+                      {isUserPaused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={prevSlide}
+                      aria-label={isRtl ? 'الشريحة السابقة' : 'Previous slide'}
+                      className="flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white transition-colors cursor-pointer hover:bg-white hover:text-black"
+                    >
+                      <PrevChevron className="h-4 w-4" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={nextSlide}
+                      aria-label={isRtl ? 'الشريحة التالية' : 'Next slide'}
+                      className="flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white transition-colors cursor-pointer hover:bg-white hover:text-black"
+                    >
+                      <NextChevron className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </section>
       )}
+
+      {/* =====================================================================
+          2. COLLECTION BAND — the light half of the reference: a centred
+          statement over plain ground, then the pieces staggered across the
+          row at different heights. His own cards, his own prices.
+          ===================================================================== */}
+      <section
+        id="oz-collection"
+        data-oz-motion="collection"
+        aria-labelledby="oz-collection-heading"
+        className="relative w-full overflow-hidden bg-[#f2ede3] text-[#14140f]"
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(120% 78% at 50% 0%, rgba(255,255,255,0.85), rgba(242,237,227,0) 62%)',
+          }}
+        />
+
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 pt-14 pb-16 sm:pt-20 sm:pb-24">
+          <div className="max-w-[36rem] mx-auto text-center" data-reveal>
+            <span className="font-mono text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.22em] text-[#8a6a1f] block mb-4">
+              {language === 'en' ? 'THE COLLECTION' : 'التشكيلة'}
+            </span>
+            <h2
+              id="oz-collection-heading"
+              className="text-[2rem] leading-[1.05] sm:text-[3rem] lg:text-[3.5rem] font-light tracking-[-0.03em] text-[#14140f]"
+            >
+              <span className="block">
+                {language === 'en' ? 'Everyday pieces,' : 'قطع تُلبس'}
+              </span>
+              <span className="block">
+                {language === 'en' ? 'made to be worn.' : 'كل يوم.'}
+              </span>
+            </h2>
+            <p className="mt-4 sm:mt-6 text-[13.5px] sm:text-[15px] leading-relaxed text-[#4b463b]">
+              {language === 'en'
+                ? 'Heavy cotton and wide cuts, built for daily wear. Pick your size — cash on delivery across Egypt.'
+                : 'قطن ثقيل وقصّات واسعة، معمولة للّبس اليومي. اختار مقاسك، والدفع عند الاستلام داخل مصر.'}
+            </p>
+            <button
+              type="button"
+              onClick={() => onNavigate('/products')}
+              aria-label={
+                language === 'en' ? 'Browse the collection' : 'تصفح التشكيلة كاملة'
+              }
+              className="mt-7 sm:mt-9 inline-flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-full bg-[#14140f] text-[#f2ede3] transition-colors cursor-pointer hover:bg-[var(--oz-accent)] hover:text-[#14140f]"
+            >
+              <ForwardArrow className="h-5 w-5" />
+            </button>
+          </div>
+
+          <div className="mt-10 sm:mt-14">
+            {isLoading ? (
+              <div className="grid grid-cols-2 items-start gap-x-3 gap-y-4 sm:gap-x-5 lg:grid-cols-12 lg:gap-x-6">
+                {[0, 1, 2, 3].map((i) => (
+                  <div
+                    key={i}
+                    className={`aspect-[3/4] rounded-2xl bg-black/6 animate-pulse lg:col-span-3 ${
+                      STAGGER_OFFSETS[i]
+                    }`}
+                  />
+                ))}
+              </div>
+            ) : error ? (
+              <div className="mx-auto max-w-md rounded-2xl border border-black/10 bg-white/70 p-7 text-center space-y-3">
+                <AlertCircle className="mx-auto h-7 w-7 text-stone-500" />
+                <p className="text-sm text-stone-600">{error}</p>
+                <button
+                  type="button"
+                  onClick={loadProducts}
+                  className="inline-flex items-center gap-2 rounded-full bg-[#14140f] px-5 py-2.5 text-xs font-bold text-[#f2ede3] cursor-pointer"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span>{t('home.retry', 'إعادة المحاولة')}</span>
+                </button>
+              </div>
+            ) : featuredProducts.length === 0 ? (
+              <div className="mx-auto max-w-md rounded-2xl border border-black/10 bg-white/70 p-7 text-center text-sm text-stone-600">
+                {t('home.no_products', 'لا توجد منتجات متاحة حاليًا.')}
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 items-start gap-x-3 gap-y-4 sm:gap-x-5 lg:grid-cols-12 lg:gap-x-6">
+                {featuredProducts.slice(0, 4).map((product, idx) => (
+                  <div
+                    key={product.id}
+                    className={`min-w-0 lg:col-span-3 ${STAGGER_OFFSETS[idx] ?? ''}`}
+                  >
+                    <ProductCard
+                      product={product}
+                      onSelect={(slug) => onSelectProduct(slug)}
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
 
       {/* Sleek Accent Marquee */}
       <ZoneMarquee />
@@ -1147,92 +1114,6 @@ export const HomePage: React.FC<HomePageProps> = ({
             )}
           </section>
         )}
-
-        {/* =====================================================================
-            4. FEATURED PRODUCTS (Balanced grid — zero empty half-row!)
-            ===================================================================== */}
-        <section className="oz-cv-section max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="flex items-end justify-between gap-4 mb-8">
-            <div className="text-start">
-              <span className="oz-accent-text oz-eyebrow font-mono text-[11px] font-bold uppercase tracking-[0.18em] block mb-1.5">
-                {t('home.latest_collection', 'أحدث التشكيلات')}
-              </span>
-              <h2
-                className={`text-2xl sm:text-3xl font-black tracking-tight ${
-                  isDark ? 'text-white' : 'text-[#111114]'
-                }`}
-              >
-                {t('home.most_requested', 'الموديلات الأكثر طلباً')}
-              </h2>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => onNavigate('/products')}
-              className={`text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 ${
-                isDark
-                  ? 'text-neutral-300 hover:text-[var(--oz-accent)]'
-                  : 'text-stone-600 hover:text-[var(--oz-accent)]'
-              }`}
-            >
-              <span>{t('home.view_all_products', 'عرض جميع المنتجات')}</span>
-              <ForwardArrow className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          {isLoading ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5" data-reveal>
-              {[1, 2, 3, 4].map((i) => (
-                <div
-                  key={i}
-                  className={`aspect-[3/4] rounded-2xl animate-pulse ${
-                    isDark ? 'bg-white/6' : 'bg-black/6'
-                  }`}
-                />
-              ))}
-            </div>
-          ) : error ? (
-            <div
-              className={`p-8 rounded-2xl border text-center space-y-3 ${
-                isDark ? 'bg-[#121216] border-white/10' : 'bg-white border-black/10'
-              }`}
-            >
-              <AlertCircle className="w-8 h-8 text-neutral-400 mx-auto" />
-              <p className="text-sm text-neutral-400">{error}</p>
-              <button
-                type="button"
-                onClick={loadProducts}
-                className="inline-flex items-center gap-2 py-2.5 px-5 oz-accent-bg rounded-full text-xs font-bold cursor-pointer"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>{t('home.retry', 'إعادة المحاولة')}</span>
-              </button>
-            </div>
-          ) : featuredProducts.length === 0 ? (
-            <div
-              className={`p-8 rounded-2xl border text-center text-sm ${
-                isDark
-                  ? 'bg-[#121216] border-white/10 text-neutral-400'
-                  : 'bg-white border-black/10 text-stone-500'
-              }`}
-            >
-              {t('home.no_products', 'لا توجد منتجات متاحة حاليًا.')}
-            </div>
-          ) : (
-            // On a phone the featured shelf is one row of two: fewer pieces,
-            // each one bigger, instead of a four-up wall.
-            <div className={`grid gap-3.5 sm:gap-5 ${featuredGridClass} [&>*:nth-child(n+3)]:hidden sm:[&>*:nth-child(n+3)]:block`}>
-              {featuredProducts.map((product, idx) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  onSelect={(slug) => onSelectProduct(slug)}
-                  priority={idx < 2}
-                />
-              ))}
-            </div>
-          )}
-        </section>
 
         {/* =====================================================================
             5. EDITORIAL BRAND BANNER
