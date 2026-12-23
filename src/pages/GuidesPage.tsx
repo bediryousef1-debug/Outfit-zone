@@ -12,9 +12,9 @@ export const GuidesPage: React.FC<GuidesPageProps> = ({ onNavigate }) => {
   const guides = GUIDE_ORDER.map((slug) => SEO_GUIDES[slug]).filter(Boolean);
 
   return (
-    <div className="max-w-4xl mx-auto px-3.5 sm:px-6 py-6 sm:py-10" dir="rtl">
-      <div className="oz-page-hero px-6 py-9 sm:px-10 sm:py-12 mb-8">
-        <nav aria-label="مسار التصفح" className="text-xs mb-4 text-[#f5f2eb]/65">
+    <div className="max-w-4xl mx-auto px-2.5 sm:px-6 py-3 sm:py-10" dir="rtl">
+      <div className="oz-page-hero px-5 py-6 sm:px-10 sm:py-12 mb-5 sm:mb-8">
+        <nav aria-label="مسار التصفح" className="text-[11px] sm:text-xs mb-3 text-[#f5f2eb]/65">
           <ol className="flex flex-wrap items-center gap-1">
             <li>
               <a href="/" onClick={(e) => { e.preventDefault(); onNavigate('/'); }} className="hover:text-white hover:underline">الرئيسية</a>
@@ -24,7 +24,7 @@ export const GuidesPage: React.FC<GuidesPageProps> = ({ onNavigate }) => {
           </ol>
         </nav>
 
-        <h1 className="oz-display-tight text-[2.2rem] sm:text-[3.2rem] text-[#f5f2eb] mb-3">أدلة الشراء</h1>
+        <h1 className="oz-display-tight text-[1.95rem] sm:text-[3.2rem] text-[#f5f2eb] mb-2">أدلة الشراء</h1>
         <p className="text-xs sm:text-sm leading-relaxed text-[#f5f2eb]/75 max-w-xl">
           أدلة قصيرة عن المقاسات والخامات والدفع عند الاستلام، مكتوبة عشان تختار صح من أول مرة.
         </p>

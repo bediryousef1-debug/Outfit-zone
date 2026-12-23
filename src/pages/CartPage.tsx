@@ -128,11 +128,11 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
   }
 
   return (
-    <div data-oz-scene className="max-w-7xl mx-auto px-3.5 sm:px-6 py-6 sm:py-8 text-right w-full max-w-full overflow-x-hidden">
-      <div className="oz-page-hero px-6 py-8 sm:px-10 sm:py-10 mb-8">
+    <div data-oz-scene className="max-w-7xl mx-auto px-2.5 sm:px-6 py-3 sm:py-8 text-right w-full max-w-full overflow-x-hidden">
+      <div className="oz-page-hero px-5 py-6 sm:px-10 sm:py-10 mb-5 sm:mb-8">
         <button
           onClick={() => onNavigate('/products')}
-          className="inline-flex items-center gap-1.5 text-xs mb-4 text-[#f5f2eb]/70 hover:text-white transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-xs mb-3 text-[#f5f2eb]/70 hover:text-white transition-colors cursor-pointer"
         >
           <ArrowRight className="w-4 h-4" />
           <span>
@@ -143,11 +143,11 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
           </span>
         </button>
 
-        <h1 className="oz-display-tight text-[2.2rem] sm:text-[3.2rem] text-[#f5f2eb]">
+        <h1 className="oz-display-tight text-[1.95rem] sm:text-[3.2rem] text-[#f5f2eb]">
           {t('cart.title', 'Shopping Cart')}
         </h1>
 
-        <p className="text-xs sm:text-sm text-[#f5f2eb]/70 mt-2">
+        <p className="text-xs sm:text-sm text-[#f5f2eb]/70 mt-1.5 sm:mt-2">
           {items.length}{' '}
           {items.length === 1
             ? t('cart.item_selected', 'item selected')

@@ -134,10 +134,6 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
     const TitleTag: 'h2' | 'h3' = headingLevel === 2 ? 'h2' : 'h3';
     const OpenArrow = isRtl ? ArrowUpLeft : ArrowUpRight;
 
-    // Concentric cutout corner matches floating 40px circular button (r=20px, scoop=28px)
-    const cutCenterX = isRtl ? '20px' : 'calc(100% - 20px)';
-    const notchMask = `radial-gradient(circle 28px at ${cutCenterX} 20px, transparent 27.5px, #000 28px), linear-gradient(#000, #000)`;
-
     const statusText = isOutOfStock
       ? t('product.out_of_stock', 'نفذت الكمية')
       : hasDiscount
@@ -160,19 +156,13 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
             event.preventDefault();
             onSelect(product.slug);
           }}
-          className={`flex flex-col h-full rounded-[22px] p-2.5 pb-3.5 transition-transform duration-300 ease-out group-hover:-translate-y-1 cursor-pointer ${
+          className={`oz-product-card-panel flex flex-col h-full rounded-[20px] sm:rounded-[22px] p-2 pb-2.5 sm:p-2.5 sm:pb-3.5 transition-transform duration-300 ease-out group-hover:-translate-y-1 cursor-pointer ${
             isDark ? 'bg-[#17171c] text-[#f5f2eb]' : 'bg-[#eae9e5] text-[#0d0d10]'
           }`}
-          style={{
-            WebkitMaskImage: notchMask,
-            WebkitMaskComposite: 'source-in',
-            maskImage: notchMask,
-            maskComposite: 'intersect',
-          }}
         >
           {/* Product Image */}
           <div
-            className={`relative aspect-[3/3.8] w-full overflow-hidden rounded-[14px] ${
+            className={`relative aspect-[3/3.6] sm:aspect-[3/3.8] w-full overflow-hidden rounded-[13px] sm:rounded-[14px] ${
               isDark ? 'bg-[#202027]' : 'bg-[#dedcd7]'
             }`}
           >
@@ -274,12 +264,12 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
           </div>
 
           {/* Card Content — Clean unboxed metadata + compact dark price pill */}
-          <div className="mt-3 px-0.5 flex flex-col flex-1 justify-between gap-2 text-start">
-            <div className="space-y-1">
+          <div className="mt-2 sm:mt-3 px-0.5 flex flex-col flex-1 justify-between gap-1.5 sm:gap-2 text-start">
+            <div className="space-y-0.5 sm:space-y-1">
               {(statusText || colorSwatches.length > 1) && (
-                <div className="flex items-center justify-between gap-2 min-h-[16px]">
+                <div className="flex items-center justify-between gap-2 min-h-[14px] sm:min-h-[16px]">
                   <span
-                    className={`text-[10.5px] font-semibold truncate ${
+                    className={`text-[9.5px] sm:text-[10.5px] font-semibold truncate ${
                       isOutOfStock
                         ? 'text-neutral-500'
                         : hasDiscount
@@ -300,7 +290,7 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
                         <span
                           key={sw.hex}
                           title={sw.color}
-                          className={`w-2.5 h-2.5 rounded-full border ${
+                          className={`w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full border ${
                             isDark ? 'border-white/25' : 'border-black/20'
                           }`}
                           style={{ backgroundColor: sw.hex }}
@@ -313,7 +303,7 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
 
               <TitleTag
                 dir="auto"
-                className={`text-[13px] sm:text-sm font-bold leading-snug line-clamp-2 min-h-[2.6em] transition-colors ${
+                className={`text-[11.5px] sm:text-sm font-bold leading-snug line-clamp-2 min-h-[2.4em] sm:min-h-[2.6em] transition-colors ${
                   isDark
                     ? 'text-[#f5f2eb] group-hover:text-[#d8ae73]'
                     : 'text-[#0d0d10] group-hover:text-[#8c6227]'
@@ -323,12 +313,12 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
               </TitleTag>
             </div>
 
-            <div className="flex items-center justify-between gap-2 pt-1">
-              <div className="min-w-0 truncate text-[10.5px] font-medium opacity-70">
+            <div className="flex items-center justify-between gap-1.5 sm:gap-2 pt-0.5 sm:pt-1">
+              <div className="min-w-0 truncate text-[9.5px] sm:text-[10.5px] font-medium opacity-70">
                 {!isOutOfStock && availableSizes.length > 0 ? (
                   <span className="font-mono tabular-nums">
-                    {availableSizes.slice(0, 3).join(' · ')}
-                    {availableSizes.length > 3 ? ` +${availableSizes.length - 3}` : ''}
+                    {availableSizes.slice(0, 2).join(' · ')}
+                    {availableSizes.length > 2 ? ` +${availableSizes.length - 2}` : ''}
                   </span>
                 ) : hasDiscount ? (
                   <span className="tabular-nums line-through">
@@ -341,7 +331,7 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
 
               {/* Signature dark capsule price pill */}
               <span
-                className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-extrabold tabular-nums whitespace-nowrap ${
+                className={`shrink-0 rounded-full px-2 sm:px-3 py-0.5 sm:py-1 text-[9.5px] sm:text-[11px] font-extrabold tabular-nums whitespace-nowrap ${
                   isDark
                     ? 'bg-[#f5f2eb] text-[#0d0d10]'
                     : 'bg-[#0d0d10] text-white'
@@ -358,13 +348,13 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
           type="button"
           onClick={() => onSelect(product.slug)}
           aria-label={isRtl ? `عرض ${localizedName}` : `View ${localizedName}`}
-          className={`absolute top-0 end-0 z-10 w-10 h-10 rounded-full flex items-center justify-center border shadow-md cursor-pointer transition-all duration-200 group-hover:scale-105 ${
+          className={`oz-product-card-arrow absolute top-0 end-0 z-10 rounded-full flex items-center justify-center border shadow-md cursor-pointer transition-all duration-200 group-hover:scale-105 ${
             isDark
               ? 'bg-[#1f1f26] border-white/12 text-[#f5f2eb] group-hover:bg-[#f5f2eb] group-hover:text-[#0d0d10]'
               : 'bg-white border-black/10 text-[#0d0d10] group-hover:bg-[#0d0d10] group-hover:text-white'
           }`}
         >
-          <OpenArrow className="w-4 h-4 stroke-[1.8]" />
+          <OpenArrow className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[1.8]" />
         </button>
       </div>
     );

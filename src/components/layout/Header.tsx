@@ -43,10 +43,10 @@ export const Header: React.FC<HeaderProps> = ({
   const isAr = language === 'ar';
 
   const navLinks = [
-    { label: t('nav.home', 'الرئيسية'), path: '/' },
-    { label: t('nav.products', 'الموديلات'), path: '/products' },
-    { label: t('nav.about', 'عن البراند'), path: '/about' },
-    { label: t('nav.track', 'تتبع طلبك'), path: '/track' },
+    { label: t('nav.home', 'الرئيسية'), mobileLabel: isAr ? 'الرئيسية' : 'Home', path: '/' },
+    { label: t('nav.products', 'الموديلات'), mobileLabel: isAr ? 'المتجر' : 'Shop', path: '/products' },
+    { label: t('nav.about', 'عن البراند'), mobileLabel: isAr ? 'قصتنا' : 'Our Story', path: '/about' },
+    { label: t('nav.track', 'تتبع طلبك'), mobileLabel: isAr ? 'تتبع' : 'Track', path: '/track', desktopOnly: true },
   ];
 
   const handleNav = (path: string) => {
@@ -87,33 +87,40 @@ export const Header: React.FC<HeaderProps> = ({
           standDown
             ? 'pointer-events-none -translate-y-full opacity-0 max-h-0 overflow-hidden'
             : 'max-h-[120px]'
-        } px-2.5 sm:px-4 md:px-[18px] pt-2.5 sm:pt-3.5 pb-2`}
+        } px-0 lg:px-[18px] pt-0 lg:pt-3.5 pb-1.5 lg:pb-2`}
         style={{
           background:
             'linear-gradient(180deg, var(--bg-main) 68%, transparent 100%)',
         }}
       >
         <div className="max-w-[1444px] mx-auto relative">
-          {/* Signature Floating Rounded Obsidian Bar */}
+          {/* Mobile: flush dark bar matching phone wireframe. Desktop: floating rounded pill bar */}
           <div
             dir="ltr"
-            className="h-[54px] sm:h-[60px] rounded-full bg-[#0d0d10] dark:bg-[#141418] dark:border dark:border-white/10 text-[#f6f4ef] px-2 sm:px-2.5 ps-4 sm:ps-6 flex items-center justify-between gap-2 sm:gap-4 shadow-[0_12px_32px_-16px_rgba(0,0,0,0.45)]"
+            className="h-[50px] lg:h-[60px] rounded-b-[18px] lg:rounded-full bg-[#0d0d10] dark:bg-[#141418] border-b lg:border border-transparent dark:border-white/10 text-[#f6f4ef] px-3 lg:px-2.5 lg:ps-6 flex items-center justify-between gap-2 lg:gap-4 shadow-[0_12px_32px_-16px_rgba(0,0,0,0.45)]"
           >
-            {/* Zone 1: Brand Wordmark */}
+            {/* Zone 1: Circular OZ mark on mobile, full wordmark on desktop */}
             <button
               type="button"
               onClick={() => handleNav('/')}
-              className="text-white whitespace-nowrap shrink-0 cursor-pointer tracking-[0.09em] text-[18px] sm:text-[21px] leading-none"
-              style={{ fontFamily: "'Instrument Serif', 'Amiri', Georgia, serif" }}
+              className="text-white whitespace-nowrap shrink-0 cursor-pointer flex items-center leading-none"
               aria-label="Outfit Zone Home"
             >
-              OUTFIT ZONE
+              <span
+                className="hidden lg:inline tracking-[0.09em] text-[21px]"
+                style={{ fontFamily: "'Instrument Serif', 'Amiri', Georgia, serif" }}
+              >
+                OUTFIT ZONE
+              </span>
+              <span className="lg:hidden grid place-items-center w-[28px] h-[28px] rounded-full bg-[#f6f4ef] text-[#0d0d10] text-[10px] font-extrabold tracking-[0.04em]">
+                OZ
+              </span>
             </button>
 
-            {/* Zone 2: Centered Single-Line Nav Links */}
+            {/* Zone 2: 3 inline links on mobile (matches wireframe), 4 centered links on desktop */}
             <nav
               data-oz-header-nav
-              className="hidden lg:flex items-center gap-7 absolute left-1/2 -translate-x-1/2"
+              className="flex items-center gap-3.5 lg:gap-7 lg:absolute lg:left-1/2 lg:-translate-x-1/2"
               aria-label={t('nav.menu', 'التنقل الرئيسي')}
             >
               {navLinks.map((link) => {
@@ -130,13 +137,16 @@ export const Header: React.FC<HeaderProps> = ({
                       event.preventDefault();
                       handleNav(link.path);
                     }}
-                    className={`relative py-1.5 text-[13px] font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                    className={`relative py-1 lg:py-1.5 text-[11px] lg:text-[13px] font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                      link.desktopOnly ? 'hidden lg:inline' : ''
+                    } ${
                       isActive
                         ? 'text-white'
-                        : 'text-[#f6f4ef]/65 hover:text-white'
+                        : 'text-[#f6f4ef]/70 hover:text-white'
                     }`}
                   >
-                    {link.label}
+                    <span className="lg:hidden">{link.mobileLabel}</span>
+                    <span className="hidden lg:inline">{link.label}</span>
                     {isActive && (
                       <span
                         className="absolute bottom-0 inset-x-0 h-[1.5px] rounded-full bg-white"
@@ -156,7 +166,7 @@ export const Header: React.FC<HeaderProps> = ({
                   setIsSearchOpen((prev) => !prev);
                   setMobileMenuOpen(false);
                 }}
-                className={`w-[34px] h-[34px] rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
+                className={`hidden lg:flex w-[34px] h-[34px] rounded-full border items-center justify-center transition-colors cursor-pointer ${
                   isSearchOpen
                     ? 'border-white bg-white text-[#0d0d10]'
                     : 'border-white/18 text-[#f6f4ef]/88 hover:bg-white/12 hover:text-white'
@@ -170,7 +180,7 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 type="button"
                 onClick={toggleLanguage}
-                className="hidden sm:grid place-items-center w-[34px] h-[34px] rounded-full border border-white/18 text-[11px] font-bold text-[#f6f4ef]/88 hover:bg-white/12 hover:text-white transition-colors cursor-pointer"
+                className="hidden lg:grid place-items-center w-[34px] h-[34px] rounded-full border border-white/18 text-[11px] font-bold text-[#f6f4ef]/88 hover:bg-white/12 hover:text-white transition-colors cursor-pointer"
                 aria-label={isAr ? 'Switch to English' : 'التحويل إلى العربية'}
               >
                 {isAr ? 'EN' : 'ع'}
@@ -179,7 +189,7 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 type="button"
                 onClick={toggleTheme}
-                className="w-[34px] h-[34px] rounded-full border border-white/18 grid place-items-center text-[#f6f4ef]/88 hover:bg-white/12 hover:text-white transition-colors cursor-pointer"
+                className="hidden lg:grid place-items-center w-[34px] h-[34px] rounded-full border border-white/18 text-[#f6f4ef]/88 hover:bg-white/12 hover:text-white transition-colors cursor-pointer"
                 aria-label={isAr ? 'تبديل مظهر الموقع' : 'Toggle theme'}
               >
                 {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
@@ -191,31 +201,32 @@ export const Header: React.FC<HeaderProps> = ({
                   setMobileMenuOpen((prev) => !prev);
                   setIsSearchOpen(false);
                 }}
-                className="lg:hidden w-[34px] h-[34px] rounded-full border border-white/18 grid place-items-center text-white hover:bg-white/12 transition-colors cursor-pointer"
+                className="lg:hidden w-[28px] h-[28px] rounded-full border border-white/18 grid place-items-center text-white/90 hover:bg-white/12 transition-colors cursor-pointer"
                 aria-label={t('nav.menu', 'القائمة الرئيسية')}
                 aria-expanded={mobileMenuOpen}
                 aria-controls="oz-navigation-menu"
               >
-                {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+                {mobileMenuOpen ? <X className="w-3.5 h-3.5" /> : <Menu className="w-3.5 h-3.5" />}
               </button>
 
-              <div className="h-[40px] sm:h-[44px] rounded-full bg-white text-[#0d0d10] inline-flex items-center gap-2 ps-1 sm:ps-4 pe-1 shrink-0">
+              <div className="h-[30px] lg:h-[44px] rounded-full bg-[#f6f4ef] lg:bg-white text-[#0d0d10] inline-flex items-center gap-1.5 lg:gap-2 ps-2.5 lg:ps-4 pe-[3px] lg:pe-1 shrink-0">
                 <button
                   type="button"
                   onClick={() => handleNav('/products')}
-                  className="hidden sm:inline text-[12.5px] font-bold text-[#0d0d10] whitespace-nowrap cursor-pointer"
+                  className="text-[10px] lg:text-[12.5px] font-extrabold lg:font-bold text-[#0d0d10] whitespace-nowrap cursor-pointer"
                 >
-                  {isAr ? 'تسوق الآن' : 'Shop Now'}
+                  <span className="lg:hidden">{isAr ? 'تسوق' : 'Shop'}</span>
+                  <span className="hidden lg:inline">{isAr ? 'تسوق الآن' : 'Shop Now'}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsCartOpen(true)}
-                  className="relative w-[32px] h-[32px] sm:w-[36px] sm:h-[36px] rounded-full bg-[#0d0d10] text-white grid place-items-center cursor-pointer transition-transform hover:scale-105"
+                  className="relative w-[24px] h-[24px] lg:w-[36px] lg:h-[36px] rounded-full bg-[#0d0d10] text-white grid place-items-center cursor-pointer transition-transform hover:scale-105"
                   aria-label={`${t('nav.cart', 'عربة التسوق')} (${itemCount})`}
                 >
-                  <ShoppingBag className="w-4 h-4" />
+                  <ShoppingBag className="w-3 h-3 lg:w-4 lg:h-4" />
                   {itemCount > 0 && (
-                    <span className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-[#d8ae73] text-[#0d0d10] text-[9px] font-extrabold grid place-items-center tabular-nums leading-none">
+                    <span className="absolute -top-1 -right-1 min-w-[15px] h-[15px] px-1 rounded-full bg-[#d8ae73] text-[#0d0d10] text-[8.5px] font-extrabold grid place-items-center tabular-nums leading-none">
                       {itemCount}
                     </span>
                   )}
@@ -224,7 +235,7 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
           </div>
 
-          {/* Overlay Search Panel */}
+          {/* Overlay Search Panel (Desktop) */}
           {isSearchOpen && (
             <div className="oz-menu-panel absolute top-full inset-x-0 mt-2 z-50 rounded-[22px] bg-[#0d0d10] dark:bg-[#141418] border border-white/12 p-3 sm:p-4 shadow-2xl">
               <form onSubmit={handleSearchSubmit} className="max-w-xl mx-auto flex items-center gap-2">
@@ -253,60 +264,92 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
           )}
 
-          {/* Mobile Drawer Menu */}
+          {/* Mobile Drawer Menu (includes Search, Full Links, Language & Theme) */}
           {mobileMenuOpen && (
             <div
               id="oz-navigation-menu"
-              className="oz-menu-panel lg:hidden absolute top-full inset-x-0 mt-2 z-50 rounded-[22px] bg-[#0d0d10] dark:bg-[#141418] border border-white/12 p-3.5 shadow-2xl space-y-1.5"
+              className="oz-menu-panel lg:hidden absolute top-full inset-x-2.5 mt-2 z-50 rounded-[20px] bg-[#0d0d10] dark:bg-[#141418] border border-white/12 p-3.5 shadow-2xl space-y-2.5"
             >
-              {navLinks.map((link) => {
-                const isActive =
-                  link.path === '/'
-                    ? currentPath === '/'
-                    : currentPath.startsWith(link.path);
-                return (
-                  <a
-                    key={link.path}
-                    href={link.path}
-                    onClick={(event) => {
-                      event.preventDefault();
-                      handleNav(link.path);
-                    }}
-                    className={`w-full text-start py-3 px-4 rounded-full text-sm font-semibold transition-colors flex items-center justify-between cursor-pointer ${
-                      isActive
-                        ? 'bg-white text-[#0d0d10]'
-                        : 'text-neutral-200 hover:bg-white/10'
-                    }`}
-                  >
-                    <span>{link.label}</span>
-                    <ChevronIcon className="w-4 h-4 opacity-70" />
-                  </a>
-                );
-              })}
+              <form onSubmit={handleSearchSubmit} className="flex items-center gap-2">
+                <div className="relative flex-1">
+                  <input
+                    type="search"
+                    placeholder={isAr ? 'ابحث عن موديل...' : 'Search models...'}
+                    value={headerSearchQuery}
+                    onChange={(e) => setHeaderSearchQuery(e.target.value)}
+                    className="w-full rounded-full py-2 ps-9 pe-3 text-xs bg-white/8 border border-white/14 text-white placeholder-neutral-400 focus:outline-none focus:border-white/40"
+                  />
+                  <Search className="w-3.5 h-3.5 absolute start-3 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none" />
+                </div>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-full bg-white text-[#0d0d10] text-xs font-extrabold cursor-pointer shrink-0"
+                >
+                  {isAr ? 'بحث' : 'Go'}
+                </button>
+              </form>
 
-              <a
-                href="/account"
-                onClick={(event) => {
-                  event.preventDefault();
-                  handleNav('/account');
-                }}
-                className="w-full text-start py-3 px-4 rounded-full text-sm font-semibold text-neutral-200 hover:bg-white/10 transition-colors flex items-center justify-between cursor-pointer"
-              >
-                <span>{t('nav.account', 'حسابي')}</span>
-                <ChevronIcon className="w-4 h-4 opacity-70" />
-              </a>
+              <div className="space-y-1">
+                {navLinks.map((link) => {
+                  const isActive =
+                    link.path === '/'
+                      ? currentPath === '/'
+                      : currentPath.startsWith(link.path);
+                  return (
+                    <a
+                      key={link.path}
+                      href={link.path}
+                      onClick={(event) => {
+                        event.preventDefault();
+                        handleNav(link.path);
+                      }}
+                      className={`w-full text-start py-2.5 px-4 rounded-full text-xs font-semibold transition-colors flex items-center justify-between cursor-pointer ${
+                        isActive
+                          ? 'bg-white text-[#0d0d10]'
+                          : 'text-neutral-200 hover:bg-white/10'
+                      }`}
+                    >
+                      <span>{link.label}</span>
+                      <ChevronIcon className="w-3.5 h-3.5 opacity-70" />
+                    </a>
+                  );
+                })}
 
-              <button
-                type="button"
-                onClick={() => {
-                  toggleLanguage();
-                  setMobileMenuOpen(false);
-                }}
-                className="w-full mt-2 py-2.5 px-4 rounded-full text-xs font-bold border border-white/15 text-neutral-200 hover:bg-white/10 flex items-center justify-between cursor-pointer"
-              >
-                <span>{isAr ? 'Switch to English' : 'التحويل إلى العربية'}</span>
-                <span className="font-mono">{isAr ? 'EN' : 'AR'}</span>
-              </button>
+                <a
+                  href="/account"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    handleNav('/account');
+                  }}
+                  className="w-full text-start py-2.5 px-4 rounded-full text-xs font-semibold text-neutral-200 hover:bg-white/10 transition-colors flex items-center justify-between cursor-pointer"
+                >
+                  <span>{t('nav.account', 'حسابي')}</span>
+                  <ChevronIcon className="w-3.5 h-3.5 opacity-70" />
+                </a>
+              </div>
+
+              <div className="pt-2 border-t border-white/12 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    toggleLanguage();
+                    setMobileMenuOpen(false);
+                  }}
+                  className="flex-1 py-2 px-3 rounded-full text-[11px] font-bold border border-white/15 text-neutral-200 hover:bg-white/10 flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <span>{isAr ? 'English' : 'العربية'}</span>
+                  <span className="opacity-70">{isAr ? 'EN' : 'AR'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={toggleTheme}
+                  className="flex-1 py-2 px-3 rounded-full text-[11px] font-bold border border-white/15 text-neutral-200 hover:bg-white/10 flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  {isDark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+                  <span>{isDark ? (isAr ? 'فاتح' : 'Light') : (isAr ? 'داكن' : 'Dark')}</span>
+                </button>
+              </div>
             </div>
           )}
         </div>

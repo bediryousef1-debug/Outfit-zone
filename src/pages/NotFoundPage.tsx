@@ -17,9 +17,9 @@ export const NotFoundPage: React.FC<NotFoundPageProps> = ({ onNavigate }) => {
   const isAr = language === 'ar';
 
   return (
-    <div className="max-w-4xl mx-auto px-3.5 sm:px-6 py-10 sm:py-16 text-center">
-      <div className="oz-page-hero px-6 py-14 sm:px-12 sm:py-20">
-        <p className="oz-display-tight text-6xl sm:text-8xl text-[#d8ae73] mb-3 tabular-nums">
+    <div className="max-w-4xl mx-auto px-2.5 sm:px-6 py-6 sm:py-16 text-center">
+      <div className="oz-page-hero px-5 py-10 sm:px-12 sm:py-20">
+        <p className="oz-display-tight text-5xl sm:text-8xl text-[#d8ae73] mb-3 tabular-nums">
           404
         </p>
 

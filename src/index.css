@@ -847,11 +847,17 @@ html.dark {
 /* Signature editorial banner used on Shop, Category, About, Contact, Track, etc. */
 .oz-page-hero {
   position: relative;
-  border-radius: 26px;
+  border-radius: 22px;
   background: #0d0d10;
   color: #f5f2eb;
   overflow: hidden;
   isolation: isolate;
+}
+
+@media (min-width: 640px) {
+  .oz-page-hero {
+    border-radius: 26px;
+  }
 }
 
 html.dark .oz-page-hero {
@@ -897,6 +903,45 @@ html.dark .oz-page-hero {
   mask-image:
     radial-gradient(circle var(--oz-cut) at 0 0, transparent calc(var(--oz-cut) - 0.5px), #000 var(--oz-cut)),
     linear-gradient(#000, #000);
+}
+
+/* Concentric corner notch for shared ProductCard (mobile 36px btn / 25px cut, desktop 40px btn / 28px cut) */
+.oz-product-card-panel {
+  --pc-cx: calc(100% - 18px);
+  --pc-cy: 18px;
+  --pc-r: 25px;
+  -webkit-mask-image:
+    radial-gradient(circle var(--pc-r) at var(--pc-cx) var(--pc-cy), transparent calc(var(--pc-r) - 0.5px), #000 var(--pc-r)),
+    linear-gradient(#000, #000);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    radial-gradient(circle var(--pc-r) at var(--pc-cx) var(--pc-cy), transparent calc(var(--pc-r) - 0.5px), #000 var(--pc-r)),
+    linear-gradient(#000, #000);
+  mask-composite: intersect;
+}
+
+[dir='rtl'] .oz-product-card-panel {
+  --pc-cx: 18px;
+}
+
+.oz-product-card-arrow {
+  width: 36px;
+  height: 36px;
+}
+
+@media (min-width: 640px) {
+  .oz-product-card-panel {
+    --pc-cx: calc(100% - 20px);
+    --pc-cy: 20px;
+    --pc-r: 28px;
+  }
+  [dir='rtl'] .oz-product-card-panel {
+    --pc-cx: 20px;
+  }
+  .oz-product-card-arrow {
+    width: 40px;
+    height: 40px;
+  }
 }
 
 /* Signature pill CTA with embedded circular arrow badge */

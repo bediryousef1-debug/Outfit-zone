@@ -143,9 +143,9 @@ export const CategoryPage: React.FC<CategoryPageProps> = ({ slug, onNavigate, on
     .filter(Boolean);
 
   return (
-    <div className="max-w-7xl mx-auto px-3.5 sm:px-6 py-6 sm:py-8" dir="rtl">
-      <header className="oz-page-hero px-6 py-8 sm:px-10 sm:py-11 mb-8">
-        <nav aria-label="مسار التصفح" className="text-xs mb-4 text-[#f5f2eb]/65">
+    <div className="max-w-7xl mx-auto px-2.5 sm:px-6 py-3 sm:py-8" dir="rtl">
+      <header className="oz-page-hero px-5 py-6 sm:px-10 sm:py-11 mb-5 sm:mb-8">
+        <nav aria-label="مسار التصفح" className="text-[11px] sm:text-xs mb-3 text-[#f5f2eb]/65">
           <ol className="flex flex-wrap items-center gap-1">
             <li>
               <a href="/" onClick={(e) => { e.preventDefault(); onNavigate('/'); }} className="hover:text-white hover:underline">
@@ -163,8 +163,8 @@ export const CategoryPage: React.FC<CategoryPageProps> = ({ slug, onNavigate, on
           </ol>
         </nav>
 
-        <h1 className="oz-display-tight text-[2.2rem] sm:text-[3.2rem] text-[#f5f2eb] mb-3">{copy.h1}</h1>
-        <div className="max-w-2xl space-y-2">
+        <h1 className="oz-display-tight text-[1.95rem] sm:text-[3.2rem] text-[#f5f2eb] mb-2.5">{copy.h1}</h1>
+        <div className="max-w-2xl space-y-1.5 sm:space-y-2">
           {copy.intro.map((paragraph, index) => (
             <p key={index} className="text-xs sm:text-sm leading-relaxed text-[#f5f2eb]/75">
               {paragraph}

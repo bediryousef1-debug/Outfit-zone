@@ -300,17 +300,17 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
   }, [selectedCategoryName]);
 
   return (
-    <div data-oz-scene className="max-w-7xl mx-auto px-3.5 sm:px-6 py-6 sm:py-8 w-full max-w-full overflow-x-hidden">
+    <div data-oz-scene className="max-w-7xl mx-auto px-2.5 sm:px-6 py-3 sm:py-8 w-full max-w-full overflow-x-hidden">
 
       {/* Architectural Hero Banner */}
-      <div data-reveal className="mb-8 space-y-5">
-        <div className="oz-page-hero px-6 py-8 sm:px-10 sm:py-11">
-          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-6">
-            <div className="space-y-2.5 max-w-2xl">
-              <span className="inline-block text-[11px] font-semibold uppercase tracking-[0.2em] text-[#d8ae73]">
+      <div data-reveal className="mb-5 sm:mb-8 space-y-3.5 sm:space-y-5">
+        <div className="oz-page-hero px-5 py-6 sm:px-10 sm:py-11">
+          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 sm:gap-6">
+            <div className="space-y-2 max-w-2xl">
+              <span className="inline-block text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.18em] text-[#d8ae73]">
                 {language === 'en' ? '+ The Collection' : '+ المتجر'}
               </span>
-              <h1 className="oz-display-tight text-[2.3rem] sm:text-[3.4rem] text-[#f5f2eb]">
+              <h1 className="oz-display-tight text-[1.95rem] sm:text-[3.4rem] text-[#f5f2eb]">
                 {initialFilter === 'favorites'
                   ? language === 'en'
                     ? 'Favourites'

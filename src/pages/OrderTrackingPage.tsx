@@ -104,12 +104,12 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ onNavigate
   const BackIcon = isRtl ? ArrowRight : ArrowLeft;
 
   return (
-    <div className={`min-h-screen py-6 sm:py-10 px-3.5 sm:px-6 max-w-5xl mx-auto ${isRtl ? 'text-right' : 'text-left'}`}>
+    <div className={`min-h-screen py-3 sm:py-10 px-2.5 sm:px-6 max-w-5xl mx-auto ${isRtl ? 'text-right' : 'text-left'}`}>
       {/* Architectural Header */}
-      <div data-oz-scene className="oz-page-hero px-6 py-9 sm:px-10 sm:py-12 mb-8">
+      <div data-oz-scene className="oz-page-hero px-5 py-6 sm:px-10 sm:py-12 mb-5 sm:mb-8">
         <button
           onClick={() => onNavigate('/')}
-          className="inline-flex items-center gap-2 text-xs font-medium text-[#f5f2eb]/70 hover:text-white cursor-pointer transition-colors mb-5"
+          className="inline-flex items-center gap-2 text-xs font-medium text-[#f5f2eb]/70 hover:text-white cursor-pointer transition-colors mb-3.5 sm:mb-5"
         >
           <BackIcon className="w-4 h-4" />
           <span>{t('track.back_to_home', 'العودة للرئيسية')}</span>
@@ -117,11 +117,11 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ onNavigate
 
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="space-y-2">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#d8ae73] uppercase tracking-[0.2em]">
+            <span className="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-semibold text-[#d8ae73] uppercase tracking-[0.18em]">
               <Truck className="w-3.5 h-3.5" />
               {t('track.eyebrow', 'تتبع الشحنة')}
             </span>
-            <h1 className="oz-display-tight text-[2.3rem] sm:text-[3.3rem] text-[#f5f2eb]">
+            <h1 className="oz-display-tight text-[1.95rem] sm:text-[3.3rem] text-[#f5f2eb]">
               {t('track.title', 'تتبع حالة طلبك')}
             </h1>
             <p className="text-xs sm:text-sm max-w-md text-[#f5f2eb]/70">

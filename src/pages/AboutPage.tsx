@@ -14,13 +14,13 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
   const { isDark } = useTheme();
 
   return (
-    <div data-oz-scene className="max-w-5xl mx-auto px-3.5 sm:px-6 py-6 sm:py-10 text-right space-y-10 w-full max-w-full overflow-x-hidden">
+    <div data-oz-scene className="max-w-5xl mx-auto px-2.5 sm:px-6 py-3 sm:py-10 text-right space-y-6 sm:space-y-10 w-full max-w-full overflow-x-hidden">
       {/* Architectural Header */}
-      <div className="oz-page-hero px-6 py-10 sm:px-10 sm:py-14 space-y-3">
-        <span className="inline-block text-[11px] font-semibold text-[#d8ae73] uppercase tracking-[0.2em]">
+      <div className="oz-page-hero px-5 py-7 sm:px-10 sm:py-14 space-y-2.5 sm:space-y-3">
+        <span className="inline-block text-[10px] sm:text-[11px] font-semibold text-[#d8ae73] uppercase tracking-[0.18em]">
           + {t('about.title', 'About the Brand')}
         </span>
-        <h1 className="oz-display-tight text-[2.4rem] sm:text-[3.6rem] text-[#f5f2eb]">
+        <h1 className="oz-display-tight text-[2rem] sm:text-[3.6rem] text-[#f5f2eb]">
           {t('about.story_title', 'Our Story at Outfit Zone')}
         </h1>
         <p className="text-xs sm:text-sm text-[#f5f2eb]/70 max-w-2xl leading-relaxed">

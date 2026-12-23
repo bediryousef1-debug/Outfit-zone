@@ -101,18 +101,63 @@ export const WireHome: React.FC<WireHomeProps> = ({
       'More than streetwear, it is your everyday presence. Clean cuts, heavyweight cotton, and real comfort across Egypt.';
 
   const navItems = [
-    { label: isAr ? 'الرئيسية' : 'Home', path: '/' },
-    { label: isAr ? 'الموديلات' : 'Shop', path: '/products' },
-    { label: isAr ? 'عن البراند' : 'Our Story', path: '/about' },
-    { label: isAr ? 'تتبع طلبك' : 'Track', path: '/track' },
+    { label: isAr ? 'الرئيسية' : 'Home', path: '/', mobile: true },
+    { label: isAr ? 'المتجر' : 'Shop', path: '/products', mobile: true },
+    { label: isAr ? 'قصتنا' : 'Our Story', path: '/about', mobile: true },
+    { label: isAr ? 'تتبع طلبك' : 'Track', path: '/track', mobile: false },
   ];
 
   const DiagArrow = isRtl ? ArrowDownLeft : ArrowDownRight;
   const ForwardArrow = isRtl ? ArrowLeft : ArrowRight;
 
+  const renderCard = (product: Product, index: number) => {
+    const name = getLocalizedProductName(product, language);
+    const imgUrl = primaryImage(product);
+    return (
+      <article
+        key={product.id}
+        className={`oz-wire-card is-${index + 1}`}
+        onClick={() => onSelectProduct(product.slug)}
+      >
+        <div className="oz-wire-card-panel">
+          <div className="oz-wire-card-shot">
+            <img
+              src={resolveImageUrl(imgUrl)}
+              srcSet={getResponsiveImageSrcSet(imgUrl)}
+              sizes="(min-width: 900px) 24vw, 48vw"
+              alt={name}
+              loading={index < 2 ? 'eager' : 'lazy'}
+              decoding="async"
+              referrerPolicy="no-referrer"
+            />
+          </div>
+          <div className="oz-wire-card-meta">
+            <span className="oz-wire-card-name">{name}</span>
+            <span className="oz-wire-card-price">
+              {formatPrice(product.price, language)}
+            </span>
+          </div>
+        </div>
+
+        {/* Floating circular button seated concentrically inside the concave notch */}
+        <button
+          type="button"
+          className="oz-wire-card-arrow"
+          onClick={(e) => {
+            e.stopPropagation();
+            onSelectProduct(product.slug);
+          }}
+          aria-label={isAr ? `عرض ${name}` : `View ${name}`}
+        >
+          <ArrowUpRight className="w-4 h-4 stroke-[1.8]" />
+        </button>
+      </article>
+    );
+  };
+
   return (
     <div className="oz-wire" dir={isRtl ? 'rtl' : 'ltr'}>
-      {/* 1. Architectural Rounded Top Bar (matches reference header bar) */}
+      {/* 1. Architectural Top Bar — flush dark bar on mobile (mark + 3 links + pill), floating capsule on desktop */}
       <header className="oz-wire-bar" dir="ltr">
         <button
           type="button"
@@ -120,7 +165,8 @@ export const WireHome: React.FC<WireHomeProps> = ({
           onClick={() => onNavigate('/')}
           aria-label="Outfit Zone"
         >
-          OUTFIT ZONE
+          <span className="oz-wire-brand-word">OUTFIT ZONE</span>
+          <span className="oz-wire-brand-mark" aria-hidden="true">OZ</span>
         </button>
 
         <nav className="oz-wire-nav" aria-label={isAr ? 'التنقل الرئيسي' : 'Main navigation'}>
@@ -128,7 +174,7 @@ export const WireHome: React.FC<WireHomeProps> = ({
             <button
               key={item.path}
               type="button"
-              className={idx === 0 ? 'is-active' : undefined}
+              className={`${idx === 0 ? 'is-active' : ''} ${!item.mobile ? 'is-desktop-only' : ''}`.trim()}
               onClick={() => onNavigate(item.path)}
             >
               {item.label}
@@ -160,17 +206,25 @@ export const WireHome: React.FC<WireHomeProps> = ({
             className="oz-wire-mobile-menu-btn"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-label={isAr ? 'القائمة' : 'Menu'}
+            aria-expanded={mobileMenuOpen}
           >
-            {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            {mobileMenuOpen ? <X className="w-3.5 h-3.5" /> : <Menu className="w-3.5 h-3.5" />}
           </button>
 
           <div className="oz-wire-cta-pill">
             <button
               type="button"
-              className="oz-wire-cta-label hidden sm:inline"
+              className="oz-wire-cta-label hidden min-[900px]:inline"
               onClick={() => onNavigate('/products')}
             >
               {isAr ? 'تسوق الآن' : 'Shop Collection'}
+            </button>
+            <button
+              type="button"
+              className="oz-wire-cta-label-mobile"
+              onClick={() => onNavigate('/products')}
+            >
+              {isAr ? 'تسوق' : 'Shop'}
             </button>
             <button
               type="button"
@@ -178,7 +232,7 @@ export const WireHome: React.FC<WireHomeProps> = ({
               onClick={onOpenCart}
               aria-label={isAr ? 'عربة التسوق' : 'Shopping bag'}
             >
-              <ShoppingBag className="w-4 h-4" />
+              <ShoppingBag className="w-3.5 h-3.5 min-[900px]:w-4 min-[900px]:h-4" />
               {cartCount > 0 && (
                 <span className="oz-wire-cart-badge tabular-nums">{cartCount}</span>
               )}
@@ -187,26 +241,47 @@ export const WireHome: React.FC<WireHomeProps> = ({
         </div>
       </header>
 
-      {/* Mobile Dropdown Nav */}
+      {/* Mobile Drawer with full routes + Language & Theme controls */}
       {mobileMenuOpen && (
         <nav className="oz-wire-mobile-drawer" aria-label={isAr ? 'قائمة الهاتف' : 'Mobile menu'}>
-          {navItems.map((item, idx) => (
+          <div className="oz-wire-mobile-drawer-links">
+            {navItems.map((item, idx) => (
+              <button
+                key={item.path}
+                type="button"
+                className={idx === 0 ? 'is-active' : undefined}
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onNavigate(item.path);
+                }}
+              >
+                {item.label}
+              </button>
+            ))}
             <button
-              key={item.path}
               type="button"
-              className={idx === 0 ? 'is-active' : undefined}
               onClick={() => {
                 setMobileMenuOpen(false);
-                onNavigate(item.path);
+                onNavigate('/account');
               }}
             >
-              {item.label}
+              {isAr ? 'حسابي' : 'Account'}
             </button>
-          ))}
+          </div>
+          <div className="oz-wire-mobile-drawer-utils">
+            <button type="button" onClick={toggleLanguage}>
+              <span>{isAr ? 'Switch to English' : 'التحويل للعربية'}</span>
+              <span className="opacity-70">{isAr ? 'EN' : 'AR'}</span>
+            </button>
+            <button type="button" onClick={toggleTheme}>
+              {isDark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+              <span>{isDark ? (isAr ? 'الوضع الفاتح' : 'Light') : (isAr ? 'الوضع الداكن' : 'Dark')}</span>
+            </button>
+          </div>
         </nav>
       )}
 
-      {/* 2. Signature Hero Stage with 4 Seamless Concave Corner Cutouts */}
+      {/* 2. Signature Hero Stage — 3 cutouts on mobile, 4 cutouts on desktop */}
       <section className="oz-wire-hero" dir="ltr" aria-label={isAr ? 'عرض Outfit Zone الرئيسي' : 'Outfit Zone Hero'}>
         <img
           src={heroPhoto}
@@ -222,7 +297,7 @@ export const WireHome: React.FC<WireHomeProps> = ({
         />
         <div className="oz-wire-hero-scrim" aria-hidden="true" />
 
-        {/* Cutout A + B: Top-left inset preview card + "+ NEW COLLECTION" tab */}
+        {/* Cutout A + B: Top-left tab (mobile) / inset card + tab (desktop) */}
         <div className="oz-wire-inset-tl-wrap">
           <button
             type="button"
@@ -246,12 +321,12 @@ export const WireHome: React.FC<WireHomeProps> = ({
             className="oz-wire-step-tab"
             onClick={() => onNavigate('/products?filter=new')}
           >
-            <Plus className="w-3 h-3" />
+            <Plus className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
             <span>{isAr ? 'تشكيلة جديدة' : 'NEW COLLECTION'}</span>
           </button>
         </div>
 
-        {/* Cutout C: Top-right category pills */}
+        {/* Cutout C: Top-right category pills (visible on both mobile & desktop) */}
         {topCats.length > 0 && (
           <div className="oz-wire-pills-wrap" dir={isRtl ? 'rtl' : 'ltr'}>
             {topCats.map((cat) => (
@@ -267,12 +342,12 @@ export const WireHome: React.FC<WireHomeProps> = ({
           </div>
         )}
 
-        {/* Mid-Left editorial description */}
+        {/* Upper-left (mobile) / Mid-left (desktop) editorial description */}
         <p className="oz-wire-hero-desc" dir={isRtl ? 'rtl' : 'ltr'}>
           {heroDesc}
         </p>
 
-        {/* Mid-Right product pointer callout */}
+        {/* Mid-Right product pointer callout (visible on mobile & desktop) */}
         <button
           type="button"
           className="oz-wire-pointer"
@@ -290,7 +365,7 @@ export const WireHome: React.FC<WireHomeProps> = ({
           </span>
         </button>
 
-        {/* Bottom-Left monumental 2-line display headline */}
+        {/* Bottom-Left monumental 2-line display headline + compact mobile CTA pill */}
         <div className="oz-wire-hero-copy" dir={isRtl ? 'rtl' : 'ltr'}>
           <h1 className={`oz-wire-hero-title ${isAr ? 'is-ar' : ''}`}>
             {isAr ? (
@@ -308,21 +383,31 @@ export const WireHome: React.FC<WireHomeProps> = ({
             )}
           </h1>
 
-          {slides.length > 1 && (
-            <div className="oz-wire-dots" role="tablist" aria-label={isAr ? 'الشرائح' : 'Slides'}>
-              {slides.map((s, idx) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={idx === activeSlide}
-                  className={idx === activeSlide ? 'is-active' : undefined}
-                  onClick={() => onGoToSlide(idx)}
-                  aria-label={`${isAr ? 'شريحة' : 'Slide'} ${idx + 1}`}
-                />
-              ))}
-            </div>
-          )}
+          <div className="oz-wire-hero-cta-row">
+            <button
+              type="button"
+              className="oz-wire-hero-cta"
+              onClick={() => onNavigate(slide?.button_link || '/products')}
+            >
+              {isAr ? 'اكتشف التشكيلة' : 'Explore now'}
+            </button>
+
+            {slides.length > 1 && (
+              <div className="oz-wire-dots" role="tablist" aria-label={isAr ? 'الشرائح' : 'Slides'}>
+                {slides.map((s, idx) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={idx === activeSlide}
+                    className={idx === activeSlide ? 'is-active' : undefined}
+                    onClick={() => onGoToSlide(idx)}
+                    aria-label={`${isAr ? 'شريحة' : 'Slide'} ${idx + 1}`}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Cutout D: Bottom-right preview card */}
@@ -350,22 +435,7 @@ export const WireHome: React.FC<WireHomeProps> = ({
         </div>
       </section>
 
-      {/* Mobile scrollable category pills */}
-      {topCats.length > 0 && (
-        <div className="oz-wire-mobile-cats" aria-label={isAr ? 'الأقسام' : 'Categories'}>
-          {topCats.map((cat) => (
-            <button
-              key={cat.id}
-              type="button"
-              onClick={() => onNavigate(`/category/${cat.slug}`)}
-            >
-              {isAr ? cat.name : cat.name_en || cat.name}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {/* 3. Staggered 4-Card Notched Showcase ("Made for your style") */}
+      {/* 3. Staggered 4-Card Notched Showcase ("Made for your space") */}
       <section className="oz-wire-collection" id="collection">
         <div className="oz-wire-collection-head">
           <h2 className={`oz-wire-collection-title ${isAr ? 'is-ar' : ''}`}>
@@ -391,75 +461,50 @@ export const WireHome: React.FC<WireHomeProps> = ({
                 : 'Discover thoughtfully crafted streetwear that brings together clean silhouettes, everyday comfort, and distinctive character.'}
             </p>
             <span className="oz-wire-diag-arrow" aria-hidden="true">
-              <DiagArrow className="w-8 h-8 stroke-[1.5]" />
+              <DiagArrow className="w-4 h-4 min-[900px]:w-8 min-[900px]:h-8 stroke-[1.7]" />
             </span>
           </div>
         </div>
 
         {pieces.length > 0 ? (
           <div className="oz-wire-grid">
-            {pieces.map((product, index) => {
-              const name = getLocalizedProductName(product, language);
-              const imgUrl = primaryImage(product);
-              return (
-                <article
-                  key={product.id}
-                  className={`oz-wire-card is-${index + 1}`}
-                  onClick={() => onSelectProduct(product.slug)}
-                >
-                  <div className="oz-wire-card-panel">
-                    <div className="oz-wire-card-shot">
-                      <img
-                        src={resolveImageUrl(imgUrl)}
-                        srcSet={getResponsiveImageSrcSet(imgUrl)}
-                        sizes="(min-width: 900px) 24vw, 48vw"
-                        alt={name}
-                        loading={index < 2 ? 'eager' : 'lazy'}
-                        decoding="async"
-                        referrerPolicy="no-referrer"
-                      />
-                    </div>
-                    <div className="oz-wire-card-meta">
-                      <span className="oz-wire-card-name">{name}</span>
-                      <span className="oz-wire-card-price">
-                        {formatPrice(product.price, language)}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Floating circular button seated in the concave top-right notch */}
-                  <button
-                    type="button"
-                    className="oz-wire-card-arrow"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onSelectProduct(product.slug);
-                    }}
-                    aria-label={isAr ? `عرض ${name}` : `View ${name}`}
-                  >
-                    <ArrowUpRight className="w-4 h-4 stroke-[1.8]" />
-                  </button>
-                </article>
-              );
-            })}
+            <div className="oz-wire-col is-a">
+              {pieces[0] && renderCard(pieces[0], 0)}
+              {pieces[2] && renderCard(pieces[2], 2)}
+            </div>
+            <div className="oz-wire-col is-b">
+              {pieces[1] && renderCard(pieces[1], 1)}
+              {pieces[3] && renderCard(pieces[3], 3)}
+            </div>
           </div>
         ) : (
           <div className="oz-wire-grid" aria-busy="true">
-            {[1, 2, 3, 4].map((idx) => (
-              <div
-                key={idx}
-                className={`oz-wire-card is-${idx}`}
-                style={{ pointerEvents: 'none' }}
-              >
-                <div className="oz-wire-card-panel">
-                  <div className="oz-wire-card-shot animate-pulse" />
-                  <div className="oz-wire-card-meta">
-                    <span className="h-3 w-24 rounded-full bg-black/10 dark:bg-white/10 animate-pulse" />
-                    <span className="h-6 w-14 rounded-full bg-black/15 dark:bg-white/15 animate-pulse" />
+            <div className="oz-wire-col is-a">
+              {[1, 3].map((idx) => (
+                <div key={idx} className={`oz-wire-card is-${idx}`} style={{ pointerEvents: 'none' }}>
+                  <div className="oz-wire-card-panel">
+                    <div className="oz-wire-card-shot animate-pulse" />
+                    <div className="oz-wire-card-meta">
+                      <span className="h-3 w-20 rounded-full bg-black/10 dark:bg-white/10 animate-pulse" />
+                      <span className="h-5 w-12 rounded-full bg-black/15 dark:bg-white/15 animate-pulse" />
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
+            <div className="oz-wire-col is-b">
+              {[2, 4].map((idx) => (
+                <div key={idx} className={`oz-wire-card is-${idx}`} style={{ pointerEvents: 'none' }}>
+                  <div className="oz-wire-card-panel">
+                    <div className="oz-wire-card-shot animate-pulse" />
+                    <div className="oz-wire-card-meta">
+                      <span className="h-3 w-20 rounded-full bg-black/10 dark:bg-white/10 animate-pulse" />
+                      <span className="h-5 w-12 rounded-full bg-black/15 dark:bg-white/15 animate-pulse" />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         )}
 

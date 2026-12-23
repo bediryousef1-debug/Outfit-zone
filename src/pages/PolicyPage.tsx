@@ -95,16 +95,16 @@ export const PolicyPage: React.FC<PolicyPageProps> = ({ policy, onNavigate }) =>
   ].filter((item) => item.key !== policy) as { key: PolicyKey; label: string }[];
 
   return (
-    <div className="max-w-4xl mx-auto px-3.5 sm:px-6 py-6 sm:py-10 text-right">
-      <div className="oz-page-hero px-6 py-9 sm:px-10 sm:py-12 mb-8">
+    <div className="max-w-4xl mx-auto px-2.5 sm:px-6 py-3 sm:py-10 text-right">
+      <div className="oz-page-hero px-5 py-6 sm:px-10 sm:py-12 mb-5 sm:mb-8">
         <button
           onClick={() => onNavigate('/')}
-          className="text-xs mb-4 inline-flex items-center gap-1.5 text-[#f5f2eb]/70 hover:text-white cursor-pointer"
+          className="text-xs mb-3 inline-flex items-center gap-1.5 text-[#f5f2eb]/70 hover:text-white cursor-pointer"
         >
           ← الرئيسية
         </button>
 
-        <h1 className="oz-display-tight text-[2.2rem] sm:text-[3.2rem] text-[#f5f2eb] mb-2">
+        <h1 className="oz-display-tight text-[1.95rem] sm:text-[3.2rem] text-[#f5f2eb] mb-2">
           {isAr ? data.title : data.title}
         </h1>
 

@@ -35,7 +35,7 @@
   width: 100%;
   max-width: 1480px;
   margin: 0 auto;
-  padding: 10px 10px 28px;
+  padding: 0 10px 28px;
   box-sizing: border-box;
   -webkit-font-smoothing: antialiased;
 }
@@ -56,7 +56,7 @@ html.dark .oz-wire {
   --oz-w-pill-ink: #0d0d10;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 900px) {
   .oz-wire {
     padding: 14px 18px 40px;
   }
@@ -72,27 +72,34 @@ html.dark .oz-wire {
 .oz-wire-bar {
   position: relative;
   z-index: 30;
-  height: 54px;
-  padding: 0 8px 0 18px;
-  border-radius: 9999px;
+  height: 50px;
+  padding: 0 10px 0 12px;
+  margin-inline: -10px;
+  border-radius: 0 0 18px 18px;
   background: var(--oz-w-bar);
   color: var(--oz-w-bone);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
   margin-bottom: 10px;
 }
 
 html.dark .oz-wire-bar {
-  border: 1px solid rgba(245, 242, 235, 0.08);
+  border-bottom: 1px solid rgba(245, 242, 235, 0.08);
 }
 
 @media (min-width: 900px) {
   .oz-wire-bar {
     height: 60px;
     padding: 0 8px 0 24px;
+    margin-inline: 0;
+    border-radius: 9999px;
     margin-bottom: 12px;
+    gap: 12px;
+  }
+  html.dark .oz-wire-bar {
+    border: 1px solid rgba(245, 242, 235, 0.08);
   }
 }
 
@@ -110,15 +117,43 @@ html.dark .oz-wire-bar {
   line-height: 1;
 }
 
-.oz-wire-nav {
+.oz-wire-brand-word {
   display: none;
+}
+
+.oz-wire-brand-mark {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  background: #f6f4ef;
+  color: #0d0d10;
+  font-family: var(--oz-w-sans);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+@media (min-width: 900px) {
+  .oz-wire-brand-word {
+    display: inline;
+  }
+  .oz-wire-brand-mark {
+    display: none;
+  }
+}
+
+.oz-wire-nav {
+  display: flex;
   align-items: center;
-  gap: clamp(18px, 2.2vw, 32px);
+  gap: 12px;
+  min-width: 0;
 }
 
 @media (min-width: 900px) {
   .oz-wire-nav {
-    display: flex;
+    gap: clamp(18px, 2.2vw, 32px);
     position: absolute;
     left: 50%;
     transform: translateX(-50%);
@@ -128,14 +163,28 @@ html.dark .oz-wire-bar {
 .oz-wire-nav button {
   background: transparent;
   border: 0;
-  padding: 6px 0;
-  color: rgba(246, 244, 239, 0.68);
-  font-size: 13px;
+  padding: 4px 0;
+  color: rgba(246, 244, 239, 0.72);
+  font-size: 11px;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
   position: relative;
   transition: color 0.18s ease;
+}
+
+.oz-wire-nav button.is-desktop-only {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .oz-wire-nav button {
+    padding: 6px 0;
+    font-size: 13px;
+  }
+  .oz-wire-nav button.is-desktop-only {
+    display: inline-block;
+  }
 }
 
 .oz-wire-nav button:hover,
@@ -156,43 +205,51 @@ html.dark .oz-wire-bar {
 .oz-wire-bar-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   flex-shrink: 0;
 }
 
 .oz-wire-icon-btn {
-  width: 34px;
-  height: 34px;
-  border-radius: 9999px;
-  border: 1px solid rgba(246, 244, 239, 0.18);
-  background: transparent;
-  color: rgba(246, 244, 239, 0.88);
-  display: grid;
-  place-items: center;
-  font-size: 11px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
-  flex-shrink: 0;
+  display: none;
 }
 
-.oz-wire-icon-btn:hover {
-  background: rgba(246, 244, 239, 0.12);
-  border-color: rgba(246, 244, 239, 0.36);
-  color: #ffffff;
+@media (min-width: 900px) {
+  .oz-wire-bar-actions {
+    gap: 6px;
+  }
+  .oz-wire-icon-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 9999px;
+    border: 1px solid rgba(246, 244, 239, 0.18);
+    background: transparent;
+    color: rgba(246, 244, 239, 0.88);
+    display: grid;
+    place-items: center;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+    flex-shrink: 0;
+  }
+  .oz-wire-icon-btn:hover {
+    background: rgba(246, 244, 239, 0.12);
+    border-color: rgba(246, 244, 239, 0.36);
+    color: #ffffff;
+  }
 }
 
 /* Signature white pill CTA with embedded dark circle at right edge */
 .oz-wire-cta-pill {
-  height: 40px;
+  height: 30px;
   border-radius: 9999px;
-  background: #ffffff;
+  background: #f6f4ef;
   color: #0d0d10;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 4px 0 14px;
-  font-size: 12px;
+  gap: 6px;
+  padding: 0 3px 0 3px;
+  font-size: 11px;
   font-weight: 700;
   white-space: nowrap;
   flex-shrink: 0;
@@ -202,6 +259,8 @@ html.dark .oz-wire-bar {
 @media (min-width: 900px) {
   .oz-wire-cta-pill {
     height: 44px;
+    background: #ffffff;
+    gap: 8px;
     padding: 0 4px 0 18px;
     font-size: 12.5px;
   }
@@ -218,10 +277,27 @@ html.dark .oz-wire-bar {
   white-space: nowrap;
 }
 
+.oz-wire-cta-label-mobile {
+  background: transparent;
+  border: 0;
+  padding: 0 0 0 7px;
+  color: #0d0d10;
+  font-weight: 800;
+  font-size: 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+@media (min-width: 900px) {
+  .oz-wire-cta-label-mobile {
+    display: none;
+  }
+}
+
 .oz-wire-cta-circle {
   position: relative;
-  width: 32px;
-  height: 32px;
+  width: 24px;
+  height: 24px;
   border-radius: 9999px;
   background: #0d0d10;
   color: #ffffff;
@@ -248,13 +324,13 @@ html.dark .oz-wire-bar {
   position: absolute;
   top: -3px;
   right: -3px;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
   border-radius: 9999px;
   background: #d8ae73;
   color: #0d0d10;
-  font-size: 9px;
+  font-size: 8.5px;
   font-weight: 800;
   display: grid;
   place-items: center;
@@ -264,13 +340,14 @@ html.dark .oz-wire-bar {
 .oz-wire-mobile-menu-btn {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 28px;
+  height: 28px;
   border-radius: 9999px;
   border: 1px solid rgba(246, 244, 239, 0.18);
   background: transparent;
-  color: #ffffff;
+  color: rgba(246, 244, 239, 0.9);
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 @media (min-width: 900px) {
@@ -282,22 +359,39 @@ html.dark .oz-wire-bar {
 .oz-wire-mobile-drawer {
   margin-bottom: 10px;
   padding: 12px;
-  border-radius: 20px;
+  border-radius: 18px;
   background: var(--oz-w-bar);
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: 8px;
 }
 
+.oz-wire-mobile-drawer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.oz-wire-mobile-drawer-utils {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(246, 244, 239, 0.12);
+}
+
 .oz-wire-mobile-drawer button {
-  padding: 8px 14px;
+  padding: 7px 13px;
   border-radius: 9999px;
   background: rgba(255, 255, 255, 0.08);
   color: #f6f4ef;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
   border: 0;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .oz-wire-mobile-drawer button.is-active {
@@ -305,25 +399,26 @@ html.dark .oz-wire-bar {
   color: #0d0d10;
 }
 
-/* ---------- 2. HERO STAGE WITH 4 CONCAVE CUTOUTS ---------- */
+/* ---------- 2. HERO STAGE WITH CONCAVE CUTOUTS ---------- */
 .oz-wire-hero {
   position: relative;
-  border-radius: 26px;
+  border-radius: 22px;
   background: var(--oz-w-hero);
   overflow: hidden;
   isolation: isolate;
-  aspect-ratio: 0.78;
-  min-height: 490px;
-  max-height: 760px;
+  height: clamp(390px, 50svh, 460px);
   width: 100%;
-  --cut-r: 22px;
+  --cut-r: 16px;
 }
 
 @media (min-width: 640px) {
   .oz-wire-hero {
+    height: auto;
     aspect-ratio: 1.38;
     min-height: 480px;
     max-height: 660px;
+    border-radius: 26px;
+    --cut-r: 22px;
   }
 }
 
@@ -357,18 +452,18 @@ html.dark .oz-wire-bar {
     linear-gradient(180deg, rgba(10, 10, 13, 0.48) 0%, rgba(10, 10, 13, 0.06) 35%, rgba(10, 10, 13, 0.25) 62%, rgba(10, 10, 13, 0.88) 100%);
 }
 
-/* --- Cutout A: Top-left inset thumbnail card --- */
+/* --- Cutout A+B: Top-left tab (mobile) / inset card + tab (desktop) --- */
 .oz-wire-inset-tl-wrap {
   position: absolute;
   top: 0;
   left: 0;
   z-index: 12;
   background: var(--oz-w-frame);
-  padding: 0 8px 8px 0;
-  border-bottom-right-radius: 22px;
+  padding: 0 6px 6px 0;
+  border-bottom-right-radius: 18px;
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: 6px;
 }
 
 /* Concave fillet below the top-left wrap */
@@ -383,18 +478,30 @@ html.dark .oz-wire-bar {
   background: radial-gradient(circle at 100% 100%, transparent calc(var(--cut-r) - 0.5px), var(--oz-w-frame) var(--cut-r));
 }
 
+/* Hide top-left square preview card on mobile to match mobile wireframe */
 .oz-wire-inset-tl {
-  position: relative;
-  width: 96px;
-  height: 104px;
-  border-radius: 16px;
-  overflow: hidden;
-  background: #141418;
-  border: 0;
-  padding: 0;
-  cursor: pointer;
-  flex-shrink: 0;
-  display: block;
+  display: none;
+}
+
+@media (min-width: 640px) {
+  .oz-wire-inset-tl-wrap {
+    padding: 0 8px 8px 0;
+    border-bottom-right-radius: 22px;
+    gap: 8px;
+  }
+  .oz-wire-inset-tl {
+    position: relative;
+    width: 112px;
+    height: 116px;
+    border-radius: 16px;
+    overflow: hidden;
+    background: #141418;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: block;
+  }
 }
 
 @media (min-width: 768px) {
@@ -433,13 +540,13 @@ html.dark .oz-wire-bar {
 
 .oz-wire-inset-caption {
   position: absolute;
-  inset-inline: 6px;
-  bottom: 6px;
-  padding: 5px 8px;
+  inset-inline: 5px;
+  bottom: 5px;
+  padding: 4px 7px;
   border-radius: 9999px;
-  background: rgba(13, 13, 16, 0.88);
+  background: rgba(13, 13, 16, 0.9);
   color: #f6f4ef;
-  font-size: 9px;
+  font-size: 8.5px;
   font-weight: 700;
   text-align: center;
   white-space: nowrap;
@@ -457,24 +564,23 @@ html.dark .oz-wire-bar {
   }
 }
 
-/* --- Cutout B: "+ NEW COLLECTION" step tab tucked beside TL inset --- */
+/* --- Cutout B: "+ NEW COLLECTION" step tab --- */
 .oz-wire-step-tab {
   position: relative;
-  height: 36px;
-  padding: 0 14px;
+  height: 28px;
+  padding: 0 11px;
   border-radius: 9999px;
   background: #0d0d10;
   color: #f6f4ef;
   border: 0;
-  font-size: 9.5px;
+  font-size: 8.5px;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   cursor: pointer;
   white-space: nowrap;
-  margin-top: 2px;
   transition: transform 0.18s ease, background-color 0.18s ease;
 }
 
@@ -486,6 +592,16 @@ html.dark .oz-wire-step-tab {
 .oz-wire-step-tab:hover {
   transform: translateY(-1px);
   background: #1c1c22;
+}
+
+@media (min-width: 640px) {
+  .oz-wire-step-tab {
+    height: 36px;
+    padding: 0 14px;
+    font-size: 9.5px;
+    gap: 6px;
+    margin-top: 2px;
+  }
 }
 
 @media (min-width: 768px) {
@@ -509,21 +625,23 @@ html.dark .oz-wire-step-tab {
   background: radial-gradient(circle at 100% 100%, transparent calc(var(--cut-r) - 0.5px), var(--oz-w-frame) var(--cut-r));
 }
 
-/* --- Cutout C: Top-right category pills cluster --- */
+/* --- Cutout C: Top-right category pills cluster (visible on mobile & desktop!) --- */
 .oz-wire-pills-wrap {
-  display: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 12;
+  background: var(--oz-w-frame);
+  padding: 0 0 6px 6px;
+  border-bottom-left-radius: 18px;
 }
 
 @media (min-width: 640px) {
   .oz-wire-pills-wrap {
-    display: flex;
-    align-items: center;
     gap: 6px;
-    position: absolute;
-    top: 0;
-    right: 0;
-    z-index: 12;
-    background: var(--oz-w-frame);
     padding: 0 0 10px 10px;
     border-bottom-left-radius: 24px;
   }
@@ -552,13 +670,16 @@ html.dark .oz-wire-step-tab {
 }
 
 .oz-wire-cat-pill {
-  height: 36px;
-  padding: 0 14px;
+  height: 28px;
+  padding: 0 9px;
+  max-width: 72px;
+  overflow: hidden;
+  text-overflow: ellipsis;
   border-radius: 9999px;
   background: #0d0d10;
   color: #f6f4ef;
   border: 0;
-  font-size: 11px;
+  font-size: 9.5px;
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
@@ -575,6 +696,15 @@ html.dark .oz-wire-cat-pill {
   transform: translateY(-1px);
 }
 
+@media (min-width: 640px) {
+  .oz-wire-cat-pill {
+    height: 36px;
+    padding: 0 14px;
+    max-width: none;
+    font-size: 11px;
+  }
+}
+
 @media (min-width: 1024px) {
   .oz-wire-cat-pill {
     height: 40px;
@@ -583,18 +713,33 @@ html.dark .oz-wire-cat-pill {
   }
 }
 
-/* --- Mid-Left editorial description --- */
+/* --- Upper-Left editorial description --- */
 .oz-wire-hero-desc {
   position: absolute;
-  left: 16px;
-  top: 38%;
+  left: 14px;
+  top: 13.5%;
   z-index: 8;
-  max-width: 220px;
+  max-width: 185px;
   margin: 0;
-  font-size: 11.5px;
-  line-height: 1.6;
+  font-size: 10.5px;
+  line-height: 1.5;
   color: rgba(246, 244, 239, 0.9);
-  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.65);
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.72);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+@media (min-width: 640px) {
+  .oz-wire-hero-desc {
+    left: 22px;
+    top: 38%;
+    max-width: 240px;
+    font-size: 12px;
+    line-height: 1.6;
+    -webkit-line-clamp: 4;
+  }
 }
 
 @media (min-width: 768px) {
@@ -615,26 +760,28 @@ html.dark .oz-wire-cat-pill {
   }
 }
 
-/* --- Mid-Right pointer target callout --- */
+/* --- Mid-Right pointer target callout (visible on mobile & desktop!) --- */
 .oz-wire-pointer {
-  display: none;
+  position: absolute;
+  right: 12px;
+  top: 44%;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  color: #f6f4ef;
+  text-align: left;
 }
 
 @media (min-width: 640px) {
   .oz-wire-pointer {
-    position: absolute;
     right: 24px;
     top: 48%;
-    z-index: 8;
-    display: flex;
-    align-items: center;
     gap: 10px;
-    background: transparent;
-    border: 0;
-    padding: 0;
-    cursor: pointer;
-    color: #f6f4ef;
-    text-align: left;
   }
 }
 
@@ -646,16 +793,16 @@ html.dark .oz-wire-cat-pill {
 }
 
 .oz-wire-pointer-dot {
-  width: 9px;
-  height: 9px;
+  width: 7px;
+  height: 7px;
   border-radius: 9999px;
   background: #ffffff;
-  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.22);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.24);
   flex-shrink: 0;
 }
 
 .oz-wire-pointer-line {
-  width: 44px;
+  width: 20px;
   height: 1px;
   background: rgba(255, 255, 255, 0.65);
   flex-shrink: 0;
@@ -664,34 +811,55 @@ html.dark .oz-wire-cat-pill {
 .oz-wire-pointer-meta {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  max-width: 165px;
+  gap: 1px;
+  max-width: 108px;
 }
 
 .oz-wire-pointer-name {
-  font-size: 11.5px;
+  font-size: 9.5px;
   font-weight: 700;
   color: #ffffff;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.65);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.72);
 }
 
 .oz-wire-pointer-price {
-  font-size: 11px;
+  font-size: 9px;
   font-weight: 600;
   color: rgba(246, 244, 239, 0.85);
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.65);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.72);
 }
 
-/* --- Bottom-Left monumental serif headline --- */
+@media (min-width: 640px) {
+  .oz-wire-pointer-dot {
+    width: 9px;
+    height: 9px;
+    box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.22);
+  }
+  .oz-wire-pointer-line {
+    width: 44px;
+  }
+  .oz-wire-pointer-meta {
+    gap: 2px;
+    max-width: 165px;
+  }
+  .oz-wire-pointer-name {
+    font-size: 11.5px;
+  }
+  .oz-wire-pointer-price {
+    font-size: 11px;
+  }
+}
+
+/* --- Bottom-Left monumental serif headline + compact pill CTA --- */
 .oz-wire-hero-copy {
   position: absolute;
-  left: 16px;
-  right: 122px;
-  bottom: 18px;
+  left: 14px;
+  right: 112px;
+  bottom: 14px;
   z-index: 8;
 }
 
@@ -716,8 +884,8 @@ html.dark .oz-wire-cat-pill {
   font-family: var(--oz-w-serif);
   font-weight: 400;
   color: #ffffff;
-  font-size: clamp(32px, 8.2vw, 48px);
-  line-height: 0.94;
+  font-size: clamp(27px, 7.6vw, 38px);
+  line-height: 0.96;
   letter-spacing: -0.015em;
   text-shadow: 0 4px 28px rgba(0, 0, 0, 0.45);
   text-wrap: balance;
@@ -726,7 +894,7 @@ html.dark .oz-wire-cat-pill {
 .oz-wire-hero-title.is-ar {
   font-family: var(--oz-w-ar-display);
   font-weight: 700;
-  font-size: clamp(30px, 7.6vw, 46px);
+  font-size: clamp(25px, 7vw, 34px);
   line-height: 1.12;
   letter-spacing: 0;
 }
@@ -734,6 +902,7 @@ html.dark .oz-wire-cat-pill {
 @media (min-width: 768px) {
   .oz-wire-hero-title {
     font-size: clamp(46px, 5.4vw, 78px);
+    line-height: 0.94;
   }
   .oz-wire-hero-title.is-ar {
     font-size: clamp(42px, 5vw, 72px);
@@ -750,11 +919,49 @@ html.dark .oz-wire-cat-pill {
   color: #d8ae73;
 }
 
+.oz-wire-hero-cta-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.oz-wire-hero-cta {
+  height: 28px;
+  padding: 0 13px;
+  border-radius: 9999px;
+  background: #f6f4ef;
+  color: #0d0d10;
+  border: 0;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.18s ease, background-color 0.18s ease;
+}
+
+.oz-wire-hero-cta:hover {
+  background: #ffffff;
+  transform: translateY(-1px);
+}
+
+@media (min-width: 768px) {
+  .oz-wire-hero-cta {
+    display: none;
+  }
+}
+
 .oz-wire-dots {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin-top: 12px;
+  gap: 5px;
+}
+
+@media (min-width: 768px) {
+  .oz-wire-dots {
+    gap: 6px;
+    margin-top: 2px;
+  }
 }
 
 .oz-wire-dots button {
@@ -769,7 +976,7 @@ html.dark .oz-wire-cat-pill {
 }
 
 .oz-wire-dots button.is-active {
-  width: 22px;
+  width: 20px;
   background: #ffffff;
 }
 
@@ -780,8 +987,8 @@ html.dark .oz-wire-cat-pill {
   bottom: 0;
   z-index: 12;
   background: var(--oz-w-frame);
-  padding: 8px 0 0 8px;
-  border-top-left-radius: 22px;
+  padding: 6px 0 0 6px;
+  border-top-left-radius: 18px;
 }
 
 .oz-wire-inset-br-wrap::before {
@@ -808,9 +1015,9 @@ html.dark .oz-wire-cat-pill {
 
 .oz-wire-inset-br {
   position: relative;
-  width: 98px;
-  height: 102px;
-  border-radius: 16px;
+  width: 90px;
+  height: 88px;
+  border-radius: 13px;
   overflow: hidden;
   background: #141418;
   border: 0;
@@ -838,41 +1045,9 @@ html.dark .oz-wire-cat-pill {
   }
 }
 
-/* Mobile-only category chips tucked neatly right under hero */
-.oz-wire-mobile-cats {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  overflow-x: auto;
-  padding: 14px 2px 4px;
-  scrollbar-width: none;
-}
-
-.oz-wire-mobile-cats::-webkit-scrollbar {
-  display: none;
-}
-
-@media (min-width: 640px) {
-  .oz-wire-mobile-cats {
-    display: none;
-  }
-}
-
-.oz-wire-mobile-cats button {
-  flex-shrink: 0;
-  padding: 7px 14px;
-  border-radius: 9999px;
-  background: var(--oz-w-pill-bg);
-  color: var(--oz-w-pill-ink);
-  font-size: 11.5px;
-  font-weight: 700;
-  border: 0;
-  cursor: pointer;
-}
-
-/* ---------- 3. STAGGERED COLLECTION BAND ("Made for your style") ---------- */
+/* ---------- 3. STAGGERED COLLECTION BAND ("Made for your space") ---------- */
 .oz-wire-collection {
-  padding: 46px 4px 24px;
+  padding: 28px 2px 20px;
 }
 
 @media (min-width: 768px) {
@@ -881,21 +1056,25 @@ html.dark .oz-wire-cat-pill {
   }
 }
 
+/* Asymmetric stepped heading matching mobile wireframe */
 .oz-wire-collection-head {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 18px;
-  margin-bottom: 34px;
+  align-items: flex-start;
+  text-align: start;
+  gap: 10px;
+  margin-bottom: 24px;
+  padding-inline-start: 16%;
+  padding-inline-end: 4%;
 }
 
 @media (min-width: 900px) {
   .oz-wire-collection-head {
     max-width: 760px;
     margin: 0 auto 56px;
-    align-items: flex-start;
-    text-align: start;
+    padding-inline-start: 0;
+    padding-inline-end: 0;
+    gap: 18px;
   }
 }
 
@@ -903,7 +1082,7 @@ html.dark .oz-wire-cat-pill {
   margin: 0;
   font-family: var(--oz-w-serif);
   font-weight: 400;
-  font-size: clamp(38px, 6.2vw, 68px);
+  font-size: clamp(30px, 8.2vw, 42px);
   line-height: 0.94;
   color: var(--oz-w-ink);
   letter-spacing: -0.02em;
@@ -913,55 +1092,101 @@ html.dark .oz-wire-cat-pill {
 .oz-wire-collection-title.is-ar {
   font-family: var(--oz-w-ar-display);
   font-weight: 700;
-  font-size: clamp(34px, 5.4vw, 62px);
+  font-size: clamp(28px, 7.2vw, 40px);
   line-height: 1.1;
   letter-spacing: 0;
+}
+
+@media (min-width: 900px) {
+  .oz-wire-collection-title {
+    font-size: clamp(44px, 6.2vw, 68px);
+  }
+  .oz-wire-collection-title.is-ar {
+    font-size: clamp(40px, 5.4vw, 62px);
+  }
 }
 
 .oz-wire-collection-subrow {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 20px;
+  justify-content: space-between;
+  gap: 12px;
   width: 100%;
+  padding-inline-start: 12%;
 }
 
 @media (min-width: 900px) {
   .oz-wire-collection-subrow {
-    justify-content: space-between;
+    gap: 20px;
     padding-inline-start: clamp(60px, 14vw, 180px);
   }
 }
 
 .oz-wire-collection-desc {
   margin: 0;
-  max-width: 340px;
-  font-size: 13px;
-  line-height: 1.65;
+  max-width: 215px;
+  font-size: 11px;
+  line-height: 1.55;
   color: var(--oz-w-muted);
 }
 
+@media (min-width: 900px) {
+  .oz-wire-collection-desc {
+    max-width: 340px;
+    font-size: 13px;
+    line-height: 1.65;
+  }
+}
+
 .oz-wire-diag-arrow {
-  width: 40px;
-  height: 40px;
-  color: var(--oz-w-ink);
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--oz-w-pill-bg);
+  color: var(--oz-w-pill-ink);
   flex-shrink: 0;
   display: grid;
   place-items: center;
 }
 
-/* 4-column staggered showcase matching the reference staircase rhythm */
+@media (min-width: 900px) {
+  .oz-wire-diag-arrow {
+    width: 40px;
+    height: 40px;
+    background: transparent;
+    color: var(--oz-w-ink);
+    border-radius: 0;
+  }
+}
+
+/* Mobile: 2-column counter-staggered stack (Card 1+3 left, Card 2+4 right) */
 .oz-wire-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  align-items: start;
+  display: flex;
+  gap: 11px;
+  align-items: flex-start;
+}
+
+.oz-wire-col {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.oz-wire-col.is-b {
+  margin-top: 18px;
 }
 
 @media (min-width: 900px) {
   .oz-wire-grid {
+    display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 22px;
+    align-items: start;
+  }
+  .oz-wire-col {
+    display: contents;
   }
 }
 
@@ -971,44 +1196,34 @@ html.dark .oz-wire-cat-pill {
   cursor: pointer;
 }
 
-/* Staggered wave heights matching the reference wireframe */
-.oz-wire-card.is-1 {
-  margin-top: 0;
-}
-.oz-wire-card.is-2 {
-  margin-top: 22px;
-}
-.oz-wire-card.is-3 {
-  margin-top: 8px;
-}
-.oz-wire-card.is-4 {
-  margin-top: 28px;
-}
-
 @media (min-width: 900px) {
   .oz-wire-card.is-1 {
+    order: 1;
     margin-top: 0;
   }
   .oz-wire-card.is-2 {
+    order: 2;
     margin-top: 46px;
   }
   .oz-wire-card.is-3 {
+    order: 3;
     margin-top: 90px;
   }
   .oz-wire-card.is-4 {
+    order: 4;
     margin-top: 22px;
   }
 }
 
 .oz-wire-card-panel {
   position: relative;
-  border-radius: 22px;
+  border-radius: 20px;
   background: var(--oz-w-card);
   overflow: hidden;
-  padding: 10px 10px 14px;
-  --oz-w-cut-cx: calc(100% - 22px);
-  --oz-w-cut-cy: 22px;
-  --oz-w-cut: 30px;
+  padding: 8px 8px 11px;
+  --oz-w-cut-cx: calc(100% - 20px);
+  --oz-w-cut-cy: 20px;
+  --oz-w-cut: 27px;
   -webkit-mask-image:
     radial-gradient(circle var(--oz-w-cut) at var(--oz-w-cut-cx) var(--oz-w-cut-cy), transparent calc(var(--oz-w-cut) - 0.5px), #000 var(--oz-w-cut)),
     linear-gradient(#000, #000);
@@ -1034,13 +1249,28 @@ html.dark .oz-wire-cat-pill {
   transform: translateY(-4px);
 }
 
+/* Mobile alternating tall/short card heights matching mobile wireframe */
 .oz-wire-card-shot {
   position: relative;
   width: 100%;
-  aspect-ratio: 3 / 3.7;
-  border-radius: 14px;
+  aspect-ratio: 3 / 3.65;
+  border-radius: 13px;
   overflow: hidden;
   background: rgba(128, 128, 128, 0.08);
+}
+
+.oz-wire-card.is-2 .oz-wire-card-shot,
+.oz-wire-card.is-3 .oz-wire-card-shot {
+  aspect-ratio: 3 / 3.05;
+}
+
+@media (min-width: 900px) {
+  .oz-wire-card-shot,
+  .oz-wire-card.is-2 .oz-wire-card-shot,
+  .oz-wire-card.is-3 .oz-wire-card-shot {
+    aspect-ratio: 3 / 3.7;
+    border-radius: 14px;
+  }
 }
 
 .oz-wire-card-shot img {
@@ -1060,12 +1290,19 @@ html.dark .oz-wire-cat-pill {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  margin-top: 12px;
+  gap: 6px;
+  margin-top: 9px;
+}
+
+@media (min-width: 900px) {
+  .oz-wire-card-meta {
+    gap: 8px;
+    margin-top: 12px;
+  }
 }
 
 .oz-wire-card-name {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--oz-w-card-text);
   white-space: nowrap;
@@ -1082,24 +1319,31 @@ html.dark .oz-wire-cat-pill {
 
 .oz-wire-card-price {
   flex-shrink: 0;
-  padding: 5px 11px;
+  padding: 4px 8px;
   border-radius: 9999px;
   background: var(--oz-w-pill-bg);
   color: var(--oz-w-pill-ink);
-  font-size: 11px;
+  font-size: 9.5px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-/* Floating circular arrow button seated cleanly inside the concave notch */
+@media (min-width: 900px) {
+  .oz-wire-card-price {
+    padding: 5px 11px;
+    font-size: 11px;
+  }
+}
+
+/* Floating circular arrow button seated concentrically inside the concave notch */
 .oz-wire-card-arrow {
   position: absolute;
   top: 0;
   right: 0;
   z-index: 6;
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   border-radius: 9999px;
   background: var(--oz-w-notch-btn);
   color: var(--oz-w-notch-ink);

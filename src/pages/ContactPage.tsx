@@ -10,13 +10,13 @@ export const ContactPage: React.FC = () => {
   const { isRtl } = useLanguage();
 
   return (
-    <div data-oz-scene className="max-w-5xl mx-auto px-3.5 sm:px-6 py-6 sm:py-10 text-right space-y-8 w-full max-w-full overflow-x-hidden">
+    <div data-oz-scene className="max-w-5xl mx-auto px-2.5 sm:px-6 py-3 sm:py-10 text-right space-y-5 sm:space-y-8 w-full max-w-full overflow-x-hidden">
       {/* Architectural Header */}
-      <div className="oz-page-hero px-6 py-10 sm:px-10 sm:py-12 space-y-3">
-        <span className="inline-block text-[11px] font-semibold text-[#d8ae73] uppercase tracking-[0.2em]">
+      <div className="oz-page-hero px-5 py-7 sm:px-10 sm:py-12 space-y-2.5 sm:space-y-3">
+        <span className="inline-block text-[10px] sm:text-[11px] font-semibold text-[#d8ae73] uppercase tracking-[0.18em]">
           + {isRtl ? 'خدمة العملاء والدعم' : 'Customer Support'}
         </span>
-        <h1 className="oz-display-tight text-[2.3rem] sm:text-[3.4rem] text-[#f5f2eb]">
+        <h1 className="oz-display-tight text-[1.95rem] sm:text-[3.4rem] text-[#f5f2eb]">
           {isRtl ? 'تواصل مع Outfit Zone' : 'Contact Outfit Zone'}
         </h1>
         <p className="text-xs sm:text-sm text-[#f5f2eb]/70 max-w-xl leading-relaxed">
