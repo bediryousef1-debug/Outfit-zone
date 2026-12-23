@@ -763,6 +763,16 @@ const LanguageContext = createContext<LanguageContextType | undefined>(undefined
 const getInitialLanguage = (): Language => {
   if (typeof window === 'undefined') return 'ar';
 
+  // A shared link can name the language: ?lang=en opens the English page, which
+  // is also the URL the hreflang alternates point at.
+  try {
+    const fromQuery = new URLSearchParams(window.location.search).get('lang');
+    if (fromQuery === 'en' || fromQuery === 'ar') {
+      localStorage.setItem('oz_lang', fromQuery);
+      return fromQuery;
+    }
+  } catch {}
+
   try {
     const saved = localStorage.getItem('oz_lang');
 
@@ -780,9 +790,10 @@ export const LanguageProvider: React.FC<{
   const [language, setLanguageState] =
     useState<Language>(getInitialLanguage);
 
-  // English lays out left-to-right and Arabic right-to-left. The geometry of
-  // each language follows its own direction; nothing is mirrored mid-sentence.
-  const direction: 'rtl' | 'ltr' = language === 'en' ? 'ltr' : 'rtl';
+  // The application layout geometry is permanently locked to RTL across both Arabic and English.
+  // This guarantees that switching language only changes text content and never reverses or
+  // mirrors the header, navbar, hero slider, product cards, buttons, drawers, or sidebar.
+  const direction: 'rtl' | 'ltr' = 'rtl';
 
   const isRtl = language === 'ar';
 
@@ -804,10 +815,8 @@ export const LanguageProvider: React.FC<{
 
   useEffect(() => {
     try {
-      // The document direction follows the active language: Arabic reads right to
-      // left, English reads left to right, so an English full stop lands at the
-      // end of the line instead of the start.
-      document.documentElement.dir = language === 'en' ? 'ltr' : 'rtl';
+      // Keep document direction permanently locked to 'rtl' so that layout architecture is fixed
+      document.documentElement.dir = 'rtl';
       document.documentElement.lang = language;
       localStorage.setItem('oz_lang', language);
     } catch {}

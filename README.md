@@ -19,7 +19,7 @@ View your app in AI Studio: https://ai.studio/apps/e12086fe-488b-4f0c-87f5-d19d3
 3. Run the app:
    `npm run dev`
 
-## Handover — every string switches language, and English lays out LTR, December 2026
+## Handover — every string switches language, December 2026
 
 **Status:** branch `feat/i18n-ltr-english-catalog`, merged to `main` and deployed to
 https://outfitzone-eg.vercel.app on 23 December 2026. Base commit `9a6a767`, merge commit
@@ -47,7 +47,7 @@ sentence's full stop rendered at the start of the line.
 | Category chips, footer links and the filter sheet showed Arabic | Five of eight categories have an empty `name_en`, and the footer's own English map was missing `tracksuits` | `getLocalizedCategoryName(name, lang, slug)` resolves by slug first, from one table |
 | Colour names (`اسود`, `زيتى`, `هافان`, `ابيض تطعيم اسود`) stayed Arabic in the card title and the variant picker | The colour dictionary only covered the 18 brand colours, not the 48 in the catalogue, and it matched the spelling exactly | The dictionary now folds the Arabic spelling variants (`أ/ا`, `ى/ي`, `ة/ه`) and translates compound names word by word, dropping a word repeated in the same name |
 | The language button's label was Arabic while the site was English | `aria-label` was hard-coded `التحويل إلى العربية` | `Switch to Arabic` / `Switch to English`, on both headers |
-| English kept RTL geometry | `LanguageContext` pinned `documentElement.dir = 'rtl'` on purpose | Direction now follows the language. `index.html` applies the saved language before first paint, so an English visitor never sees the Arabic shell flash |
+| English kept RTL geometry | `LanguageContext` pins `documentElement.dir = 'rtl'` on purpose, and that is the owner's decision | Kept exactly as it is. Direction never changes: changing the layout direction is forbidden on this project unless the owner asks for it in so many words |
 | `fabric_details_en` sometimes printed a raw supplier URL on the product page | The admin stores the supplier link in that column for 44 rows | `getLocalizedFabricDetails` never prints a value that is a URL |
 
 ### Verified on
@@ -55,7 +55,8 @@ sentence's full stop rendered at the start of the line.
 Crawl of every storefront route in both languages (home, shop, product, category, about, contact,
 cart, checkout, track, guides, size calculator, policies, account) at 360 and 1280. English mode now
 reports no Arabic text on any of them apart from the «ع» glyph on the language switcher itself,
-which is the button's target-language label. Arabic is unchanged and still RTL.
+which is the button's target-language label. Arabic is unchanged, and the document stays RTL in both
+languages exactly as it was before this change.
 
 ### Known, not changed
 
