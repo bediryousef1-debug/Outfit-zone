@@ -595,6 +595,27 @@ export const HomePage: React.FC<HomePageProps> = ({
             </div>
           </div>
 
+          {/* Compact category navigation sits on the hero frame, matching the reference layout. */}
+          {activeCategories.length > 0 && (
+            <nav className="oz-hero-categories" aria-label={language === "en" ? "Shop categories" : "أقسام التسوق"}>
+              {activeCategories.slice(0, 3).map((cat) => (
+                <button key={cat.id} type="button" onClick={() => handleCategoryNavigate(cat.id)}>
+                  {language === "en" ? cat.name_en || cat.name : cat.name}
+                </button>
+              ))}
+            </nav>
+          )}
+
+          {/* Small editorial product tile, anchored to the hero edge without covering the headline. */}
+          {featuredProducts[0] && (
+            <button type="button" className="oz-hero-feature" onClick={() => onSelectProduct(featuredProducts[0].slug)} aria-label={language === "en" ? "View featured product" : "عرض المنتج المميز"}>
+              <img src={resolveImageUrl(featuredProducts[0].images?.find((image) => image.is_primary)?.image_url || featuredProducts[0].images?.[0]?.image_url)} alt="" aria-hidden="true" />
+              <span>
+                <small>{language === "en" ? "FEATURED PIECE" : "قطعة مختارة"}</small>
+                <strong>{language === "en" ? featuredProducts[0].name_en || featuredProducts[0].name : featuredProducts[0].name}</strong>
+              </span>
+            </button>
+          )}
           {/* Vertical scroll hint on the trailing edge. */}
           <div
             aria-hidden="true"
@@ -785,8 +806,8 @@ export const HomePage: React.FC<HomePageProps> = ({
           }}
         />
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 pt-14 pb-16 sm:pt-20 sm:pb-24">
-          <div className="max-w-[36rem] mx-auto text-center" data-reveal>
+        <div className="oz-collection-inner relative max-w-7xl mx-auto px-4 sm:px-6 pt-14 pb-16 sm:pt-20 sm:pb-24">
+          <div className="oz-collection-intro max-w-[36rem] mx-auto text-center" data-reveal>
             <span className="font-mono text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.22em] text-[#8a6a1f] block mb-4">
               {language === 'en' ? 'THE COLLECTION' : 'التشكيلة'}
             </span>
@@ -820,7 +841,7 @@ export const HomePage: React.FC<HomePageProps> = ({
 
           <div className="mt-8 sm:mt-12">
             {isLoading ? (
-              <div className="grid grid-cols-2 items-start gap-x-3 gap-y-4 sm:gap-x-5 lg:grid-cols-12 lg:gap-x-6">
+              <div className="oz-product-grid grid grid-cols-2 items-start gap-x-3 gap-y-4 sm:gap-x-5 lg:grid-cols-12 lg:gap-x-6">
                 {[0, 1, 2, 3].map((i) => (
                   <div
                     key={i}
@@ -852,7 +873,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 {collectionPieces.map((product, idx) => (
                   <div
                     key={product.id}
-                    className={`min-w-0 lg:col-span-3 ${STAGGER_OFFSETS[idx] ?? ''}`}
+                    className={`oz-product-slot min-w-0 lg:col-span-3 ${STAGGER_OFFSETS[idx] ?? ''}`}
                   >
                     <ProductCard
                       product={product}
