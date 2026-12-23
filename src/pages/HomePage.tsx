@@ -19,6 +19,7 @@ import {
 import { Product, ProductReview } from '../types';
 import { api } from '../services/api';
 import { ProductCard } from '../components/product/ProductCard';
+import { HomePieceCard } from '../components/home/HomePieceCard';
 import { OutfitZoneLogo } from '../components/common/OutfitZoneLogo';
 import { useStore } from '../context/StoreContext';
 import { useTheme } from '../context/ThemeContext';
@@ -592,10 +593,13 @@ export const HomePage: React.FC<HomePageProps> = ({
               className="absolute inset-0 bg-[radial-gradient(ellipse_at_55%_25%,transparent_38%,rgba(0,0,0,0.42)_100%)]"
             />
 
-            {/* One thin translucent strip inside the top of the card: wordmark,
-                a few small links, one light pill. It carries the call to action
-                the hero itself no longer has. */}
-            <div className="absolute inset-x-0 top-0 z-30 flex items-center justify-between gap-3 border-b border-white/15 bg-black/25 px-3 py-2.5 backdrop-blur-md sm:px-5 sm:py-3">
+            {/* A rounded bar inside the card's top edge: wordmark at the left,
+                links centred, one light pill at the right. Physical left/right
+                only, so Arabic inside it can never move it. */}
+            <div
+              dir="ltr"
+              className="absolute left-[0.7%] right-[0.7%] top-[1%] z-30 flex items-center justify-between gap-3 rounded-[12px] bg-black/45 px-3 py-2 backdrop-blur-md sm:px-4"
+            >
               <button
                 type="button"
                 onClick={() => onNavigate('/')}
@@ -605,7 +609,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 <OutfitZoneLogo
                   variant="lockup"
                   appearance="on-dark"
-                  className="h-8 w-auto sm:h-9"
+                  className="h-7 w-auto sm:h-8"
                 />
               </button>
 
@@ -619,6 +623,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                     key={link.path}
                     type="button"
                     onClick={() => onNavigate(link.path)}
+                    dir="rtl"
                     className="text-[11px] font-semibold text-white/75 transition-colors hover:text-white cursor-pointer"
                   >
                     {link.label}
@@ -629,44 +634,69 @@ export const HomePage: React.FC<HomePageProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('/products')}
-                className="shrink-0 rounded-full bg-[#f4f1ea] px-3.5 py-1.5 text-[11px] font-bold text-[#14140f] transition-colors hover:bg-[var(--oz-accent)] cursor-pointer sm:px-4 sm:py-2"
+                dir="rtl"
+                className="shrink-0 rounded-full bg-[#f4f1ea] px-3.5 py-1.5 text-[11px] font-bold text-[#14140f] transition-colors hover:bg-[var(--oz-accent)] cursor-pointer sm:px-4"
               >
                 {language === 'en' ? 'Shop collection' : 'تسوّق التشكيلة'}
               </button>
             </div>
 
-            {/* Small dark card at the top start corner, and the new-collection
-                pill beside it. They sit in one row so they can never collide,
-                whatever the length of the caption or the language. */}
-            <div className="absolute start-3 top-[68px] z-20 flex items-center gap-2 sm:start-5 sm:top-[76px] sm:gap-2.5">
-              <div className="flex items-center gap-2 rounded-xl border border-white/15 bg-black/45 p-1.5 pe-2.5 backdrop-blur-md sm:gap-2.5 sm:rounded-2xl sm:p-2 sm:pe-3">
-                <img
-                  src={resolveImageUrl(currentSlide.image_url)}
-                  alt=""
-                  aria-hidden="true"
-                  className="h-8 w-8 rounded-lg object-cover sm:h-10 sm:w-10 sm:rounded-xl"
-                  loading="lazy"
-                  decoding="async"
-                />
-                <span className="hidden max-w-[10rem] truncate font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-white/90 sm:inline">
-                  {localizedTag}
-                </span>
-              </div>
-              <span className="hidden items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-[10px] font-semibold text-white/90 backdrop-blur-md sm:inline-flex">
-                <span aria-hidden="true">+</span>
-                {language === 'en' ? 'NEW COLLECTION' : 'تشكيلة جديدة'}
+            {/* Top left, under the bar: a square product thumbnail with its
+                caption underneath. A product, not a person. */}
+            <button
+              type="button"
+              onClick={() => onNavigate('/products')}
+              dir="ltr"
+              className="absolute left-[0.7%] top-[10.3%] z-20 flex h-[26.4%] w-[15.3%] flex-col overflow-hidden rounded-[12px] border border-white/12 bg-black/50 p-1.5 backdrop-blur-md cursor-pointer text-left"
+              aria-label={language === 'en' ? 'Explore the collection' : 'تصفح التشكيلة'}
+            >
+              <img
+                src={resolveImageUrl(currentSlide.image_url)}
+                alt=""
+                aria-hidden="true"
+                className="min-h-0 w-full flex-1 rounded-[8px] object-cover"
+                loading="lazy"
+                decoding="async"
+              />
+              <span
+                dir="rtl"
+                className="mt-1.5 block truncate text-[10px] font-semibold text-white/85"
+              >
+                {language === 'en' ? 'Explore collection' : 'تصفح التشكيلة'}
               </span>
-            </div>
+            </button>
 
-            {/* Three outlined category pills at the top end corner. */}
+            {/* Beside it, same row: the new-collection tab. Its notch cuts
+                inward where it meets the thumbnail, so the two read as one
+                outline instead of two chips stacked. */}
+            <button
+              type="button"
+              onClick={() => onNavigate('/products')}
+              dir="rtl"
+              className="absolute left-[16.5%] top-[10.3%] z-20 hidden h-[6.9%] w-[15.6%] items-center justify-center rounded-[16px] border border-white/20 bg-black/40 text-[10px] font-bold text-white backdrop-blur-md transition-colors hover:bg-black/60 cursor-pointer sm:flex"
+              style={{
+                WebkitMaskImage:
+                  'radial-gradient(circle 16px at 0% 100%, transparent 97%, #000 100%)',
+                maskImage:
+                  'radial-gradient(circle 16px at 0% 100%, transparent 97%, #000 100%)',
+              }}
+            >
+              {language === 'en' ? '+ NEW COLLECTION' : '+ تشكيلة جديدة'}
+            </button>
+
+            {/* Three outlined category pills at the top right. */}
             {activeCategories.length > 0 && (
-              <div className="absolute end-5 top-[76px] z-20 hidden items-center gap-2 lg:flex">
+              <div
+                dir="ltr"
+                className="absolute right-[1.7%] top-[10.3%] z-20 hidden h-[6.9%] items-center gap-2 lg:flex"
+              >
                 {activeCategories.slice(0, 3).map((category) => (
                   <button
                     key={category.id}
                     type="button"
                     onClick={() => onNavigate(`/category/${category.slug}`)}
-                    className="rounded-full border border-white/30 px-3 py-1.5 text-[10px] font-semibold text-white/85 backdrop-blur-sm transition-colors hover:bg-white/15 cursor-pointer"
+                    dir="rtl"
+                    className="flex h-full items-center rounded-full border border-white/30 px-3 text-[10px] font-semibold text-white/85 backdrop-blur-sm transition-colors hover:bg-white/15 cursor-pointer"
                   >
                     {language === 'en'
                       ? category.name_en || category.name
@@ -676,28 +706,35 @@ export const HomePage: React.FC<HomePageProps> = ({
               </div>
             )}
 
-            {/* A short low-opacity paragraph mid-start. */}
+            {/* The paragraph mid left, Arabic right-aligned inside its own box. */}
             {(localizedDescription || localizedSubtitle) && (
-              <p className="absolute start-3 top-[42%] z-20 hidden max-w-[15rem] text-[11px] leading-relaxed text-white/65 sm:block sm:start-5 lg:max-w-[17rem] lg:text-xs">
+              <p
+                dir="rtl"
+                className="absolute left-[2.8%] top-[57%] z-20 hidden w-[24%] text-right text-[11px] leading-relaxed text-white/70 sm:block lg:text-xs"
+              >
                 {localizedDescription || localizedSubtitle}
               </p>
             )}
 
-            {/* A tiny label with a hairline rule and a small icon, mid-end. */}
-            <div className="absolute end-5 top-[42%] z-20 hidden items-center gap-2 lg:flex">
-              <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.22em] text-white/70">
-                {language === 'en' ? 'EGYPT / EGP' : 'مصر / جنيه'}
+            {/* A hairline label mid right: free shipping over 1999 EGP. */}
+            <div
+              dir="rtl"
+              className="absolute right-[5%] top-[52%] z-20 hidden items-center gap-2 lg:flex"
+            >
+              <span className="text-[10px] font-semibold text-white/75">
+                {language === 'en' ? 'Free shipping over 1999 EGP' : 'شحن مجاني فوق ١٩٩٩ جنيه'}
               </span>
               <span aria-hidden="true" className="h-px w-10 bg-white/35" />
-              <ForwardArrow className="h-3 w-3 text-white/70" />
+              <ForwardArrow className="h-3 w-3 shrink-0 text-white/70" />
             </div>
 
-            {/* The headline, huge and quiet, tight to the bottom start corner. */}
-            <div className="absolute inset-x-3 bottom-10 z-20 sm:inset-x-5 sm:bottom-6">
+            {/* The headline, flush to the bottom edge at the left. */}
+            <div className="absolute bottom-0 left-[2%] z-20 pb-3">
               <h1
                 key={`copy-${currentSlide.id}`}
+                dir="ltr"
                 aria-label={`${localizedTitleLine1} ${localizedTitleLine2 || ''}`.trim()}
-                className="oz-hero-slide-copy oz-display text-[2.6rem] leading-[1.04] text-white [text-shadow:0_2px_24px_rgba(0,0,0,0.55)] sm:text-[3.8rem] lg:text-[5.2rem]"
+                className="oz-hero-slide-copy oz-display text-left text-[2.6rem] leading-[0.94] text-white [text-shadow:0_2px_24px_rgba(0,0,0,0.55)] sm:text-[3.8rem] lg:text-[5.2rem]"
               >
                 <span className="block">{localizedTitleLine1}</span>
                 {localizedTitleLine2 && (
@@ -706,9 +743,10 @@ export const HomePage: React.FC<HomePageProps> = ({
               </h1>
             </div>
 
-            {/* Chrome reduced to small dots, nothing else. */}
+            {/* Chrome reduced to small dots. */}
             {currentSlides.length > 1 && (
               <div
+                dir="ltr"
                 className="absolute bottom-3 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1.5 sm:bottom-5"
                 role="tablist"
                 aria-label={isRtl ? 'شرائح السلايدر' : 'Slider slides'}
@@ -745,34 +783,33 @@ export const HomePage: React.FC<HomePageProps> = ({
               </div>
             )}
 
-          {/* A small piece at the bottom end corner, hanging over the card edge. */}
-          {currentSlides.length > 1 && nextSlideData && (
+            {/* The inner card at the bottom right: flush into the corner,
+                rounded on its bottom corners only, a product photo and a
+                small caption. */}
             <button
               type="button"
-              onClick={nextSlide}
+              onClick={nextSlideData ? nextSlide : () => onNavigate('/products')}
+              dir="ltr"
               aria-label={isRtl ? 'الشريحة التالية' : 'Next slide'}
-              className="absolute bottom-4 end-4 z-40 hidden items-center gap-2 rounded-xl border border-black/10 bg-white/95 p-1.5 pe-2.5 text-start shadow-xl transition-transform hover:-translate-y-0.5 cursor-pointer sm:flex sm:bottom-6 sm:end-6 sm:gap-2.5 sm:rounded-2xl sm:p-2 sm:pe-3"
+              className="absolute bottom-0 right-0 z-40 hidden h-[26.9%] w-[14.7%] flex-col overflow-hidden rounded-b-[14px] bg-[#f6f3ec] p-1.5 text-left cursor-pointer sm:flex"
             >
               <img
-                src={resolveImageUrl(nextSlideData.image_url)}
+                src={resolveImageUrl(
+                  nextSlideData ? nextSlideData.image_url : currentSlide.image_url
+                )}
                 alt=""
                 aria-hidden="true"
-                className="h-9 w-9 rounded-lg object-cover sm:h-10 sm:w-10"
+                className="min-h-0 w-full flex-1 rounded-[8px] object-cover"
                 loading="lazy"
                 decoding="async"
               />
-              <span className="min-w-0 leading-tight">
-                <span className="block font-mono text-[8px] font-bold uppercase tracking-[0.18em] text-[#8a6a1f]">
-                  {isRtl ? 'التالي' : 'NEXT'}
-                </span>
-                <span className="block max-w-[6.5rem] truncate text-[10px] font-bold text-[#14140f]">
-                  {!isRtl && nextSlideData.title_line1_en
-                    ? nextSlideData.title_line1_en
-                    : nextSlideData.title_line1_ar}
-                </span>
+              <span
+                dir="rtl"
+                className="mt-1.5 block truncate text-[10px] font-bold text-[#14140f]"
+              >
+                {language === 'en' ? 'Explore all' : 'تصفح الكل'}
               </span>
             </button>
-          )}
           </div>
 
         </section>
@@ -799,7 +836,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         />
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 pt-14 pb-16 sm:pt-20 sm:pb-24">
-          <div className="max-w-[36rem] mx-auto text-center" data-reveal>
+          <div className="relative max-w-[36rem] mx-auto text-center" data-reveal>
             <span className="font-mono text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.22em] text-[#8a6a1f] block mb-4">
               {language === 'en' ? 'THE COLLECTION' : 'التشكيلة'}
             </span>
@@ -814,7 +851,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 {language === 'en' ? 'made to be worn.' : 'كل يوم.'}
               </span>
             </h2>
-            <p className="mt-3 sm:mt-5 text-[13.5px] sm:text-[15px] leading-relaxed text-[#4b463b]">
+            <p dir="rtl" className="mt-3 text-[13.5px] leading-relaxed text-[#4b463b] sm:mt-5 sm:text-[15px] lg:hidden">
               {language === 'en'
                 ? 'Heavy cotton and wide cuts, built for daily wear. Pick your size — cash on delivery across Egypt.'
                 : 'قطن ثقيل وقصّات واسعة، معمولة للّبس اليومي. اختار مقاسك، والدفع عند الاستلام داخل مصر.'}
@@ -825,10 +862,33 @@ export const HomePage: React.FC<HomePageProps> = ({
               aria-label={
                 language === 'en' ? 'Browse the collection' : 'تصفح التشكيلة كاملة'
               }
-              className="mt-5 sm:mt-7 inline-flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-full bg-[#14140f] text-[#f2ede3] transition-colors cursor-pointer hover:bg-[var(--oz-accent)] hover:text-[#14140f]"
+              className="mt-5 inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#14140f] text-[#f2ede3] transition-colors cursor-pointer hover:bg-[var(--oz-accent)] hover:text-[#14140f] sm:mt-7 sm:h-14 sm:w-14 lg:hidden"
             >
               <ForwardArrow className="h-5 w-5" />
             </button>
+
+            {/* On a wide screen the short paragraph and its arrow sit beside
+                the heading, placed absolutely so they cannot move it. */}
+            <div
+              dir="rtl"
+              className="mt-8 hidden items-start justify-center gap-4 text-right lg:flex"
+            >
+              <p className="text-[15px] leading-relaxed text-[#4b463b]">
+                {language === 'en'
+                  ? 'Heavy cotton and wide cuts, built for daily wear. Pick your size, cash on delivery across Egypt.'
+                  : 'قطن ثقيل وقصّات واسعة، معمولة للّبس اليومي. اختار مقاسك، والدفع عند الاستلام داخل مصر.'}
+              </p>
+              <button
+                type="button"
+                onClick={() => onNavigate('/products')}
+                aria-label={
+                  language === 'en' ? 'Browse the collection' : 'تصفح التشكيلة كاملة'
+                }
+                className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#14140f] text-[#f2ede3] transition-colors cursor-pointer hover:bg-[var(--oz-accent)] hover:text-[#14140f]"
+              >
+                <ForwardArrow className="h-5 w-5" />
+              </button>
+            </div>
           </div>
 
           <div className="mt-8 sm:mt-12">
@@ -837,9 +897,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 {[0, 1, 2, 3].map((i) => (
                   <div
                     key={i}
-                    className={`aspect-[3/4] rounded-2xl bg-black/6 animate-pulse lg:col-span-3 ${
-                      STAGGER_OFFSETS[i]
-                    }`}
+                    className="h-20 rounded-2xl bg-black/6 animate-pulse"
                   />
                 ))}
               </div>
@@ -861,16 +919,21 @@ export const HomePage: React.FC<HomePageProps> = ({
                 {t('home.no_products', 'لا توجد منتجات متاحة حاليًا.')}
               </div>
             ) : (
-              <div
-                className={`grid grid-cols-2 items-start gap-x-3 gap-y-4 sm:gap-x-5 lg:grid-cols-12 lg:gap-x-6 ${PIECE_ROW_WIDTH}`}
-              >
-                {collectionPieces.map((product, idx) => (
+              <div className="grid grid-cols-2 items-start gap-x-3 gap-y-6 sm:gap-x-5 lg:flex lg:items-start lg:gap-x-6">
+                {collectionPieces.slice(0, 4).map((product, idx) => (
                   <div
                     key={product.id}
-                    className={`min-w-0 ${PIECE_SPAN} ${STAGGER_OFFSETS[idx] ?? ''}`}
+                    className="min-w-0"
+                    style={{
+                      flex: `${[380, 340, 340, 420][idx] ?? 340} 1 0%`,
+                      aspectRatio: ['380/340', '340/360', '340/340', '420/420'][idx] ?? '1/1',
+                      marginTop: ['0px', '4vw', '7vw', '1.5vw'][idx] ?? '0px',
+                    }}
                   >
-                    <ProductCard
+                    <HomePieceCard
                       product={product}
+                      index={idx}
+                      language={language}
                       onSelect={(slug) => onSelectProduct(slug)}
                     />
                   </div>
@@ -1268,7 +1331,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 {[0, 1, 2].map((n) => (
                   <div
                     key={n}
-                    className={`h-40 rounded-2xl animate-pulse ${
+                    className={`h-16 rounded-2xl animate-pulse ${
                       isDark ? 'bg-[#121216]' : 'bg-white border border-black/5'
                     }`}
                   />
