@@ -284,10 +284,6 @@ export const WireHome: React.FC<WireHomeProps> = ({
           ))}
         </div>
 
-        <div className="foot">
-          <span>OUTFIT ZONE — CAIRO</span>
-          <span>{language === 'en' ? 'FREE SHIPPING OVER 1500 EGP' : 'شحن مجاني فوق ١٥٠٠ جنيه'}</span>
-        </div>
       </section>
     </div>
   );
