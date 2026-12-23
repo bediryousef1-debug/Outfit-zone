@@ -22,7 +22,18 @@ View your app in AI Studio: https://ai.studio/apps/e12086fe-488b-4f0c-87f5-d19d3
 ## Handover — every string switches language, and English lays out LTR, December 2026
 
 **Status:** branch `feat/i18n-ltr-english-catalog`, merged to `main` and deployed to
-https://outfitzone-eg.vercel.app on 23 December 2026. Base commit `9a6a767`.
+https://outfitzone-eg.vercel.app on 23 December 2026. Base commit `9a6a767`, merge commit
+`fb7201c`.
+
+**Restore point before the animation and 3D work:** tag `pre-3d-2026-12-23`, branch
+`stable-before-3d`, both at commit `fb7201c` (23 December 2026). Nothing moves that branch or tag.
+To go back to the state that was live before any motion work:
+
+```
+git fetch --tags origin
+git checkout stable-before-3d      # or: git checkout pre-3d-2026-12-23
+git switch -C main stable-before-3d && git push origin main   # only when a revert is wanted
+```
 
 **Why:** the owner said «فيه نصوص مبتتبدلش» — with the toggle on EN some text stayed Arabic and
 the other way round. The English page also kept the right-to-left geometry, so an English
