@@ -674,7 +674,7 @@ export const HomePage: React.FC<HomePageProps> = ({
 
               <h1
                 aria-label={`${localizedTitleLine1} ${localizedTitleLine2 || ''}`.trim()}
-                className="font-syne text-[2.7rem] font-black leading-[0.92] tracking-[-0.035em] text-white text-balance [text-shadow:0_2px_24px_rgba(0,0,0,0.6)] [filter:drop-shadow(0_1px_10px_rgba(0,0,0,0.5))] sm:text-6xl lg:text-[4.6rem]"
+                className="oz-display text-[3rem] leading-[1.06] text-white text-balance [text-shadow:0_2px_24px_rgba(0,0,0,0.6)] [filter:drop-shadow(0_1px_10px_rgba(0,0,0,0.5))] sm:text-[3.7rem] lg:text-[5rem]"
               >
                 <span className="block">{localizedTitleLine1}</span>
                 {localizedTitleLine2 && (
