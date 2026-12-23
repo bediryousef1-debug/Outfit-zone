@@ -1,6 +1,6 @@
 import React from 'react';
 import { useLanguage } from '../context/LanguageContext';
-import { ArrowLeft, Sparkles, ShieldCheck, Check } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Sparkles, ShieldCheck, Check } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { resolveImageUrl } from '../utils/imageHelper';
 import { ZoneMarquee } from '../motion/ZoneMarquee';
@@ -10,11 +10,12 @@ interface AboutPageProps {
 }
 
 export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
-  const { t } = useLanguage();
+  const { t, isRtl } = useLanguage();
   const { isDark } = useTheme();
+  const ForwardArrow = isRtl ? ArrowLeft : ArrowRight;
 
   return (
-    <div data-oz-scene className="max-w-5xl mx-auto px-2.5 sm:px-6 py-3 sm:py-10 text-right space-y-6 sm:space-y-10 w-full max-w-full overflow-x-hidden">
+    <div data-oz-scene className="max-w-5xl mx-auto px-2.5 sm:px-6 py-3 sm:py-10 text-start space-y-6 sm:space-y-10 w-full max-w-full overflow-x-hidden">
       {/* Architectural Header */}
       <div className="oz-page-hero px-5 py-7 sm:px-10 sm:py-14 space-y-2.5 sm:space-y-3">
         <span className="inline-block text-[10px] sm:text-[11px] font-semibold text-[#d8ae73] uppercase tracking-[0.18em]">
@@ -70,7 +71,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
             </div>
             <h4 className="text-sm font-bold">{t('about.cotton_title', '100% Heavy Cotton Fabrics')}</h4>
             <p className={`text-xs leading-relaxed ${isDark ? 'text-neutral-400' : 'text-[#5a5752]'}`}>
-              {t('about.cotton_text', 'أحذية وسنيكرز وملابس رجالي مختارة واحدة واحدة: مقاسات حقيقية، صور للمنتج نفسه، والدفع عند الاستلام مع معاينة قبل ما تدفع.')}
+              {t('about.cotton_text', 'Most of the catalogue is sneakers and leather or suede shoes, alongside men’s clothing in heavy cotton. Every listing carries the sizes and colours we actually hold.')}
             </p>
           </div>
 
@@ -108,7 +109,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
         >
           <span>{t('about.explore', 'Explore Products Now')}</span>
           <span className="oz-pill-cta__circle">
-            <ArrowLeft className="w-4 h-4" />
+            <ForwardArrow className="w-4 h-4" />
           </span>
         </button>
       </div>

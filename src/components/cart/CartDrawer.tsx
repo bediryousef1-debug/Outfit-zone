@@ -80,7 +80,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onNavigate }) => {
     }
     closingRef.current = true;
     gsap.to(panel, {
-      x: document.documentElement.dir === 'rtl' ? 34 : -34,
+      x: isRtl ? -34 : 34,
       duration: 0.2,
       ease: 'power2.in',
       overwrite: true,
@@ -197,7 +197,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onNavigate }) => {
                 >
                   <img
                     src={primaryImg}
-                    alt={item.product?.name || ''}
+                    alt={getLocalizedProductName(item.product, language) || item.product?.name || ''}
                     className={`w-16 h-20 object-cover rounded-[12px] shrink-0 ${
                       isDark ? 'bg-[#0d0d10]' : 'bg-[#dedcd7]'
                     }`}
@@ -213,7 +213,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onNavigate }) => {
                         <button
                           type="button"
                           onClick={(event) => removeDrawerItem(event, item.variantId)}
-                          className={`p-1 rounded-full transition-colors cursor-pointer ${
+                          className={`min-w-[30px] min-h-[30px] grid place-items-center rounded-full transition-colors cursor-pointer shrink-0 ${
                             isDark
                               ? 'text-neutral-400 hover:text-red-400 hover:bg-white/8'
                               : 'text-[#5a5752] hover:text-red-600 hover:bg-black/6'
@@ -246,7 +246,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onNavigate }) => {
                         <button
                           type="button"
                           onClick={() => updateQuantity(item.variantId, item.quantity - 1)}
-                          className="px-2.5 py-1 hover:opacity-70 cursor-pointer"
+                          className="min-w-[34px] min-h-[34px] grid place-items-center hover:opacity-70 cursor-pointer"
                           aria-label={t('cart.decrease', 'تقليل الكمية')}
                         >
                           -
@@ -257,7 +257,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onNavigate }) => {
                         <button
                           type="button"
                           onClick={() => updateQuantity(item.variantId, item.quantity + 1)}
-                          className="px-2.5 py-1 hover:opacity-70 cursor-pointer"
+                          className="min-w-[34px] min-h-[34px] grid place-items-center hover:opacity-70 cursor-pointer"
                           aria-label={t('cart.increase', 'زيادة الكمية')}
                         >
                           +

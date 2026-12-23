@@ -72,7 +72,7 @@ html.dark .oz-wire {
 .oz-wire-bar {
   position: relative;
   z-index: 30;
-  height: 50px;
+  height: 54px;
   padding: 0 10px 0 12px;
   margin-inline: -10px;
   border-radius: 0 0 18px 18px;
@@ -124,13 +124,13 @@ html.dark .oz-wire-bar {
 .oz-wire-brand-mark {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   border-radius: 9999px;
   background: #f6f4ef;
   color: #0d0d10;
   font-family: var(--oz-w-sans);
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 800;
   letter-spacing: 0.04em;
 }
@@ -163,9 +163,9 @@ html.dark .oz-wire-bar {
 .oz-wire-nav button {
   background: transparent;
   border: 0;
-  padding: 4px 0;
+  padding: 6px 0;
   color: rgba(246, 244, 239, 0.72);
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -205,7 +205,7 @@ html.dark .oz-wire-bar {
 .oz-wire-bar-actions {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   flex-shrink: 0;
 }
 
@@ -241,14 +241,13 @@ html.dark .oz-wire-bar {
 
 /* Signature white pill CTA with embedded dark circle at right edge */
 .oz-wire-cta-pill {
-  height: 30px;
+  height: 34px;
   border-radius: 9999px;
   background: #f6f4ef;
   color: #0d0d10;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 0 3px 0 3px;
+  padding: 0 3px;
   font-size: 11px;
   font-weight: 700;
   white-space: nowrap;
@@ -277,27 +276,31 @@ html.dark .oz-wire-bar {
   white-space: nowrap;
 }
 
-.oz-wire-cta-label-mobile {
+.oz-wire-cta-mobile-bag {
   background: transparent;
   border: 0;
-  padding: 0 0 0 7px;
+  padding: 0 0 0 8px;
+  height: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   color: #0d0d10;
   font-weight: 800;
-  font-size: 10px;
+  font-size: 11px;
   cursor: pointer;
   white-space: nowrap;
 }
 
 @media (min-width: 900px) {
-  .oz-wire-cta-label-mobile {
+  .oz-wire-cta-mobile-bag {
     display: none;
   }
 }
 
 .oz-wire-cta-circle {
   position: relative;
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
   border-radius: 9999px;
   background: #0d0d10;
   color: #ffffff;
@@ -340,12 +343,12 @@ html.dark .oz-wire-bar {
 .oz-wire-mobile-menu-btn {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   border-radius: 9999px;
-  border: 1px solid rgba(246, 244, 239, 0.18);
+  border: 1px solid rgba(246, 244, 239, 0.22);
   background: transparent;
-  color: rgba(246, 244, 239, 0.9);
+  color: rgba(246, 244, 239, 0.92);
   cursor: pointer;
   flex-shrink: 0;
 }
@@ -381,11 +384,12 @@ html.dark .oz-wire-bar {
 }
 
 .oz-wire-mobile-drawer button {
-  padding: 7px 13px;
+  min-height: 38px;
+  padding: 8px 14px;
   border-radius: 9999px;
   background: rgba(255, 255, 255, 0.08);
   color: #f6f4ef;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   border: 0;
   cursor: pointer;
@@ -625,25 +629,42 @@ html.dark .oz-wire-step-tab {
   background: radial-gradient(circle at 100% 100%, transparent calc(var(--cut-r) - 0.5px), var(--oz-w-frame) var(--cut-r));
 }
 
-/* --- Cutout C: Top-right category pills cluster (visible on mobile & desktop!) --- */
+/* --- Cutout C: Top-right category pills cluster (visible on mobile & desktop, scrollable without chopping) --- */
 .oz-wire-pills-wrap {
   display: flex;
   align-items: center;
-  gap: 4px;
   position: absolute;
   top: 0;
   right: 0;
   z-index: 12;
+  max-width: calc(100% - 126px);
   background: var(--oz-w-frame);
   padding: 0 0 6px 6px;
   border-bottom-left-radius: 18px;
 }
 
+.oz-wire-pills-scroll {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  max-width: 100%;
+}
+
+.oz-wire-pills-scroll::-webkit-scrollbar {
+  display: none;
+}
+
 @media (min-width: 640px) {
   .oz-wire-pills-wrap {
-    gap: 6px;
+    max-width: none;
     padding: 0 0 10px 10px;
     border-bottom-left-radius: 24px;
+  }
+  .oz-wire-pills-scroll {
+    gap: 6px;
   }
 }
 
@@ -671,10 +692,8 @@ html.dark .oz-wire-step-tab {
 
 .oz-wire-cat-pill {
   height: 28px;
-  padding: 0 9px;
-  max-width: 72px;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  padding: 0 10px;
+  flex-shrink: 0;
   border-radius: 9999px;
   background: #0d0d10;
   color: #f6f4ef;
@@ -700,7 +719,6 @@ html.dark .oz-wire-cat-pill {
   .oz-wire-cat-pill {
     height: 36px;
     padding: 0 14px;
-    max-width: none;
     font-size: 11px;
   }
 }
@@ -717,13 +735,13 @@ html.dark .oz-wire-cat-pill {
 .oz-wire-hero-desc {
   position: absolute;
   left: 14px;
-  top: 13.5%;
+  top: 13%;
   z-index: 8;
-  max-width: 185px;
+  max-width: min(58%, 210px);
   margin: 0;
   font-size: 10.5px;
   line-height: 1.5;
-  color: rgba(246, 244, 239, 0.9);
+  color: rgba(246, 244, 239, 0.92);
   text-shadow: 0 2px 16px rgba(0, 0, 0, 0.72);
   display: -webkit-box;
   -webkit-line-clamp: 3;
@@ -764,14 +782,14 @@ html.dark .oz-wire-cat-pill {
 .oz-wire-pointer {
   position: absolute;
   right: 12px;
-  top: 44%;
+  top: 45%;
   z-index: 8;
   display: flex;
   align-items: center;
   gap: 6px;
   background: transparent;
   border: 0;
-  padding: 0;
+  padding: 6px 0;
   cursor: pointer;
   color: #f6f4ef;
   text-align: left;
@@ -802,7 +820,7 @@ html.dark .oz-wire-cat-pill {
 }
 
 .oz-wire-pointer-line {
-  width: 20px;
+  width: 18px;
   height: 1px;
   background: rgba(255, 255, 255, 0.65);
   flex-shrink: 0;
@@ -812,7 +830,7 @@ html.dark .oz-wire-cat-pill {
   display: flex;
   flex-direction: column;
   gap: 1px;
-  max-width: 108px;
+  max-width: 112px;
 }
 
 .oz-wire-pointer-name {

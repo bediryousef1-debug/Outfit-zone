@@ -855,7 +855,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
       )
   );
 
-  const BackIcon = ArrowRight;
+  const BackIcon = isRtl ? ArrowRight : ArrowLeft;
+  const ForwardArrow = isRtl ? ArrowLeft : ArrowRight;
 
   return (
     <div data-oz-scene className="max-w-7xl mx-auto px-3.5 sm:px-6 pt-2 pb-6 sm:py-10 w-full max-w-full overflow-x-hidden">
@@ -868,7 +869,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
             : 'text-neutral-600 hover:text-black'
         }`}
       >
-        <BackIcon className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+        <BackIcon className={`w-4 h-4 transition-transform ${isRtl ? 'group-hover:translate-x-1' : 'group-hover:-translate-x-1'}`} />
 
         <span>
           {t(
@@ -1008,7 +1009,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                         /-1200\.webp/,
                         '-640.webp'
                       )}
-                      alt={`${product?.name || 'Outfit Zone'} — صورة ${idx + 1}`}
+                      alt={`${getLocalizedProductName(product, language) || 'Outfit Zone'} — ${language === 'en' ? 'Photo' : 'صورة'} ${idx + 1}`}
                       loading="lazy"
                       decoding="async"
                       className="w-full h-full object-cover"
@@ -1528,7 +1529,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               }`}
             >
               <span>{t('home.view_all_products', 'عرض الكل')}</span>
-              <ArrowLeft className="w-3.5 h-3.5" />
+              <ForwardArrow className="w-3.5 h-3.5" />
             </button>
           </div>
 

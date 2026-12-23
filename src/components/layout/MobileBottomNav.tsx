@@ -13,7 +13,8 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   onNavigate,
 }) => {
   const { isDark } = useTheme();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const isAr = language === 'ar';
 
   const navItems = [
     {
@@ -58,7 +59,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             ? 'bg-[#141418]/95 border-white/12 text-neutral-400 backdrop-blur-xl'
             : 'bg-[#0d0d10]/96 border-white/10 text-white/60 backdrop-blur-xl'
         }`}
-        aria-label="التنقل الرئيسي للهاتف"
+        aria-label={isAr ? 'التنقل الرئيسي للهاتف' : 'Mobile navigation'}
       >
         {navItems.map((item) => {
           const Icon = item.icon;
@@ -68,14 +69,16 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               key={item.id}
               type="button"
               onClick={() => onNavigate(item.path)}
+              aria-current={active ? 'page' : undefined}
+              aria-label={item.label}
               className={`flex items-center justify-center gap-1.5 h-10 px-3.5 rounded-full transition-all relative cursor-pointer ${
                 active
                   ? 'bg-white text-[#0d0d10] font-bold shadow-sm'
-                  : 'text-white/70 hover:text-white'
+                  : 'text-white/75 hover:text-white'
               }`}
             >
               <Icon className="w-4 h-4 shrink-0" />
-              <span className={`text-[11px] tracking-tight ${active ? 'inline' : 'hidden xs:inline sm:inline'}`}>
+              <span className={`text-[11px] tracking-tight whitespace-nowrap ${active ? 'inline' : 'hidden sm:inline'}`}>
                 {item.label}
               </span>
             </button>

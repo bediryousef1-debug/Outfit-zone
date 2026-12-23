@@ -65,6 +65,7 @@ export const WireHome: React.FC<WireHomeProps> = ({
   const { language, isRtl, toggleLanguage } = useLanguage();
   const { isDark, toggleTheme } = useTheme();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const swipeStartXRef = React.useRef<number | null>(null);
 
   const isAr = language === 'ar';
   const slide = slides[activeSlide] || slides[0];
@@ -78,9 +79,9 @@ export const WireHome: React.FC<WireHomeProps> = ({
     ? resolveImageUrl(slide.image_url)
     : '/images/hero_streetwear_editorial_1790342899745.jpg';
   const galleryPhoto = primaryImage(pieces[0]) || heroPhoto;
-  const previewPhoto = nextSlide?.image_url
+  const previewPhoto = primaryImage(pieces[1]) || (nextSlide?.image_url
     ? resolveImageUrl(nextSlide.image_url)
-    : primaryImage(pieces[1]) || heroPhoto;
+    : heroPhoto);
 
   const spotlightProduct = pieces[0];
   const pointerLabel = spotlightProduct
@@ -100,12 +101,34 @@ export const WireHome: React.FC<WireHomeProps> = ({
     : slide?.description_en ||
       'More than streetwear, it is your everyday presence. Clean cuts, heavyweight cotton, and real comfort across Egypt.';
 
+  const customLine1 = isAr ? slide?.title_line1_ar?.trim() : slide?.title_line1_en?.trim();
+  const customLine2 = isAr ? slide?.title_line2_ar?.trim() : slide?.title_line2_en?.trim();
+  const isFallbackHeadline =
+    !customLine1 || (customLine1.toUpperCase() === 'WEAR IN' && (customLine2 || '').toUpperCase() === 'THE ZONE');
+
   const navItems = [
     { label: isAr ? 'الرئيسية' : 'Home', path: '/', mobile: true },
     { label: isAr ? 'المتجر' : 'Shop', path: '/products', mobile: true },
     { label: isAr ? 'قصتنا' : 'Our Story', path: '/about', mobile: true },
     { label: isAr ? 'تتبع طلبك' : 'Track', path: '/track', mobile: false },
   ];
+
+  const handleHeroTouchStart = (e: React.TouchEvent<HTMLElement>) => {
+    swipeStartXRef.current = e.touches[0]?.clientX ?? null;
+  };
+
+  const handleHeroTouchEnd = (e: React.TouchEvent<HTMLElement>) => {
+    if (slides.length < 2 || swipeStartXRef.current === null) return;
+    const endX = e.changedTouches[0]?.clientX ?? swipeStartXRef.current;
+    const delta = endX - swipeStartXRef.current;
+    swipeStartXRef.current = null;
+    if (Math.abs(delta) < 42) return;
+    if (delta < 0) {
+      onGoToSlide((activeSlide + 1) % slides.length);
+    } else {
+      onGoToSlide((activeSlide - 1 + slides.length) % slides.length);
+    }
+  };
 
   const DiagArrow = isRtl ? ArrowDownLeft : ArrowDownRight;
   const ForwardArrow = isRtl ? ArrowLeft : ArrowRight;
@@ -139,7 +162,7 @@ export const WireHome: React.FC<WireHomeProps> = ({
           </div>
         </div>
 
-        {/* Floating circular button seated concentrically inside the concave notch */}
+        {/* Floating circular button seated concentrically inside the physical top-right notch */}
         <button
           type="button"
           className="oz-wire-card-arrow"
@@ -157,13 +180,13 @@ export const WireHome: React.FC<WireHomeProps> = ({
 
   return (
     <div className="oz-wire" dir={isRtl ? 'rtl' : 'ltr'}>
-      {/* 1. Architectural Top Bar — flush dark bar on mobile (mark + 3 links + pill), floating capsule on desktop */}
+      {/* 1. Architectural Top Bar — flush dark bar on mobile (mark + 3 links + Bag pill), floating capsule on desktop */}
       <header className="oz-wire-bar" dir="ltr">
         <button
           type="button"
           className="oz-wire-brand"
           onClick={() => onNavigate('/')}
-          aria-label="Outfit Zone"
+          aria-label={isAr ? 'Outfit Zone — الرئيسية' : 'Outfit Zone Home'}
         >
           <span className="oz-wire-brand-word">OUTFIT ZONE</span>
           <span className="oz-wire-brand-mark" aria-hidden="true">OZ</span>
@@ -175,6 +198,7 @@ export const WireHome: React.FC<WireHomeProps> = ({
               key={item.path}
               type="button"
               className={`${idx === 0 ? 'is-active' : ''} ${!item.mobile ? 'is-desktop-only' : ''}`.trim()}
+              aria-current={idx === 0 ? 'page' : undefined}
               onClick={() => onNavigate(item.path)}
             >
               {item.label}
@@ -208,9 +232,10 @@ export const WireHome: React.FC<WireHomeProps> = ({
             aria-label={isAr ? 'القائمة' : 'Menu'}
             aria-expanded={mobileMenuOpen}
           >
-            {mobileMenuOpen ? <X className="w-3.5 h-3.5" /> : <Menu className="w-3.5 h-3.5" />}
+            {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
           </button>
 
+          {/* Mobile: single crisp Bag button (zero duplication with Shop nav link). Desktop: Shop Collection + Bag circle */}
           <div className="oz-wire-cta-pill">
             <button
               type="button"
@@ -221,18 +246,33 @@ export const WireHome: React.FC<WireHomeProps> = ({
             </button>
             <button
               type="button"
-              className="oz-wire-cta-label-mobile"
-              onClick={() => onNavigate('/products')}
+              className="oz-wire-cta-mobile-bag"
+              onClick={onOpenCart}
+              aria-label={
+                isAr
+                  ? `السلة (${cartCount})`
+                  : `Shopping bag (${cartCount})`
+              }
             >
-              {isAr ? 'تسوق' : 'Shop'}
+              <span className="oz-wire-cta-mobile-text">{isAr ? 'السلة' : 'Bag'}</span>
+              <span className="oz-wire-cta-circle" aria-hidden="true">
+                <ShoppingBag className="w-3.5 h-3.5" />
+                {cartCount > 0 && (
+                  <span className="oz-wire-cart-badge tabular-nums">{cartCount}</span>
+                )}
+              </span>
             </button>
             <button
               type="button"
-              className="oz-wire-cta-circle"
+              className="oz-wire-cta-circle hidden min-[900px]:grid"
               onClick={onOpenCart}
-              aria-label={isAr ? 'عربة التسوق' : 'Shopping bag'}
+              aria-label={
+                isAr
+                  ? `عربة التسوق (${cartCount})`
+                  : `Shopping bag (${cartCount})`
+              }
             >
-              <ShoppingBag className="w-3.5 h-3.5 min-[900px]:w-4 min-[900px]:h-4" />
+              <ShoppingBag className="w-4 h-4" />
               {cartCount > 0 && (
                 <span className="oz-wire-cart-badge tabular-nums">{cartCount}</span>
               )}
@@ -250,6 +290,7 @@ export const WireHome: React.FC<WireHomeProps> = ({
                 key={item.path}
                 type="button"
                 className={idx === 0 ? 'is-active' : undefined}
+                aria-current={idx === 0 ? 'page' : undefined}
                 onClick={() => {
                   setMobileMenuOpen(false);
                   onNavigate(item.path);
@@ -282,7 +323,13 @@ export const WireHome: React.FC<WireHomeProps> = ({
       )}
 
       {/* 2. Signature Hero Stage — 3 cutouts on mobile, 4 cutouts on desktop */}
-      <section className="oz-wire-hero" dir="ltr" aria-label={isAr ? 'عرض Outfit Zone الرئيسي' : 'Outfit Zone Hero'}>
+      <section
+        className="oz-wire-hero"
+        dir="ltr"
+        aria-label={isAr ? 'عرض Outfit Zone الرئيسي' : 'Outfit Zone Hero'}
+        onTouchStart={handleHeroTouchStart}
+        onTouchEnd={handleHeroTouchEnd}
+      >
         <img
           src={heroPhoto}
           alt={
@@ -321,24 +368,26 @@ export const WireHome: React.FC<WireHomeProps> = ({
             className="oz-wire-step-tab"
             onClick={() => onNavigate('/products?filter=new')}
           >
-            <Plus className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
-            <span>{isAr ? 'تشكيلة جديدة' : 'NEW COLLECTION'}</span>
+            <Plus className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" />
+            <span>{isAr ? 'تشكيلة جديدة' : 'NEW'}</span>
           </button>
         </div>
 
-        {/* Cutout C: Top-right category pills (visible on both mobile & desktop) */}
+        {/* Cutout C: Top-right category pills (scrollable without chopping on narrow phones) */}
         {topCats.length > 0 && (
           <div className="oz-wire-pills-wrap" dir={isRtl ? 'rtl' : 'ltr'}>
-            {topCats.map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                className="oz-wire-cat-pill"
-                onClick={() => onNavigate(`/category/${cat.slug}`)}
-              >
-                {isAr ? cat.name : cat.name_en || cat.name}
-              </button>
-            ))}
+            <div className="oz-wire-pills-scroll">
+              {topCats.map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  className="oz-wire-cat-pill"
+                  onClick={() => onNavigate(`/category/${cat.slug}`)}
+                >
+                  {isAr ? cat.name : cat.name_en || cat.name}
+                </button>
+              ))}
+            </div>
           </div>
         )}
 
@@ -351,6 +400,15 @@ export const WireHome: React.FC<WireHomeProps> = ({
         <button
           type="button"
           className="oz-wire-pointer"
+          aria-label={
+            spotlightProduct
+              ? isAr
+                ? `عرض ${pointerLabel}`
+                : `View ${pointerLabel}`
+              : isAr
+                ? 'تصفح المنتجات'
+                : 'Browse products'
+          }
           onClick={() =>
             spotlightProduct
               ? onSelectProduct(spotlightProduct.slug)
@@ -368,7 +426,17 @@ export const WireHome: React.FC<WireHomeProps> = ({
         {/* Bottom-Left monumental 2-line display headline + compact mobile CTA pill */}
         <div className="oz-wire-hero-copy" dir={isRtl ? 'rtl' : 'ltr'}>
           <h1 className={`oz-wire-hero-title ${isAr ? 'is-ar' : ''}`}>
-            {isAr ? (
+            {!isFallbackHeadline ? (
+              <>
+                {customLine1}
+                {customLine2 && (
+                  <>
+                    <br />
+                    <em>{customLine2}</em>
+                  </>
+                )}
+              </>
+            ) : isAr ? (
               <>
                 ستايل يعبّر عنك
                 <br />
@@ -410,17 +478,13 @@ export const WireHome: React.FC<WireHomeProps> = ({
           </div>
         </div>
 
-        {/* Cutout D: Bottom-right preview card */}
+        {/* Cutout D: Bottom-right preview card — actually navigates to all products matching its label */}
         <div className="oz-wire-inset-br-wrap">
           <button
             type="button"
             className="oz-wire-inset-br"
-            onClick={() =>
-              nextSlide
-                ? onGoToSlide((activeSlide + 1) % slides.length)
-                : onNavigate('/products')
-            }
-            aria-label={isAr ? 'تصفح الكل' : 'Explore All'}
+            onClick={() => onNavigate('/products')}
+            aria-label={isAr ? 'تصفح كل المنتجات' : 'Explore all products'}
           >
             <img
               src={resolveImageUrl(previewPhoto)}

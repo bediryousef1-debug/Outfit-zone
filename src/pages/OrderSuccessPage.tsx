@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, MessageCircle, Truck, Package, ShieldCheck, ArrowRight, Lock } from 'lucide-react';
+import { CheckCircle2, MessageCircle, Truck, Package, ShieldCheck, ArrowRight, ArrowLeft, Lock } from 'lucide-react';
 import { OrderReceipt } from '../types';
 import { api } from '../services/api';
 import { useStore } from '../context/StoreContext';
@@ -13,7 +13,8 @@ interface OrderSuccessPageProps {
 
 export const OrderSuccessPage: React.FC<OrderSuccessPageProps> = ({ orderNumber, onNavigate }) => {
   const { settings, getWhatsAppUrl } = useStore();
-  const { t, language } = useLanguage();
+  const { t, language, isRtl } = useLanguage();
+  const BackArrow = isRtl ? ArrowRight : ArrowLeft;
   const [order, setOrder] = useState<OrderReceipt | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -56,8 +57,8 @@ export const OrderSuccessPage: React.FC<OrderSuccessPageProps> = ({ orderNumber,
   const hasFullDetails = Boolean(order && (order.has_full_access || (order.customer_name && order.phone)));
 
   return (
-    <div data-oz-scene className="max-w-3xl mx-auto px-3.5 sm:px-6 py-8 sm:py-14 text-right w-full max-w-full overflow-x-hidden">
-      <div className="oz-page-hero p-6 sm:p-10 shadow-2xl space-y-8 min-w-0">
+    <div data-oz-scene className="max-w-3xl mx-auto px-2.5 sm:px-6 py-4 sm:py-14 text-start w-full max-w-full overflow-x-hidden">
+      <div className="oz-page-hero p-5 sm:p-10 shadow-2xl space-y-7 sm:space-y-8 min-w-0">
         
         {/* Success Icon & Header */}
         <div className="text-center space-y-3 pb-6 border-b border-white/12">
@@ -70,7 +71,7 @@ export const OrderSuccessPage: React.FC<OrderSuccessPageProps> = ({ orderNumber,
           </h1>
 
           <div className="inline-block bg-neutral-900 border border-neutral-800 px-3 sm:px-4 py-1.5 rounded-lg max-w-full">
-            <span className="text-xs text-neutral-400 ml-2">{t("order.number", "Order Number:")}</span>
+            <span className="text-xs text-neutral-400 me-2">{t("order.number", "Order Number:")}</span>
             <span className="font-mono text-xs sm:text-base font-bold text-white tracking-wider break-all">
               #{orderNumber}
             </span>
@@ -83,7 +84,7 @@ export const OrderSuccessPage: React.FC<OrderSuccessPageProps> = ({ orderNumber,
 
         {/* WhatsApp Tracking CTA */}
         <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-emerald-950/40 to-neutral-900 border border-emerald-800/40 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="space-y-1 text-center sm:text-right">
+          <div className="space-y-1 text-center sm:text-start">
             <h4 className="text-sm font-bold text-white">
               {t("order.track_or_ask", "Track your order or ask via WhatsApp")}
             </h4>
@@ -111,7 +112,7 @@ export const OrderSuccessPage: React.FC<OrderSuccessPageProps> = ({ orderNumber,
             className="inline-flex items-center gap-2 py-2.5 px-5 bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-white rounded-xl text-xs font-bold transition-all cursor-pointer shadow-sm"
           >
             <Truck className="w-4 h-4 text-emerald-400" />
-            <span>تتبع خط سير هذا الطلب لحظياً عبر الموقع</span>
+            <span>{isRtl ? 'تتبع خط سير هذا الطلب لحظياً عبر الموقع' : 'Track this order live on our website'}</span>
           </button>
         </div>
 
@@ -220,7 +221,7 @@ export const OrderSuccessPage: React.FC<OrderSuccessPageProps> = ({ orderNumber,
             className="py-3 px-8 bg-neutral-900 hover:bg-neutral-800 text-white font-bold text-xs sm:text-sm rounded-xl border border-neutral-800 inline-flex items-center gap-2 transition-colors cursor-pointer"
           >
             <span>{t("order.back_home", "Back to Home")}</span>
-            <ArrowRight className="w-4 h-4" />
+            <BackArrow className="w-4 h-4" />
           </button>
         </div>
 

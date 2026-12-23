@@ -39,7 +39,7 @@ export const NotFoundPage: React.FC<NotFoundPageProps> = ({ onNavigate }) => {
             className="oz-pill-cta oz-pill-cta--light"
           >
             <span>{isAr ? 'الرئيسية' : 'Home'}</span>
-            <span className="oz-pill-cta__circle text-xs">←</span>
+            <span className="oz-pill-cta__circle text-xs">{isAr ? '←' : '→'}</span>
           </button>
 
           <button

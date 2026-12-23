@@ -142,7 +142,7 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ onNavigate
               type="text"
               value={orderNumber}
               onChange={(e) => setOrderNumber(e.target.value)}
-              placeholder="مثال: OZ-2026-1001"
+              placeholder={isRtl ? 'مثال: OZ-2026-1001' : 'e.g. OZ-2026-1001'}
               className={`w-full px-4 h-[46px] rounded-full border text-sm transition-all outline-none font-mono ${
                 isDark
                   ? 'bg-[#0d0d10] border-white/15 text-white focus:border-[#d8ae73]'
@@ -225,7 +225,7 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ onNavigate
                 </span>
               </div>
 
-              <div className="text-right">
+              <div className="text-end">
                 <span className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold border ${statusInfo.color}`}>
                   {statusInfo.label}
                 </span>
@@ -237,8 +237,8 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ onNavigate
               <div className="mt-6 p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs flex items-center gap-3">
                 <XCircle className="w-5 h-5 shrink-0 text-rose-500 dark:text-rose-400" />
                 <div>
-                  <div className="font-bold">تم إلغاء هذا الطلب</div>
-                  <div className="opacity-80 mt-0.5">إذا كان لديك استفسار، تواصل مع فريق الدعم عبر واتساب.</div>
+                  <div className="font-bold">{isRtl ? 'تم إلغاء هذا الطلب' : 'This order has been cancelled'}</div>
+                  <div className="opacity-80 mt-0.5">{isRtl ? 'إذا كان لديك استفسار، تواصل مع فريق الدعم عبر واتساب.' : 'If you have any questions, contact our support team on WhatsApp.'}</div>
                 </div>
               </div>
             )}
@@ -247,8 +247,8 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ onNavigate
               <div className="mt-6 p-4 rounded-2xl bg-orange-500/10 border border-orange-500/30 text-orange-700 dark:text-orange-300 text-xs flex items-center gap-3">
                 <RotateCcw className="w-5 h-5 shrink-0 text-orange-500 dark:text-orange-400" />
                 <div>
-                  <div className="font-bold">تم تسجيل هذا الطلب كمرتجع</div>
-                  <div className="opacity-80 mt-0.5">تم استرجاع الشحنة بنجاح وفق سياسة الاستبدال والاسترجاع.</div>
+                  <div className="font-bold">{isRtl ? 'تم تسجيل هذا الطلب كمرتجع' : 'This order has been marked as returned'}</div>
+                  <div className="opacity-80 mt-0.5">{isRtl ? 'تم استرجاع الشحنة بنجاح وفق سياسة الاستبدال والاسترجاع.' : 'The shipment was returned under our exchange and return policy.'}</div>
                 </div>
               </div>
             )}
@@ -322,14 +322,14 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ onNavigate
                     >
                       <div className="min-w-0">
                         <div className="font-bold truncate text-sm">{pName}</div>
-                        <div className={`mt-1 flex items-center gap-3 ${isDark ? 'text-neutral-400' : 'text-[#5a5752]'}`}>
-                          <span>المقاس: <b>{it.size || '-'}</b></span>
-                          <span>اللون: <b>{it.color || '-'}</b></span>
-                          <span>الكمية: <b>{qty}</b></span>
+                        <div className={`mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 ${isDark ? 'text-neutral-400' : 'text-[#5a5752]'}`}>
+                          <span>{isRtl ? 'المقاس:' : 'Size:'} <b>{it.size || '-'}</b></span>
+                          <span>{isRtl ? 'اللون:' : 'Color:'} <b>{it.color || '-'}</b></span>
+                          <span>{isRtl ? 'الكمية:' : 'Qty:'} <b>{qty}</b></span>
                         </div>
                       </div>
-                      <div className="text-left font-mono-numbers font-bold shrink-0 px-3 py-1 rounded-full bg-[#0d0d10] text-white dark:bg-[#f5f2eb] dark:text-[#0d0d10]">
-                        {formatPrice(it.line_total || price * qty)}
+                      <div className="text-end font-mono-numbers font-bold shrink-0 px-3 py-1 rounded-full bg-[#0d0d10] text-white dark:bg-[#f5f2eb] dark:text-[#0d0d10]">
+                        {formatPrice(it.line_total || price * qty, language)}
                       </div>
                     </div>
                   );
@@ -342,29 +342,29 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ onNavigate
               }`}>
                 <div className={`flex justify-between ${isDark ? 'text-neutral-400' : 'text-[#5a5752]'}`}>
                   <span>{t('track.subtotal', 'مجموع الموديلات')}</span>
-                  <span className="font-mono-numbers tabular-nums">{formatPrice(order.subtotal)}</span>
+                  <span className="font-mono-numbers tabular-nums">{formatPrice(order.subtotal, language)}</span>
                 </div>
 
                 {order.coupon_code && Number(order.discount_amount) > 0 && (
                   <div className="flex justify-between text-emerald-600 dark:text-emerald-400 font-semibold">
                     <span className="flex items-center gap-1.5">
                       <Tag className="w-3.5 h-3.5" />
-                      <span>كوبون الخصم ({order.coupon_code})</span>
+                      <span>{isRtl ? `كوبون الخصم (${order.coupon_code})` : `Coupon (${order.coupon_code})`}</span>
                     </span>
-                    <span className="font-mono-numbers tabular-nums">-{formatPrice(order.discount_amount)}</span>
+                    <span className="font-mono-numbers tabular-nums">-{formatPrice(order.discount_amount, language)}</span>
                   </div>
                 )}
 
                 <div className={`flex justify-between ${isDark ? 'text-neutral-400' : 'text-[#5a5752]'}`}>
                   <span>{t('track.shipping_fee', 'الشحن والتوصيل')}</span>
-                  <span className="font-mono-numbers tabular-nums">{formatPrice(order.shipping_fee)}</span>
+                  <span className="font-mono-numbers tabular-nums">{formatPrice(order.shipping_fee, language)}</span>
                 </div>
 
                 <div className={`flex justify-between text-sm font-bold pt-2 border-t ${
                   isDark ? 'border-white/10 text-[#f5f2eb]' : 'border-black/10 text-[#0d0d10]'
                 }`}>
                   <span>{t('track.total_cod', 'الإجمالي (دفع عند الاستلام)')}</span>
-                  <span className="font-mono-numbers tabular-nums text-base">{formatPrice(order.total)}</span>
+                  <span className="font-mono-numbers tabular-nums text-base">{formatPrice(order.total, language)}</span>
                 </div>
               </div>
             </div>
@@ -379,22 +379,22 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ onNavigate
 
                 <div className="space-y-3 text-xs text-[#f5f2eb]/85">
                   <div>
-                    <span className="text-[#f5f2eb]/55 block mb-0.5">اسم المستلم:</span>
+                    <span className="text-[#f5f2eb]/55 block mb-0.5">{isRtl ? 'اسم المستلم:' : 'Recipient:'}</span>
                     <span className="font-bold text-sm text-[#f5f2eb]">{order.customer_name}</span>
                   </div>
                   <div>
-                    <span className="text-[#f5f2eb]/55 block mb-0.5">رقم الهاتف:</span>
+                    <span className="text-[#f5f2eb]/55 block mb-0.5">{isRtl ? 'رقم الهاتف:' : 'Phone:'}</span>
                     <span className="font-mono-numbers font-semibold text-[#f5f2eb]" dir="ltr">{order.phone}</span>
                   </div>
                   <div>
-                    <span className="text-[#f5f2eb]/55 block mb-0.5">عنوان الشحن:</span>
+                    <span className="text-[#f5f2eb]/55 block mb-0.5">{isRtl ? 'عنوان الشحن:' : 'Shipping Address:'}</span>
                     <span className="font-medium leading-relaxed block">
                       {order.governorate} - {order.city} - {order.address}
                     </span>
                   </div>
                   {order.notes && (
                     <div>
-                      <span className="text-[#f5f2eb]/55 block mb-0.5">ملاحظات التوصيل:</span>
+                      <span className="text-[#f5f2eb]/55 block mb-0.5">{isRtl ? 'ملاحظات التوصيل:' : 'Delivery Notes:'}</span>
                       <span className="italic text-[#f5f2eb]/75">{order.notes}</span>
                     </div>
                   )}
@@ -408,7 +408,7 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ onNavigate
                   className="oz-pill-cta oz-pill-cta--light w-full justify-between"
                 >
                   <span>{t('track.continue_shopping', 'تصفح تشكيلة الستريت وير')}</span>
-                  <span className="oz-pill-cta__circle text-xs">←</span>
+                  <span className="oz-pill-cta__circle text-xs">{isRtl ? '←' : '→'}</span>
                 </button>
               </div>
             </div>

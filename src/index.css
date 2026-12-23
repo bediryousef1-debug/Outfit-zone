@@ -844,6 +844,15 @@ html.dark {
   --oz-accent-ink: #0d0d10;
 }
 
+.scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
 /* Signature editorial banner used on Shop, Category, About, Contact, Track, etc. */
 .oz-page-hero {
   position: relative;

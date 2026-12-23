@@ -97,14 +97,14 @@ export const Header: React.FC<HeaderProps> = ({
           {/* Mobile: flush dark bar matching phone wireframe. Desktop: floating rounded pill bar */}
           <div
             dir="ltr"
-            className="h-[50px] lg:h-[60px] rounded-b-[18px] lg:rounded-full bg-[#0d0d10] dark:bg-[#141418] border-b lg:border border-transparent dark:border-white/10 text-[#f6f4ef] px-3 lg:px-2.5 lg:ps-6 flex items-center justify-between gap-2 lg:gap-4 shadow-[0_12px_32px_-16px_rgba(0,0,0,0.45)]"
+            className="h-[54px] lg:h-[60px] rounded-b-[18px] lg:rounded-full bg-[#0d0d10] dark:bg-[#141418] border-b lg:border border-transparent dark:border-white/10 text-[#f6f4ef] px-3 lg:px-2.5 lg:ps-6 flex items-center justify-between gap-2 lg:gap-4 shadow-[0_12px_32px_-16px_rgba(0,0,0,0.45)]"
           >
             {/* Zone 1: Circular OZ mark on mobile, full wordmark on desktop */}
             <button
               type="button"
               onClick={() => handleNav('/')}
               className="text-white whitespace-nowrap shrink-0 cursor-pointer flex items-center leading-none"
-              aria-label="Outfit Zone Home"
+              aria-label={isAr ? 'Outfit Zone — الرئيسية' : 'Outfit Zone Home'}
             >
               <span
                 className="hidden lg:inline tracking-[0.09em] text-[21px]"
@@ -112,7 +112,7 @@ export const Header: React.FC<HeaderProps> = ({
               >
                 OUTFIT ZONE
               </span>
-              <span className="lg:hidden grid place-items-center w-[28px] h-[28px] rounded-full bg-[#f6f4ef] text-[#0d0d10] text-[10px] font-extrabold tracking-[0.04em]">
+              <span className="lg:hidden grid place-items-center w-[32px] h-[32px] rounded-full bg-[#f6f4ef] text-[#0d0d10] text-[10.5px] font-extrabold tracking-[0.04em]">
                 OZ
               </span>
             </button>
@@ -120,7 +120,7 @@ export const Header: React.FC<HeaderProps> = ({
             {/* Zone 2: 3 inline links on mobile (matches wireframe), 4 centered links on desktop */}
             <nav
               data-oz-header-nav
-              className="flex items-center gap-3.5 lg:gap-7 lg:absolute lg:left-1/2 lg:-translate-x-1/2"
+              className="flex items-center gap-3 lg:gap-7 lg:absolute lg:left-1/2 lg:-translate-x-1/2"
               aria-label={t('nav.menu', 'التنقل الرئيسي')}
             >
               {navLinks.map((link) => {
@@ -133,11 +133,12 @@ export const Header: React.FC<HeaderProps> = ({
                   <a
                     key={link.path}
                     href={link.path}
+                    aria-current={isActive ? 'page' : undefined}
                     onClick={(event) => {
                       event.preventDefault();
                       handleNav(link.path);
                     }}
-                    className={`relative py-1 lg:py-1.5 text-[11px] lg:text-[13px] font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                    className={`relative py-1.5 text-[11.5px] lg:text-[13px] font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                       link.desktopOnly ? 'hidden lg:inline' : ''
                     } ${
                       isActive
@@ -201,30 +202,45 @@ export const Header: React.FC<HeaderProps> = ({
                   setMobileMenuOpen((prev) => !prev);
                   setIsSearchOpen(false);
                 }}
-                className="lg:hidden w-[28px] h-[28px] rounded-full border border-white/18 grid place-items-center text-white/90 hover:bg-white/12 transition-colors cursor-pointer"
+                className="lg:hidden w-[32px] h-[32px] rounded-full border border-white/22 grid place-items-center text-white/92 hover:bg-white/12 transition-colors cursor-pointer"
                 aria-label={t('nav.menu', 'القائمة الرئيسية')}
                 aria-expanded={mobileMenuOpen}
                 aria-controls="oz-navigation-menu"
               >
-                {mobileMenuOpen ? <X className="w-3.5 h-3.5" /> : <Menu className="w-3.5 h-3.5" />}
+                {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
               </button>
 
-              <div className="h-[30px] lg:h-[44px] rounded-full bg-[#f6f4ef] lg:bg-white text-[#0d0d10] inline-flex items-center gap-1.5 lg:gap-2 ps-2.5 lg:ps-4 pe-[3px] lg:pe-1 shrink-0">
+              <div className="h-[34px] lg:h-[44px] rounded-full bg-[#f6f4ef] lg:bg-white text-[#0d0d10] inline-flex items-center lg:gap-2 ps-[3px] lg:ps-4 pe-[3px] lg:pe-1 shrink-0">
                 <button
                   type="button"
                   onClick={() => handleNav('/products')}
-                  className="text-[10px] lg:text-[12.5px] font-extrabold lg:font-bold text-[#0d0d10] whitespace-nowrap cursor-pointer"
+                  className="hidden lg:inline text-[12.5px] font-bold text-[#0d0d10] whitespace-nowrap cursor-pointer"
                 >
-                  <span className="lg:hidden">{isAr ? 'تسوق' : 'Shop'}</span>
-                  <span className="hidden lg:inline">{isAr ? 'تسوق الآن' : 'Shop Now'}</span>
+                  {isAr ? 'تسوق الآن' : 'Shop Now'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsCartOpen(true)}
-                  className="relative w-[24px] h-[24px] lg:w-[36px] lg:h-[36px] rounded-full bg-[#0d0d10] text-white grid place-items-center cursor-pointer transition-transform hover:scale-105"
+                  className="lg:hidden h-full inline-flex items-center gap-1.5 ps-2 pe-0 text-[11px] font-extrabold text-[#0d0d10] whitespace-nowrap cursor-pointer"
                   aria-label={`${t('nav.cart', 'عربة التسوق')} (${itemCount})`}
                 >
-                  <ShoppingBag className="w-3 h-3 lg:w-4 lg:h-4" />
+                  <span>{isAr ? 'السلة' : 'Bag'}</span>
+                  <span className="relative w-[28px] h-[28px] rounded-full bg-[#0d0d10] text-white grid place-items-center" aria-hidden="true">
+                    <ShoppingBag className="w-3.5 h-3.5" />
+                    {itemCount > 0 && (
+                      <span className="absolute -top-1 -right-1 min-w-[15px] h-[15px] px-1 rounded-full bg-[#d8ae73] text-[#0d0d10] text-[8.5px] font-extrabold grid place-items-center tabular-nums leading-none">
+                        {itemCount}
+                      </span>
+                    )}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsCartOpen(true)}
+                  className="hidden lg:grid relative w-[36px] h-[36px] rounded-full bg-[#0d0d10] text-white place-items-center cursor-pointer transition-transform hover:scale-105"
+                  aria-label={`${t('nav.cart', 'عربة التسوق')} (${itemCount})`}
+                >
+                  <ShoppingBag className="w-4 h-4" />
                   {itemCount > 0 && (
                     <span className="absolute -top-1 -right-1 min-w-[15px] h-[15px] px-1 rounded-full bg-[#d8ae73] text-[#0d0d10] text-[8.5px] font-extrabold grid place-items-center tabular-nums leading-none">
                       {itemCount}
@@ -277,13 +293,13 @@ export const Header: React.FC<HeaderProps> = ({
                     placeholder={isAr ? 'ابحث عن موديل...' : 'Search models...'}
                     value={headerSearchQuery}
                     onChange={(e) => setHeaderSearchQuery(e.target.value)}
-                    className="w-full rounded-full py-2 ps-9 pe-3 text-xs bg-white/8 border border-white/14 text-white placeholder-neutral-400 focus:outline-none focus:border-white/40"
+                    className="w-full min-h-[40px] rounded-full py-2 ps-9 pe-3 text-xs bg-white/8 border border-white/14 text-white placeholder-neutral-400 focus:outline-none focus:border-white/40"
                   />
                   <Search className="w-3.5 h-3.5 absolute start-3 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none" />
                 </div>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-full bg-white text-[#0d0d10] text-xs font-extrabold cursor-pointer shrink-0"
+                  className="min-h-[40px] px-4 py-2 rounded-full bg-white text-[#0d0d10] text-xs font-extrabold cursor-pointer shrink-0"
                 >
                   {isAr ? 'بحث' : 'Go'}
                 </button>
@@ -299,11 +315,12 @@ export const Header: React.FC<HeaderProps> = ({
                     <a
                       key={link.path}
                       href={link.path}
+                      aria-current={isActive ? 'page' : undefined}
                       onClick={(event) => {
                         event.preventDefault();
                         handleNav(link.path);
                       }}
-                      className={`w-full text-start py-2.5 px-4 rounded-full text-xs font-semibold transition-colors flex items-center justify-between cursor-pointer ${
+                      className={`w-full min-h-[42px] text-start py-2.5 px-4 rounded-full text-xs font-semibold transition-colors flex items-center justify-between cursor-pointer ${
                         isActive
                           ? 'bg-white text-[#0d0d10]'
                           : 'text-neutral-200 hover:bg-white/10'
@@ -317,11 +334,16 @@ export const Header: React.FC<HeaderProps> = ({
 
                 <a
                   href="/account"
+                  aria-current={currentPath.startsWith('/account') ? 'page' : undefined}
                   onClick={(event) => {
                     event.preventDefault();
                     handleNav('/account');
                   }}
-                  className="w-full text-start py-2.5 px-4 rounded-full text-xs font-semibold text-neutral-200 hover:bg-white/10 transition-colors flex items-center justify-between cursor-pointer"
+                  className={`w-full min-h-[42px] text-start py-2.5 px-4 rounded-full text-xs font-semibold transition-colors flex items-center justify-between cursor-pointer ${
+                    currentPath.startsWith('/account')
+                      ? 'bg-white text-[#0d0d10]'
+                      : 'text-neutral-200 hover:bg-white/10'
+                  }`}
                 >
                   <span>{t('nav.account', 'حسابي')}</span>
                   <ChevronIcon className="w-3.5 h-3.5 opacity-70" />
@@ -335,7 +357,7 @@ export const Header: React.FC<HeaderProps> = ({
                     toggleLanguage();
                     setMobileMenuOpen(false);
                   }}
-                  className="flex-1 py-2 px-3 rounded-full text-[11px] font-bold border border-white/15 text-neutral-200 hover:bg-white/10 flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="flex-1 min-h-[40px] py-2 px-3 rounded-full text-[11px] font-bold border border-white/15 text-neutral-200 hover:bg-white/10 flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <span>{isAr ? 'English' : 'العربية'}</span>
                   <span className="opacity-70">{isAr ? 'EN' : 'AR'}</span>
@@ -344,7 +366,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <button
                   type="button"
                   onClick={toggleTheme}
-                  className="flex-1 py-2 px-3 rounded-full text-[11px] font-bold border border-white/15 text-neutral-200 hover:bg-white/10 flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="flex-1 min-h-[40px] py-2 px-3 rounded-full text-[11px] font-bold border border-white/15 text-neutral-200 hover:bg-white/10 flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   {isDark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
                   <span>{isDark ? (isAr ? 'فاتح' : 'Light') : (isAr ? 'داكن' : 'Dark')}</span>

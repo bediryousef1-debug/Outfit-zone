@@ -10,7 +10,7 @@ export const ContactPage: React.FC = () => {
   const { isRtl } = useLanguage();
 
   return (
-    <div data-oz-scene className="max-w-5xl mx-auto px-2.5 sm:px-6 py-3 sm:py-10 text-right space-y-5 sm:space-y-8 w-full max-w-full overflow-x-hidden">
+    <div data-oz-scene className="max-w-5xl mx-auto px-2.5 sm:px-6 py-3 sm:py-10 text-start space-y-5 sm:space-y-8 w-full max-w-full overflow-x-hidden">
       {/* Architectural Header */}
       <div className="oz-page-hero px-5 py-7 sm:px-10 sm:py-12 space-y-2.5 sm:space-y-3">
         <span className="inline-block text-[10px] sm:text-[11px] font-semibold text-[#d8ae73] uppercase tracking-[0.18em]">
@@ -94,7 +94,7 @@ export const ContactPage: React.FC = () => {
                   }`}
                 >
                   <span className="font-semibold">Instagram</span>
-                  <span className="opacity-65 text-[11px]">{isRtl ? 'متابعة ↗' : 'Follow ↗'}</span>
+                  <span className="opacity-65 text-[11px]">{isRtl ? 'متابعة ↖' : 'Follow ↗'}</span>
                 </a>
               )}
 
@@ -108,7 +108,7 @@ export const ContactPage: React.FC = () => {
                   }`}
                 >
                   <span className="font-semibold">Facebook</span>
-                  <span className="opacity-65 text-[11px]">{isRtl ? 'متابعة ↗' : 'Follow ↗'}</span>
+                  <span className="opacity-65 text-[11px]">{isRtl ? 'متابعة ↖' : 'Follow ↗'}</span>
                 </a>
               )}
 
@@ -122,7 +122,7 @@ export const ContactPage: React.FC = () => {
                   }`}
                 >
                   <span className="font-semibold">TikTok</span>
-                  <span className="opacity-65 text-[11px]">{isRtl ? 'متابعة ↗' : 'Follow ↗'}</span>
+                  <span className="opacity-65 text-[11px]">{isRtl ? 'متابعة ↖' : 'Follow ↗'}</span>
                 </a>
               )}
 
@@ -136,7 +136,7 @@ export const ContactPage: React.FC = () => {
                   }`}
                 >
                   <span className="font-semibold">Messenger</span>
-                  <span className="opacity-65 text-[11px]">{isRtl ? 'مراسلة ↗' : 'Message ↗'}</span>
+                  <span className="opacity-65 text-[11px]">{isRtl ? 'مراسلة ↖' : 'Message ↗'}</span>
                 </a>
               )}
             </div>

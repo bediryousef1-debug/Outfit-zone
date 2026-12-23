@@ -38,7 +38,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
   onNavigate,
 }) => {
   const { t, isRtl, language } = useLanguage();
-  const BackIcon = ArrowRight;
+  const BackIcon = isRtl ? ArrowRight : ArrowLeft;
   const { items, subtotal, clearCart, removeItem, updateQuantity, pairsOffer, itemDiscount } = useCart();
   const { settings } = useStore();
   const { isDark } = useTheme();
@@ -476,9 +476,9 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
   }
 
   return (
-    <div data-oz-scene className="max-w-7xl mx-auto px-3.5 sm:px-6 py-6 sm:py-8 text-start w-full max-w-full overflow-x-hidden">
+    <div data-oz-scene className="max-w-7xl mx-auto px-2.5 sm:px-6 py-3 sm:py-8 text-start w-full max-w-full overflow-x-hidden">
       {/* Architectural Header */}
-      <div className="oz-page-hero px-6 py-8 sm:px-10 sm:py-10 mb-8">
+      <div className="oz-page-hero px-5 py-6 sm:px-10 sm:py-10 mb-5 sm:mb-8">
         <button
           onClick={() => onNavigate('/cart')}
           className="text-xs text-[#f5f2eb]/70 hover:text-white flex items-center gap-1.5 mb-3 transition-colors cursor-pointer"
@@ -490,7 +490,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
           </span>
         </button>
 
-        <h1 className="oz-display-tight text-[2.2rem] sm:text-[3.2rem] text-[#f5f2eb]">
+        <h1 className="oz-display-tight text-[1.95rem] sm:text-[3.2rem] text-[#f5f2eb]">
           {t('checkout.page_title', 'Checkout')}
         </h1>
 
@@ -1032,8 +1032,9 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                   <button
                     type="button"
                     onClick={handleRemoveCoupon}
-                    className="p-1.5 rounded-lg text-neutral-400 hover:text-red-400 hover:bg-red-500/10 transition-colors text-xs flex items-center gap-1 cursor-pointer shrink-0"
+                    className="p-2 rounded-lg text-neutral-400 hover:text-red-400 hover:bg-red-500/10 transition-colors text-xs flex items-center gap-1 cursor-pointer shrink-0"
                     title={t('checkout.remove_coupon', 'Remove')}
+                    aria-label={t('checkout.remove_coupon', 'Remove')}
                   >
                     <X className="w-3.5 h-3.5" />
                     <span className="text-[11px] font-medium hidden sm:inline">

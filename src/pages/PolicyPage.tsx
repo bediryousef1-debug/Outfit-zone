@@ -95,17 +95,18 @@ export const PolicyPage: React.FC<PolicyPageProps> = ({ policy, onNavigate }) =>
   ].filter((item) => item.key !== policy) as { key: PolicyKey; label: string }[];
 
   return (
-    <div className="max-w-4xl mx-auto px-2.5 sm:px-6 py-3 sm:py-10 text-right">
+    <div className="max-w-4xl mx-auto px-2.5 sm:px-6 py-3 sm:py-10 text-start">
       <div className="oz-page-hero px-5 py-6 sm:px-10 sm:py-12 mb-5 sm:mb-8">
         <button
+          type="button"
           onClick={() => onNavigate('/')}
           className="text-xs mb-3 inline-flex items-center gap-1.5 text-[#f5f2eb]/70 hover:text-white cursor-pointer"
         >
-          ← الرئيسية
+          {isAr ? '→ الرئيسية' : '← Home'}
         </button>
 
         <h1 className="oz-display-tight text-[1.95rem] sm:text-[3.2rem] text-[#f5f2eb] mb-2">
-          {isAr ? data.title : data.title}
+          {data.title}
         </h1>
 
         <p className="text-xs sm:text-sm text-[#f5f2eb]/75 max-w-xl">
@@ -141,11 +142,12 @@ export const PolicyPage: React.FC<PolicyPageProps> = ({ policy, onNavigate }) =>
         ))}
 
         <button
+          type="button"
           onClick={() => onNavigate('/contact')}
           className="oz-pill-cta oz-pill-cta--dark"
         >
-          <span>تواصل معنا</span>
-          <span className="oz-pill-cta__circle text-xs">←</span>
+          <span>{isAr ? 'تواصل معنا' : 'Contact us'}</span>
+          <span className="oz-pill-cta__circle text-xs">{isAr ? '←' : '→'}</span>
         </button>
       </div>
     </div>

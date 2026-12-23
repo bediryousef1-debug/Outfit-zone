@@ -2,6 +2,7 @@ import React from 'react';
 import gsap from 'gsap';
 import {
   ArrowRight,
+  ArrowLeft,
   Trash2,
   ShoppingBag,
   ShieldCheck,
@@ -28,12 +29,14 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
   const { items, removeItem, updateQuantity, subtotal, pairsOffer, itemDiscount } = useCart();
   const { priceView } = useSale();
   const { settings } = useStore();
-  const { t, language } = useLanguage();
+  const { t, language, isRtl } = useLanguage();
   const { isDark } = useTheme();
+  const BackArrow = isRtl ? ArrowRight : ArrowLeft;
+  const ForwardArrow = isRtl ? ArrowLeft : ArrowRight;
 
   // The store's shipping fee comes from the admin settings row. `??` and not
   // `||`: a deliberate 0 (free shipping) is a real value, not a missing one.
-  const shippingFee = settings?.shipping_fee ?? 80;
+  const shippingFee = settings?.shipping_fee ?? 65;
   // Only show a delivery price the store actually set. If the settings call
   // failed we hide the shipping line and the total rather than show a guess
   // that the order would not match.
@@ -119,7 +122,7 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
               {t('cart.browse', 'Browse Streetwear Collection')}
             </span>
             <span className="oz-pill-cta__circle">
-              <ArrowRight className="w-4 h-4" />
+              <ForwardArrow className="w-4 h-4" />
             </span>
           </button>
         </div>
@@ -128,13 +131,13 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
   }
 
   return (
-    <div data-oz-scene className="max-w-7xl mx-auto px-2.5 sm:px-6 py-3 sm:py-8 text-right w-full max-w-full overflow-x-hidden">
+    <div data-oz-scene className="max-w-7xl mx-auto px-2.5 sm:px-6 py-3 sm:py-8 text-start w-full max-w-full overflow-x-hidden">
       <div className="oz-page-hero px-5 py-6 sm:px-10 sm:py-10 mb-5 sm:mb-8">
         <button
           onClick={() => onNavigate('/products')}
           className="inline-flex items-center gap-1.5 text-xs mb-3 text-[#f5f2eb]/70 hover:text-white transition-colors cursor-pointer"
         >
-          <ArrowRight className="w-4 h-4" />
+          <BackArrow className="w-4 h-4" />
           <span>
             {t(
               'cart.continue_add',
@@ -204,7 +207,7 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
                           `/products/${item.product.slug}`
                         )
                       }
-                      className={`font-bold text-sm transition-colors text-right line-clamp-2 cursor-pointer ${
+                      className={`font-bold text-sm transition-colors text-start line-clamp-2 cursor-pointer ${
                         isDark
                           ? 'text-white hover:text-neutral-300'
                           : 'text-neutral-900 hover:text-neutral-600'
@@ -263,7 +266,7 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
 
                 {/* Controls: Quantity & Remove */}
                 <div
-                  className={`flex items-center justify-between sm:justify-end gap-2 xs:gap-4 sm:gap-6 w-full sm:w-auto border-t sm:border-t-0 pt-3 sm:pt-0 ${
+                  className={`flex items-center justify-between sm:justify-end gap-2.5 sm:gap-6 w-full sm:w-auto border-t sm:border-t-0 pt-3 sm:pt-0 ${
                     isDark
                       ? 'border-neutral-800/60'
                       : 'border-neutral-100'
@@ -277,13 +280,14 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
                     }`}
                   >
                     <button
+                      type="button"
                       onClick={() =>
                         updateQuantity(
                           item.variantId,
                           item.quantity - 1
                         )
                       }
-                      className={`px-2.5 py-1 text-sm transition-colors cursor-pointer ${
+                      className={`min-w-[34px] min-h-[34px] rounded-full grid place-items-center text-sm transition-colors cursor-pointer ${
                         isDark
                           ? 'text-neutral-300 hover:text-white hover:bg-neutral-800'
                           : 'text-neutral-600 hover:text-black hover:bg-neutral-200'
@@ -307,13 +311,14 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
                     </span>
 
                     <button
+                      type="button"
                       onClick={() =>
                         updateQuantity(
                           item.variantId,
                           item.quantity + 1
                         )
                       }
-                      className={`px-2.5 py-1 text-sm transition-colors cursor-pointer ${
+                      className={`min-w-[34px] min-h-[34px] rounded-full grid place-items-center text-sm transition-colors cursor-pointer ${
                         isDark
                           ? 'text-neutral-300 hover:text-white hover:bg-neutral-800'
                           : 'text-neutral-600 hover:text-black hover:bg-neutral-200'
@@ -328,7 +333,7 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
                   </div>
 
                   <div
-                    className={`font-mono-numbers font-bold text-sm min-w-[4rem] sm:min-w-[5rem] text-left ${
+                    className={`font-mono-numbers font-bold text-sm min-w-[4rem] sm:min-w-[5rem] text-end ${
                       isDark
                         ? 'text-white'
                         : 'text-neutral-900'
@@ -341,7 +346,7 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
                         return formatPrice(lineTotal, language);
                       }
                       return (
-                        <span className="flex flex-col items-start gap-0.5">
+                        <span className="flex flex-col items-end gap-0.5">
                           <span className="text-[11px] font-normal text-neutral-400 line-through">
                             {formatPrice(lineTotal, language)}
                           </span>
@@ -354,11 +359,16 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
                   </div>
 
                   <button
+                    type="button"
                     onClick={(event) =>
                       removeCartRow(event, item.variantId)
                     }
-                    className="p-2 text-neutral-400 hover:text-red-500 hover:bg-neutral-100 dark:hover:bg-neutral-900 rounded-lg transition-colors cursor-pointer"
+                    className="min-w-[36px] min-h-[36px] grid place-items-center text-neutral-400 hover:text-red-500 hover:bg-neutral-100 dark:hover:bg-neutral-900 rounded-full transition-colors cursor-pointer"
                     title={t(
+                      'cart.remove',
+                      'Remove from cart'
+                    )}
+                    aria-label={t(
                       'cart.remove',
                       'Remove from cart'
                     )}
@@ -476,7 +486,7 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
                 {t('cart.grand_total', 'Grand Total:')}
               </span>
 
-              <div className="text-left">
+              <div className="text-end">
                 <span
                   ref={totalRef}
                   className="font-mono-numbers tabular-nums font-black text-xl text-[#f5f2eb]"
@@ -493,10 +503,7 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
               </div>
             </div>
             ) : (
-              <div
-                className="pt-3 border-t border-white/12 text-[11px] leading-relaxed text-[#f5f2eb]/65"
-                style={{ paddingRight: '4.75rem' }}
-              >
+              <div className="pt-3 border-t border-white/12 text-[11px] leading-relaxed text-[#f5f2eb]/65 text-center">
                 {t(
                   'cart.total_pending',
                   'Shipping and the total appear once the store data loads.'
@@ -518,7 +525,7 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
               </span>
 
               <span className="oz-pill-cta__circle">
-                <ArrowRight className="w-4 h-4" />
+                <ForwardArrow className="w-4 h-4" />
               </span>
             </button>
 

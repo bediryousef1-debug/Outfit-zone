@@ -411,14 +411,14 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
                   }
                 }
               }}
-              className={`w-full rounded-full py-2.5 pr-10 pl-4 text-xs transition-colors focus:outline-none border ${
+              className={`w-full min-h-[42px] rounded-full py-2.5 ps-10 pe-4 text-xs transition-colors focus:outline-none border ${
                 isDark
                   ? 'bg-[#15151a] border-white/12 text-[#f5f2eb] placeholder-neutral-500 focus:border-[#d8ae73]'
                   : 'bg-[#ecebe8] border-black/10 text-[#0d0d10] placeholder-[#5a5752] focus:border-[#0d0d10]'
               }`}
             />
 
-            <Search className="w-4 h-4 text-[#5a5752] dark:text-neutral-400 absolute top-3 right-3.5" />
+            <Search className="w-4 h-4 text-[#5a5752] dark:text-neutral-400 absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
           </div>
 
           {/* Filter */}
@@ -465,6 +465,11 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
                     : 'border-black/10 bg-[#ecebe8] text-[#0d0d10]/70 hover:text-[#0d0d10]'
                 }`}
                 title={
+                  language === 'en'
+                    ? 'Reset filters'
+                    : 'إعادة تعيين الفلاتر'
+                }
+                aria-label={
                   language === 'en'
                     ? 'Reset filters'
                     : 'إعادة تعيين الفلاتر'
