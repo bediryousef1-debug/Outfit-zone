@@ -47,7 +47,9 @@ export const HomePage: React.FC<HomePageProps> = ({
     let cancelled = false;
     (async () => {
       try {
-        const page = await api.getProductsPage({ limit: 8, featured: 'auto' });
+        // The composition shows four pieces, so take the store's own order rather
+        // than the featured-only list, which can be shorter than four.
+        const page = await api.getProductsPage({ limit: 8 });
         if (!cancelled) setProducts(page.items);
       } catch (err) {
         // The grid stays empty rather than showing a wrong list.
