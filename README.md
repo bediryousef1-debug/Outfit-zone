@@ -19,6 +19,41 @@ View your app in AI Studio: https://ai.studio/apps/e12086fe-488b-4f0c-87f5-d19d3
 3. Run the app:
    `npm run dev`
 
+## Handover — every string switches language, and English lays out LTR, December 2026
+
+**Status:** branch `feat/i18n-ltr-english-catalog`, merged to `main` and deployed to
+https://outfitzone-eg.vercel.app on 23 December 2026. Base commit `9a6a767`.
+
+**Why:** the owner said «فيه نصوص مبتتبدلش» — with the toggle on EN some text stayed Arabic and
+the other way round. The English page also kept the right-to-left geometry, so an English
+sentence's full stop rendered at the start of the line.
+
+### What was wrong, and the fix for each one
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| Product names, descriptions, fabric lines and related-product names stayed Arabic | The rows carry `name_en` / `description_en` / `fabric_details_en`, but 195 of 241 products had them empty, and every component fell back to Arabic silently | One localization layer in `src/utils/constants.ts` (`getLocalizedProductName`, `getLocalizedCategoryName`, `getLocalizedColorName`) plus `src/utils/productCopy.ts` for the long copy. The English text for those rows lives in `src/data/en-catalog.ts` and `src/data/en-catalog-details.ts`, keyed by slug. A value in Supabase always wins, so filling a field in the admin retires the entry here |
+| Category chips, footer links and the filter sheet showed Arabic | Five of eight categories have an empty `name_en`, and the footer's own English map was missing `tracksuits` | `getLocalizedCategoryName(name, lang, slug)` resolves by slug first, from one table |
+| Colour names (`اسود`, `زيتى`, `هافان`, `ابيض تطعيم اسود`) stayed Arabic in the card title and the variant picker | The colour dictionary only covered the 18 brand colours, not the 48 in the catalogue, and it matched the spelling exactly | The dictionary now folds the Arabic spelling variants (`أ/ا`, `ى/ي`, `ة/ه`) and translates compound names word by word, dropping a word repeated in the same name |
+| The language button's label was Arabic while the site was English | `aria-label` was hard-coded `التحويل إلى العربية` | `Switch to Arabic` / `Switch to English`, on both headers |
+| English kept RTL geometry | `LanguageContext` pinned `documentElement.dir = 'rtl'` on purpose | Direction now follows the language. `index.html` applies the saved language before first paint, so an English visitor never sees the Arabic shell flash |
+| `fabric_details_en` sometimes printed a raw supplier URL on the product page | The admin stores the supplier link in that column for 44 rows | `getLocalizedFabricDetails` never prints a value that is a URL |
+
+### Verified on
+
+Crawl of every storefront route in both languages (home, shop, product, category, about, contact,
+cart, checkout, track, guides, size calculator, policies, account) at 360 and 1280. English mode now
+reports no Arabic text on any of them apart from the «ع» glyph on the language switcher itself,
+which is the button's target-language label. Arabic is unchanged and still RTL.
+
+### Known, not changed
+
+- The five buying-guide articles (`src/data/seoGuides.ts`) and the category landing copy
+  (`src/data/seoCategories.ts`) are still Arabic-only. They are long-form SEO content, so they need
+their own English version rather than a machine pass. Tracked as the next step.
+- Products added after 23 December will read Arabic in English mode until their `name_en` is filled
+  in the admin, because the English table is keyed by the slugs that existed on that date.
+
 ## Handover — admin usable on a phone, December 2026
 
 **Status:** merged to `main` (54cf462) and deployed to https://outfitzone-eg.vercel.app. Admin only; no

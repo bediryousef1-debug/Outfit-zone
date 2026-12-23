@@ -25,6 +25,7 @@ import {
   validateEgyptianPhone,
   getLocalizedColorName,
   getLocalizedProductName,
+  getLocalizedCategoryName,
 } from '../utils/constants';
 
 
@@ -379,11 +380,11 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
             i.product?.name,
 
           // Store the category name according to the customer's language.
-          category_name:
-            language === 'en'
-              ? i.product?.category?.name_en ||
-                i.product?.category?.name
-              : i.product?.category?.name,
+          category_name: getLocalizedCategoryName(
+            i.product?.category?.name,
+            language,
+            i.product?.category?.slug
+          ),
 
           // Store the selected color according to the customer's language.
           color: getLocalizedColorName(i.color, language),

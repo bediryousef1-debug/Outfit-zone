@@ -6,6 +6,7 @@ import {
 STANDARD_SIZES,
 POPULAR_COLORS,
 getLocalizedColorName,
+getLocalizedCategoryName,
 } from '../../utils/constants';
 import { useLanguage } from '../../context/LanguageContext';
 
@@ -165,9 +166,7 @@ return createPortal(
                   : 'bg-neutral-900 text-neutral-300 border-neutral-800 hover:border-neutral-700'
               }`}
             >
-              {language === 'en'
-                ? cat.name_en || cat.name
-                : cat.name}
+              {getLocalizedCategoryName(cat.name, language, cat.slug)}
             </button>
           ))}
         </div>

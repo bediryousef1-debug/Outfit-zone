@@ -1,7 +1,7 @@
 import React from 'react';
 import { Product, Category } from '../../types';
 import { useLanguage } from '../../context/LanguageContext';
-import { formatPrice, getLocalizedProductName } from '../../utils/constants';
+import { formatPrice, getLocalizedProductName, getLocalizedCategoryName } from '../../utils/constants';
 import { getResponsiveImageSrcSet, resolveImageUrl } from '../../utils/imageHelper';
 import '../../styles/home-wire.css';
 
@@ -171,7 +171,7 @@ export const WireHome: React.FC<WireHomeProps> = ({
         <div className="pills" dir="rtl">
           {pills.map((category) => (
             <span key={category.id} onClick={() => onNavigate(`/category/${category.slug}`)} role="button" tabIndex={0}>
-              {language === 'en' ? category.name_en || category.name : category.name}
+              {getLocalizedCategoryName(category.name, language, category.slug)}
             </span>
           ))}
         </div>

@@ -537,7 +537,7 @@ export const WireHome: React.FC<WireHomeProps> = ({
             type="button"
             className="oz-wire-icon-btn"
             onClick={toggleLanguage}
-            aria-label={isAr ? 'Switch to English' : 'التحويل للعربية'}
+            aria-label={isAr ? 'Switch to English' : 'Switch to Arabic'}
           >
             {isAr ? 'EN' : 'ع'}
           </button>
@@ -637,7 +637,7 @@ export const WireHome: React.FC<WireHomeProps> = ({
           </div>
           <div className="oz-wire-mobile-drawer-utils">
             <button type="button" onClick={toggleLanguage}>
-              <span>{isAr ? 'Switch to English' : 'التحويل للعربية'}</span>
+              <span>{isAr ? 'Switch to English' : 'Switch to Arabic'}</span>
               <span className="opacity-70">{isAr ? 'EN' : 'AR'}</span>
             </button>
             <button type="button" onClick={toggleTheme}>

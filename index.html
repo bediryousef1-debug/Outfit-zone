@@ -5,6 +5,19 @@
     <meta name="color-scheme" content="dark light" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
     <script>
+      // Apply the visitor's saved language before the first paint, so an English
+      // visitor never sees the Arabic, right-to-left shell flash and then flip.
+      (function () {
+        try {
+          var lang = localStorage.getItem('oz_lang');
+          if (lang === 'en') {
+            document.documentElement.lang = 'en';
+            document.documentElement.dir = 'ltr';
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <script>
       // Start the product request before the app bundle is parsed, so the
       // product page has its data the moment React mounts.
       (function () {

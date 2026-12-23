@@ -1,3 +1,5 @@
+import { CATEGORY_NAME_EN, COLOR_NAME_EN, PRODUCT_NAME_EN } from '../data/en-catalog';
+
 export const EGYPTIAN_GOVERNORATES = [
   { id: 'cairo', nameAr: 'القاهرة', nameEn: 'Cairo' },
   { id: 'giza', nameAr: 'الجيزة', nameEn: 'Giza' },
@@ -214,6 +216,20 @@ const COLOR_DICTIONARY: Record<string, { ar: string; en: string }> = {
 };
 
 /**
+ * Folds the Arabic spelling variants that the catalogue mixes together, so
+ * «اسود» and «أسود» reach the same dictionary entry.
+ */
+export function normalizeArabic(value: string): string {
+  return value
+    .trim()
+    .replace(/[\u0623\u0625\u0622]/g, '\u0627')
+    .replace(/\u0649/g, '\u064a')
+    .replace(/\u0629/g, '\u0647')
+    .replace(/[\u064b-\u0652]/g, '')
+    .toLowerCase();
+}
+
+/**
  * Returns the localized color name based on the current active language.
  * Supports composite format (e.g. "أسود / Black" or "أسود|Black") and automatic translation dictionary.
  */
@@ -257,6 +273,34 @@ export function getLocalizedColorName(
     return lang === 'ar' ? lookup.ar : lookup.en;
   }
 
+  // Colours that come straight from the catalogue rows, including the spelling
+  // variants the supplier list mixes (اسود / أسود, زيتى / زيتي).
+  if (lang === 'en') {
+    const catalog = COLOR_NAME_EN[trimmed] || COLOR_NAME_EN[normalizeArabic(trimmed)];
+    if (catalog) return catalog;
+    const folded = COLOR_DICTIONARY[normalizeArabic(trimmed)];
+    if (folded) return folded.en;
+
+    // Compound names ("أسود بيج", "أسود LAQ-2") translate word by word, and a
+    // word repeated inside the same name is only printed once.
+    const tokens = trimmed.split(/\s+/).filter(Boolean);
+    const mapped = tokens.map(
+      (token) => COLOR_NAME_EN[token] || COLOR_NAME_EN[normalizeArabic(token)] || null
+    );
+    if (mapped.some(Boolean)) {
+      const seen = new Set<string>();
+      const words = tokens
+        .map((token, index) => mapped[index] || token)
+        .filter((word) => {
+          const key = word.toLowerCase();
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+      return words.join(' ');
+    }
+  }
+
   return trimmed;
 }
 
@@ -265,8 +309,13 @@ export function getLocalizedColorName(
  */
 export function getLocalizedCategoryName(
   categoryName: string | undefined | null,
-  lang: 'ar' | 'en' = 'ar'
+  lang: 'ar' | 'en' = 'ar',
+  slug?: string | null
 ): string {
+  if (lang === 'en' && slug) {
+    const bySlug = CATEGORY_NAME_EN[slug] || CATEGORY_NAME_EN[slug.trim().toLowerCase()];
+    if (bySlug) return bySlug;
+  }
   if (!categoryName) return '';
   const trimmed = categoryName.trim();
   if (!trimmed) return '';
@@ -334,6 +383,15 @@ export function getLocalizedCategoryName(
     return lang === 'ar' ? lookup.ar : lookup.en;
   }
 
+  // Slugs and names that only exist in the live catalogue (tracksuits, offers,
+  // the SEO landing pages) resolve through the English catalogue table.
+  if (lang === 'en') {
+    const bySlug = CATEGORY_NAME_EN[trimmed] || CATEGORY_NAME_EN[trimmed.toLowerCase()];
+    if (bySlug) return bySlug;
+    const folded = catMap[normalizeArabic(trimmed)];
+    if (folded) return folded.en;
+  }
+
   return trimmed;
 }
 
@@ -341,7 +399,7 @@ export function getLocalizedCategoryName(
  * Returns the localized product name based on the active language.
  */
 export function getLocalizedProductName(
-  product: { name: string; name_ar?: string; name_en?: string } | null | undefined,
+  product: { name: string; slug?: string; name_ar?: string; name_en?: string } | null | undefined,
   lang: 'ar' | 'en' = 'ar'
 ): string {
   if (!product) return '';
@@ -349,6 +407,13 @@ export function getLocalizedProductName(
   if (lang === 'ar' && product.name_ar) return product.name_ar;
 
   const rawName = (product.name || '').trim();
+
+  // Rows whose English column is still empty read their name from the
+  // English catalogue table, keyed by slug.
+  if (lang === 'en' && product.slug) {
+    const catalogName = PRODUCT_NAME_EN[product.slug];
+    if (catalogName) return catalogName;
+  }
   if (rawName.includes(' / ')) {
     const parts = rawName.split(' / ').map((p) => p.trim());
     if (parts.length >= 2) {

@@ -31,6 +31,7 @@ import {
   getLocalizedProductName,
 } from '../utils/constants';
 import { VariantSelector } from '../components/product/VariantSelector';
+import { getLocalizedFabricDetails, getLocalizedProductDescription } from '../utils/productCopy';
 import { resolveImageUrl, getResponsiveImageSrcSet } from '../utils/imageHelper';
 
 interface ProductDetailPageProps {
@@ -1448,9 +1449,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
         </div>
 
         <div className="mt-8 sm:mt-10 grid gap-8 sm:gap-10 lg:grid-cols-2 lg:gap-16">
-          {(language === 'en'
-            ? product.description_en || product.description
-            : product.description) && (
+          {customerCopy(getLocalizedProductDescription(product, language)) && (
             <div data-reveal>
               <h3
                 className={`font-mono text-[11px] font-bold uppercase tracking-[0.18em] mb-3 ${
@@ -1464,20 +1463,12 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                   isDark ? 'text-neutral-300' : 'text-neutral-700'
                 }`}
               >
-                {customerCopy(
-                  language === 'en'
-                    ? product.description_en || product.description
-                    : product.description
-                )}
+                {customerCopy(getLocalizedProductDescription(product, language))}
               </p>
             </div>
           )}
 
-          {customerCopy(
-            language === 'en'
-              ? product.fabric_details_en || product.fabric_details
-              : product.fabric_details
-          ) && (
+          {customerCopy(getLocalizedFabricDetails(product, language)) && (
             <div data-reveal>
               <h3
                 className={`font-mono text-[11px] font-bold uppercase tracking-[0.18em] mb-3 ${
@@ -1491,11 +1482,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                   isDark ? 'text-neutral-300' : 'text-neutral-700'
                 }`}
               >
-                {customerCopy(
-                  language === 'en'
-                    ? product.fabric_details_en || product.fabric_details
-                    : product.fabric_details
-                )}
+                {customerCopy(getLocalizedFabricDetails(product, language))}
               </p>
             </div>
           )}

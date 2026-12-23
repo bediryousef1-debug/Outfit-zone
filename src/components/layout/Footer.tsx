@@ -3,6 +3,7 @@ import { ShieldCheck, Truck, RotateCcw } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { SEO_CATEGORIES } from '../../data/seoCategories';
+import { getLocalizedCategoryName } from '../../utils/constants';
 
 interface FooterProps {
   onNavigate: (path: string) => void;
@@ -43,7 +44,10 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
       );
       const label = isAr
         ? category.nav
-        : storeMatch?.name_en || englishSeoNav[category.slug] || category.nav;
+        : getLocalizedCategoryName(category.nav, language, category.slug) ||
+          storeMatch?.name_en ||
+          englishSeoNav[category.slug] ||
+          category.nav;
       return {
         path: `/category/${category.slug}`,
         label,

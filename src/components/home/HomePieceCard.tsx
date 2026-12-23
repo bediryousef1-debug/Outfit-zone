@@ -1,6 +1,7 @@
 import React from 'react';
 import { Product } from '../../types';
 import { resolveImageUrl } from '../../utils/imageHelper';
+import { getLocalizedProductName } from '../../utils/constants';
 
 /**
  * A piece card for the home band.
@@ -25,7 +26,7 @@ interface HomePieceCardProps {
 }
 
 const nameOf = (p: Product, language: string) =>
-  language === 'en' && p.name_en ? p.name_en : p.name;
+  getLocalizedProductName(p, language === 'en' ? 'en' : 'ar');
 
 const imageOf = (p: Product) => {
   const first = p.images?.[0];
@@ -118,7 +119,7 @@ export const HomePieceCard: React.FC<HomePieceCardProps> = ({
 
       {/* the name, and the price pill seated in the bottom cut when the card has one */}
       <span
-        dir="rtl"
+        dir={language === 'en' ? 'ltr' : 'rtl'}
         className="absolute bottom-[4%] right-[7%] left-[7%] z-10 flex items-center justify-between gap-2"
       >
         <span className="truncate text-[12px] font-bold text-[#14140f] sm:text-[13px]">
@@ -126,7 +127,7 @@ export const HomePieceCard: React.FC<HomePieceCardProps> = ({
         </span>
         <span
           className="shrink-0 rounded-full bg-[#14140f] px-2.5 py-1 text-[11px] font-bold text-[#f4f1ea]"
-          dir="rtl"
+          dir={language === 'en' ? 'ltr' : 'rtl'}
         >
           {money(product.price, language)}
         </span>

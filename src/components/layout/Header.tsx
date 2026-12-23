@@ -197,7 +197,7 @@ export const Header: React.FC<HeaderProps> = ({
                 type="button"
                 onClick={toggleLanguage}
                 className="hidden lg:grid place-items-center w-[34px] h-[34px] rounded-full border border-white/18 text-[11px] font-bold text-[#f6f4ef]/88 hover:bg-white/12 hover:text-white transition-colors cursor-pointer"
-                aria-label={isAr ? 'Switch to English' : 'التحويل إلى العربية'}
+                aria-label={isAr ? 'Switch to English' : 'Switch to Arabic'}
               >
                 {isAr ? 'EN' : 'ع'}
               </button>

@@ -20,6 +20,7 @@ import {
   ProductFilterModal,
 } from '../components/product/ProductFilterModal';
 import '../styles/products-bento.css';
+import { getLocalizedCategoryName } from '../utils/constants';
 
 interface ProductsPageProps {
   onSelectProduct: (slug: string) => void;
@@ -77,7 +78,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
   const categoryNameById = useMemo(() => {
     const map = new Map<string, string>();
     for (const cat of activeCategories) {
-      map.set(cat.id, language === 'en' ? cat.name_en || cat.name : cat.name);
+      map.set(cat.id, getLocalizedCategoryName(cat.name, language, cat.slug));
     }
     return map;
   }, [activeCategories, language]);
@@ -88,9 +89,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
         return categoryNameById.get(product.category_id) || '';
       }
       if (product.category) {
-        return language === 'en'
-          ? product.category.name_en || product.category.name
-          : product.category.name;
+        return getLocalizedCategoryName(product.category.name, language, product.category.slug);
       }
       return '';
     },
@@ -346,7 +345,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
   };
 
   const getCategoryName = (category: (typeof activeCategories)[number]) =>
-    language === 'en' ? category.name_en || category.name : category.name;
+    getLocalizedCategoryName(category.name, language, category.slug);
 
   const selectedCategoryName = selectedCategory
     ? getCategoryName(selectedCategory)
