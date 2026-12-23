@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Sparkles, ShieldCheck, Check } from 'lucide-reac
 import { useTheme } from '../context/ThemeContext';
 import { resolveImageUrl } from '../utils/imageHelper';
 import { ZoneMarquee } from '../motion/ZoneMarquee';
+import { DepthVeil } from '../components/webgl/DepthVeil';
 
 interface AboutPageProps {
   onNavigate: (path: string) => void;
@@ -18,6 +19,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
     <div data-oz-scene className="max-w-5xl mx-auto px-2.5 sm:px-6 py-3 sm:py-10 text-start space-y-6 sm:space-y-10 w-full max-w-full overflow-x-hidden">
       {/* Architectural Header */}
       <div data-reveal className="oz-page-hero px-5 py-7 sm:px-10 sm:py-14 space-y-2.5 sm:space-y-3">
+        <DepthVeil intensity={0.2} className="oz-hero-veil" />
         <span className="inline-block text-[10px] sm:text-[11px] font-semibold text-[#d8ae73] uppercase tracking-[0.18em]">
           + {t('about.title', 'About the Brand')}
         </span>

@@ -8,6 +8,7 @@ import { SEO_GUIDES } from '../data/seoGuides';
 import { useLanguage } from '../context/LanguageContext';
 import { getLocalizedCategoryName } from '../utils/constants';
 import { FilterState, ProductFilterModal } from '../components/product/ProductFilterModal';
+import { DepthVeil } from '../components/webgl/DepthVeil';
 
 interface CategoryPageProps {
   slug: string;
@@ -148,6 +149,7 @@ export const CategoryPage: React.FC<CategoryPageProps> = ({ slug, onNavigate, on
   return (
     <div className="max-w-7xl mx-auto px-2.5 sm:px-6 py-3 sm:py-8" dir="rtl">
       <header data-reveal className="oz-page-hero px-5 py-6 sm:px-10 sm:py-11 mb-5 sm:mb-8">
+        <DepthVeil intensity={0.2} className="oz-hero-veil" />
         <nav aria-label={isAr ? 'مسار التصفح' : 'Breadcrumb'} className="text-[11px] sm:text-xs mb-3 text-[#f5f2eb]/65">
           <ol className="flex flex-wrap items-center gap-1">
             <li>

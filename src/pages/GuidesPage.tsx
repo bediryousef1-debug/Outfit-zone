@@ -3,6 +3,7 @@ import { ChevronLeft } from 'lucide-react';
 import { SEO_GUIDES } from '../data/seoGuides';
 import { SEO_GUIDES_EN } from '../data/seoGuidesEn';
 import { useLanguage } from '../context/LanguageContext';
+import { DepthVeil } from '../components/webgl/DepthVeil';
 
 interface GuidesPageProps {
   onNavigate: (path: string) => void;
@@ -33,6 +34,7 @@ export const GuidesPage: React.FC<GuidesPageProps> = ({ onNavigate }) => {
   return (
     <div className="max-w-4xl mx-auto px-2.5 sm:px-6 py-3 sm:py-10" dir="rtl">
       <div data-reveal className="oz-page-hero px-5 py-6 sm:px-10 sm:py-12 mb-5 sm:mb-8">
+        <DepthVeil intensity={0.2} className="oz-hero-veil" />
         <nav aria-label={isAr ? 'مسار التصفح' : 'Breadcrumb'} className="text-[11px] sm:text-xs mb-3 text-[#f5f2eb]/65">
           <ol className="flex flex-wrap items-center gap-1">
             <li>
