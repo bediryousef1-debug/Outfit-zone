@@ -19,6 +19,7 @@ import {
 import { Product, ProductReview } from '../types';
 import { api } from '../services/api';
 import { ProductCard } from '../components/product/ProductCard';
+import { OutfitZoneLogo } from '../components/common/OutfitZoneLogo';
 import { useStore } from '../context/StoreContext';
 import { useTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -537,7 +538,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         <section
           id="oz-hero"
           data-oz-motion="hero"
-          className="oz-hero-stage relative border-b border-[var(--border-main)]"
+          className="oz-hero-stage relative bg-[#f4f1ea] px-3 pb-3 pt-3 sm:px-5 sm:pb-5 sm:pt-5 lg:px-8 lg:pb-8 lg:pt-8"
           data-slide-phase={slidePhase}
           data-slide-dir={slideDir === 1 ? 'next' : 'prev'}
           onMouseEnter={() => setIsHoverPaused(true)}
@@ -558,13 +559,15 @@ export const HomePage: React.FC<HomePageProps> = ({
             isRtl ? 'عروض وتشكيلات Outfit Zone' : 'Outfit Zone offers and collections'
           }
         >
-          {/* Full-bleed slide photograph. It is the tallest thing on the
-              page, so it is the one asset that decides the first screen. */}
+          {/* The photograph lives inside a rounded card inset from the page, not
+              edge to edge. That inset and the corner radius are most of why the
+              reference reads the way it does. */}
           <div
             ref={heroFrameRef}
             onPointerMove={handleFramePointerMove}
             onPointerLeave={handleFramePointerLeave}
-            className="absolute inset-0 z-0"
+            className="oz-hero-card relative mx-auto w-full overflow-hidden rounded-[26px] bg-[#0f0f11] sm:rounded-[34px] lg:rounded-[42px]"
+            style={{ height: 'calc(100svh - 104px)', minHeight: 480, maxHeight: 860 }}
           >
             <img
               key={`hero-img-${currentSlide.id}`}
@@ -572,7 +575,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               srcSet={getResponsiveImageSrcSet(currentSlide.image_url)}
               sizes="100vw"
               alt={localizedSubtitle || localizedTitleLine1}
-              className="oz-hero-image h-full w-full object-cover object-center"
+              className="oz-hero-image absolute inset-0 h-full w-full object-cover object-center"
               width={1200}
               height={960}
               loading="eager"
@@ -580,70 +583,189 @@ export const HomePage: React.FC<HomePageProps> = ({
               decoding="async"
               draggable={false}
             />
-            {/* Scrim: the copy has to stay readable over any photograph. */}
             <div
               aria-hidden="true"
-              className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/25"
+              className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/35"
             />
             <div
               aria-hidden="true"
-              className="absolute inset-0 bg-[radial-gradient(ellipse_at_70%_20%,transparent_35%,rgba(0,0,0,0.35)_100%)]"
+              className="absolute inset-0 bg-[radial-gradient(ellipse_at_55%_25%,transparent_38%,rgba(0,0,0,0.42)_100%)]"
             />
-          </div>
 
-          {/* Small collection card, top-left, as the reference has it. */}
-          <div className="absolute start-4 top-4 z-20 sm:start-6 sm:top-6">
-            <div className="flex items-center gap-2.5 rounded-2xl border border-white/15 bg-black/45 p-2 pe-3 backdrop-blur-md">
-              <img
-                src={resolveImageUrl(currentSlide.image_url)}
-                alt=""
-                aria-hidden="true"
-                className="h-10 w-10 rounded-xl object-cover"
-                loading="lazy"
-                decoding="async"
-              />
-              <span className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-white/90">
-                {localizedTag}
+            {/* One thin translucent strip inside the top of the card: wordmark,
+                a few small links, one light pill. It carries the call to action
+                the hero itself no longer has. */}
+            <div className="absolute inset-x-0 top-0 z-30 flex items-center justify-between gap-3 border-b border-white/15 bg-black/25 px-3 py-2.5 backdrop-blur-md sm:px-5 sm:py-3">
+              <button
+                type="button"
+                onClick={() => onNavigate('/')}
+                className="flex shrink-0 items-center cursor-pointer"
+                aria-label="Outfit Zone"
+              >
+                <OutfitZoneLogo
+                  variant="lockup"
+                  appearance="on-dark"
+                  className="h-8 w-auto sm:h-9"
+                />
+              </button>
+
+              <nav className="hidden items-center gap-5 md:flex" aria-label={isRtl ? 'روابط' : 'Links'}>
+                {[
+                  { label: language === 'en' ? 'Models' : 'الموديلات', path: '/products' },
+                  { label: language === 'en' ? 'The brand' : 'عن البراند', path: '/about' },
+                  { label: language === 'en' ? 'Track order' : 'تتبع طلبك', path: '/track' },
+                ].map((link) => (
+                  <button
+                    key={link.path}
+                    type="button"
+                    onClick={() => onNavigate(link.path)}
+                    className="text-[11px] font-semibold text-white/75 transition-colors hover:text-white cursor-pointer"
+                  >
+                    {link.label}
+                  </button>
+                ))}
+              </nav>
+
+              <button
+                type="button"
+                onClick={() => onNavigate('/products')}
+                className="shrink-0 rounded-full bg-[#f4f1ea] px-3.5 py-1.5 text-[11px] font-bold text-[#14140f] transition-colors hover:bg-[var(--oz-accent)] cursor-pointer sm:px-4 sm:py-2"
+              >
+                {language === 'en' ? 'Shop collection' : 'تسوّق التشكيلة'}
+              </button>
+            </div>
+
+            {/* Small dark card at the top start corner, and the new-collection
+                pill beside it. They sit in one row so they can never collide,
+                whatever the length of the caption or the language. */}
+            <div className="absolute start-3 top-[68px] z-20 flex items-center gap-2 sm:start-5 sm:top-[76px] sm:gap-2.5">
+              <div className="flex items-center gap-2 rounded-xl border border-white/15 bg-black/45 p-1.5 pe-2.5 backdrop-blur-md sm:gap-2.5 sm:rounded-2xl sm:p-2 sm:pe-3">
+                <img
+                  src={resolveImageUrl(currentSlide.image_url)}
+                  alt=""
+                  aria-hidden="true"
+                  className="h-8 w-8 rounded-lg object-cover sm:h-10 sm:w-10 sm:rounded-xl"
+                  loading="lazy"
+                  decoding="async"
+                />
+                <span className="hidden max-w-[10rem] truncate font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-white/90 sm:inline">
+                  {localizedTag}
+                </span>
+              </div>
+              <span className="hidden items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-[10px] font-semibold text-white/90 backdrop-blur-md sm:inline-flex">
+                <span aria-hidden="true">+</span>
+                {language === 'en' ? 'NEW COLLECTION' : 'تشكيلة جديدة'}
               </span>
             </div>
-          </div>
 
-          {/* Vertical scroll hint on the trailing edge. */}
-          <div
-            aria-hidden="true"
-            className="absolute end-3 top-1/2 z-20 hidden -translate-y-1/2 sm:flex flex-col items-center gap-2"
-          >
-            <span className="h-10 w-[1px] bg-white/35" />
-            <span
-              className="font-mono text-[9px] font-semibold uppercase tracking-[0.32em] text-white/70"
-              style={{ writingMode: 'vertical-rl' }}
-            >
-              {language === 'en' ? 'SCROLL' : 'انزل'}
-            </span>
-            <span className="h-10 w-[1px] bg-white/35" />
-          </div>
+            {/* Three outlined category pills at the top end corner. */}
+            {activeCategories.length > 0 && (
+              <div className="absolute end-5 top-[76px] z-20 hidden items-center gap-2 lg:flex">
+                {activeCategories.slice(0, 3).map((category) => (
+                  <button
+                    key={category.id}
+                    type="button"
+                    onClick={() => onNavigate(`/category/${category.slug}`)}
+                    className="rounded-full border border-white/30 px-3 py-1.5 text-[10px] font-semibold text-white/85 backdrop-blur-sm transition-colors hover:bg-white/15 cursor-pointer"
+                  >
+                    {language === 'en'
+                      ? category.name_en || category.name
+                      : category.name}
+                  </button>
+                ))}
+              </div>
+            )}
 
-          {/* Compact next-slide card, bottom-right. */}
+            {/* A short low-opacity paragraph mid-start. */}
+            {(localizedDescription || localizedSubtitle) && (
+              <p className="absolute start-3 top-[42%] z-20 hidden max-w-[15rem] text-[11px] leading-relaxed text-white/65 sm:block sm:start-5 lg:max-w-[17rem] lg:text-xs">
+                {localizedDescription || localizedSubtitle}
+              </p>
+            )}
+
+            {/* A tiny label with a hairline rule and a small icon, mid-end. */}
+            <div className="absolute end-5 top-[42%] z-20 hidden items-center gap-2 lg:flex">
+              <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.22em] text-white/70">
+                {language === 'en' ? 'EGYPT / EGP' : 'مصر / جنيه'}
+              </span>
+              <span aria-hidden="true" className="h-px w-10 bg-white/35" />
+              <ForwardArrow className="h-3 w-3 text-white/70" />
+            </div>
+
+            {/* The headline, huge and quiet, tight to the bottom start corner. */}
+            <div className="absolute inset-x-3 bottom-10 z-20 sm:inset-x-5 sm:bottom-6">
+              <h1
+                key={`copy-${currentSlide.id}`}
+                aria-label={`${localizedTitleLine1} ${localizedTitleLine2 || ''}`.trim()}
+                className="oz-hero-slide-copy oz-display text-[2.6rem] leading-[1.04] text-white [text-shadow:0_2px_24px_rgba(0,0,0,0.55)] sm:text-[3.8rem] lg:text-[5.2rem]"
+              >
+                <span className="block">{localizedTitleLine1}</span>
+                {localizedTitleLine2 && (
+                  <span className="block">{localizedTitleLine2}</span>
+                )}
+              </h1>
+            </div>
+
+            {/* Chrome reduced to small dots, nothing else. */}
+            {currentSlides.length > 1 && (
+              <div
+                className="absolute bottom-3 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1.5 sm:bottom-5"
+                role="tablist"
+                aria-label={isRtl ? 'شرائح السلايدر' : 'Slider slides'}
+              >
+                {currentSlides.map((slide, idx) => {
+                  const isActive = activeSlide === idx;
+                  const slideTitle =
+                    !isRtl && slide.title_line1_en
+                      ? slide.title_line1_en
+                      : slide.title_line1_ar;
+                  return (
+                    <button
+                      key={slide.id}
+                      type="button"
+                      onClick={() => goToSlide(idx, idx > activeSlide ? 1 : -1)}
+                      role="tab"
+                      aria-selected={isActive}
+                      aria-label={
+                        isRtl
+                          ? `الشريحة ${idx + 1}: ${slideTitle}`
+                          : `Slide ${idx + 1}: ${slideTitle}`
+                      }
+                      className="inline-flex h-6 w-4 items-center justify-center cursor-pointer"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`block h-1 rounded-full transition-all duration-300 ${
+                          isActive ? 'w-4 bg-white' : 'w-1 bg-white/40 hover:bg-white/70'
+                        }`}
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+          {/* A small piece at the bottom end corner, hanging over the card edge. */}
           {currentSlides.length > 1 && nextSlideData && (
             <button
               type="button"
               onClick={nextSlide}
               aria-label={isRtl ? 'الشريحة التالية' : 'Next slide'}
-              className="absolute end-6 bottom-6 z-20 hidden items-center gap-2.5 rounded-2xl border border-white/15 bg-black/45 p-2 pe-3 text-start backdrop-blur-md transition-transform hover:-translate-y-0.5 cursor-pointer sm:flex"
+              className="absolute bottom-4 end-4 z-40 hidden items-center gap-2 rounded-xl border border-black/10 bg-white/95 p-1.5 pe-2.5 text-start shadow-xl transition-transform hover:-translate-y-0.5 cursor-pointer sm:flex sm:bottom-6 sm:end-6 sm:gap-2.5 sm:rounded-2xl sm:p-2 sm:pe-3"
             >
               <img
                 src={resolveImageUrl(nextSlideData.image_url)}
                 alt=""
                 aria-hidden="true"
-                className="h-11 w-11 rounded-xl object-cover"
+                className="h-9 w-9 rounded-lg object-cover sm:h-10 sm:w-10"
                 loading="lazy"
                 decoding="async"
               />
-              <span className="leading-tight">
-                <span className="block font-mono text-[9px] font-bold uppercase tracking-[0.18em] text-[var(--oz-accent)]">
+              <span className="min-w-0 leading-tight">
+                <span className="block font-mono text-[8px] font-bold uppercase tracking-[0.18em] text-[#8a6a1f]">
                   {isRtl ? 'التالي' : 'NEXT'}
                 </span>
-                <span className="block max-w-[8rem] truncate text-[11px] font-bold text-white">
+                <span className="block max-w-[6.5rem] truncate text-[10px] font-bold text-[#14140f]">
                   {!isRtl && nextSlideData.title_line1_en
                     ? nextSlideData.title_line1_en
                     : nextSlideData.title_line1_ar}
@@ -651,130 +773,8 @@ export const HomePage: React.FC<HomePageProps> = ({
               </span>
             </button>
           )}
-
-          {/* Copy sits over the photograph, low, clear of the bottom nav. */}
-          <div className="relative z-10 flex min-h-[calc(100svh-7rem)] flex-col justify-end px-4 pb-[132px] pt-24 sm:px-6 sm:pb-[124px] lg:pb-10">
-            <div
-              key={`copy-${currentSlide.id}`}
-              className="oz-hero-slide-copy max-w-2xl space-y-4 text-start"
-            >
-              <div className="flex items-center gap-3">
-                <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 backdrop-blur-sm">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--oz-accent)]" aria-hidden="true" />
-                  <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-white">
-                    {language === 'en' ? 'OUTFIT ZONE' : 'أوتفيت زون'}
-                  </span>
-                </span>
-                <span className="font-mono-numbers text-xs font-semibold text-white/70" dir="ltr">
-                  <span className="text-white">0{activeSlide + 1}</span>
-                  <span className="mx-1 opacity-50">/</span>
-                  <span>0{currentSlides.length}</span>
-                </span>
-              </div>
-
-              <h1
-                aria-label={`${localizedTitleLine1} ${localizedTitleLine2 || ''}`.trim()}
-                className="oz-display text-[3rem] leading-[1.06] text-white text-balance [text-shadow:0_2px_24px_rgba(0,0,0,0.6)] [filter:drop-shadow(0_1px_10px_rgba(0,0,0,0.5))] sm:text-[3.7rem] lg:text-[5rem]"
-              >
-                <span className="block">{localizedTitleLine1}</span>
-                {localizedTitleLine2 && (
-                  <span className="oz-hero-outline block mt-1">{localizedTitleLine2}</span>
-                )}
-              </h1>
-
-              {(localizedSubtitle || localizedDescription) && (
-                <p className="max-w-md text-sm leading-relaxed text-white/80 sm:text-base">
-                  {localizedDescription || localizedSubtitle}
-                </p>
-              )}
-
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <button
-                  type="button"
-                  onClick={() => onNavigate(currentSlide.button_link)}
-                  className="oz-btn-press group flex items-center justify-center gap-2.5 rounded-full bg-[var(--oz-accent)] px-7 py-3 text-sm font-extrabold text-[#111114] shadow-lg shadow-black/40 cursor-pointer hover:brightness-110"
-                >
-                  <span>{localizedCta}</span>
-                  <ForwardArrow className="h-4 w-4" />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => onNavigate('/products')}
-                  className="oz-btn-press rounded-full border border-white/25 bg-white/10 px-6 py-3 text-sm font-bold text-white backdrop-blur-sm cursor-pointer hover:bg-white/20"
-                >
-                  {language === 'en' ? 'Shop All' : 'كل الموديلات'}
-                </button>
-              </div>
-
-              {currentSlides.length > 1 && (
-                <div className="flex max-w-md items-center justify-between gap-4 border-t border-white/15 pt-4">
-                  <div className="flex items-center" role="tablist" aria-label={isRtl ? 'شرائح السلايدر' : 'Slider slides'}>
-                    {currentSlides.map((slide, idx) => {
-                      const isActive = activeSlide === idx;
-                      const slideTitle = !isRtl && slide.title_line1_en ? slide.title_line1_en : slide.title_line1_ar;
-
-                      return (
-                        <button
-                          key={slide.id}
-                          type="button"
-                          onClick={() => goToSlide(idx, idx > activeSlide ? 1 : -1)}
-                          role="tab"
-                          aria-selected={isActive}
-                          aria-label={isRtl ? `الشريحة ${idx + 1}: ${slideTitle}` : `Slide ${idx + 1}: ${slideTitle}`}
-                          className="inline-flex min-h-[44px] min-w-[36px] items-center justify-center cursor-pointer"
-                        >
-                          <span
-                            aria-hidden="true"
-                            className={`relative block h-1.5 overflow-hidden rounded-full transition-all duration-300 ${
-                              isActive ? 'w-8 bg-[var(--oz-accent)]' : 'w-2.5 bg-white/35 hover:bg-white/60'
-                            }`}
-                          >
-                            {isActive && !isUserPaused && !isHoverPaused && (
-                              <span className="oz-hero-dot-progress" aria-hidden="true" />
-                            )}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setIsUserPaused((prev) => !prev)}
-                      aria-label={
-                        isUserPaused
-                          ? isRtl ? 'تشغيل التبديل التلقائي' : 'Resume autoplay'
-                          : isRtl ? 'إيقاف التبديل التلقائي مؤقتًا' : 'Pause autoplay'
-                      }
-                      className="flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white transition-colors cursor-pointer hover:bg-white/20"
-                    >
-                      {isUserPaused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={prevSlide}
-                      aria-label={isRtl ? 'الشريحة السابقة' : 'Previous slide'}
-                      className="flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white transition-colors cursor-pointer hover:bg-white hover:text-black"
-                    >
-                      <PrevChevron className="h-4 w-4" />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={nextSlide}
-                      aria-label={isRtl ? 'الشريحة التالية' : 'Next slide'}
-                      className="flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white transition-colors cursor-pointer hover:bg-white hover:text-black"
-                    >
-                      <NextChevron className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
           </div>
+
         </section>
       )}
 
