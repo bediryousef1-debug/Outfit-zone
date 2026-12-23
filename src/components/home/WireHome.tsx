@@ -455,7 +455,11 @@ export const WireHome: React.FC<WireHomeProps> = ({
           <span className="oz-wire-brand-mark" aria-hidden="true">OZ</span>
         </button>
 
-        <nav className="oz-wire-nav" aria-label={isAr ? 'التنقل الرئيسي' : 'Main navigation'}>
+        <nav
+          className="oz-wire-nav"
+          dir={isRtl ? 'rtl' : 'ltr'}
+          aria-label={isAr ? 'التنقل الرئيسي' : 'Main navigation'}
+        >
           {navItems.map((item, idx) => (
             <button
               key={item.path}
@@ -607,33 +611,37 @@ export const WireHome: React.FC<WireHomeProps> = ({
         />
         <div className="oz-wire-hero-scrim" aria-hidden="true" />
 
-        {/* Cutout A + B: Top-left tab (mobile) / inset card + tab (desktop) */}
+        {/* Cutout A + B: Separate tightly-fitted corner cutouts (zero dead block beneath the step tab) */}
         <div className="oz-wire-inset-tl-wrap">
-          <button
-            type="button"
-            className="oz-wire-inset-tl"
-            onClick={() => onNavigate('/products')}
-            aria-label={isAr ? 'استكشف التشكيلة' : 'Explore Collection'}
-          >
-            <img
-              src={resolveImageUrl(galleryPhoto)}
-              alt=""
-              loading="lazy"
-              referrerPolicy="no-referrer"
-            />
-            <span className="oz-wire-inset-caption" dir={isRtl ? 'rtl' : 'ltr'}>
-              {isAr ? 'استكشف التشكيلة' : 'Explore Collection'}
-            </span>
-          </button>
+          <div className="oz-wire-tl-card-wrap">
+            <button
+              type="button"
+              className="oz-wire-inset-tl"
+              onClick={() => onNavigate('/products')}
+              aria-label={isAr ? 'استكشف التشكيلة' : 'Explore Collection'}
+            >
+              <img
+                src={resolveImageUrl(galleryPhoto)}
+                alt=""
+                loading="lazy"
+                referrerPolicy="no-referrer"
+              />
+              <span className="oz-wire-inset-caption" dir={isRtl ? 'rtl' : 'ltr'}>
+                {isAr ? 'استكشف التشكيلة' : 'Explore Collection'}
+              </span>
+            </button>
+          </div>
 
-          <button
-            type="button"
-            className="oz-wire-step-tab"
-            onClick={() => onNavigate('/products?filter=new')}
-          >
-            <Plus className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" />
-            <span>{isAr ? 'تشكيلة جديدة' : 'NEW'}</span>
-          </button>
+          <div className="oz-wire-step-tab-wrap">
+            <button
+              type="button"
+              className="oz-wire-step-tab"
+              onClick={() => onNavigate('/products?filter=new')}
+            >
+              <Plus className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" />
+              <span>{isAr ? 'تشكيلة جديدة' : 'NEW'}</span>
+            </button>
+          </div>
         </div>
 
         {/* Cutout C: Top-right category pills (scrollable without chopping on narrow phones) */}

@@ -43,10 +43,10 @@ export const Header: React.FC<HeaderProps> = ({
   const isAr = language === 'ar';
 
   const navLinks = [
-    { label: t('nav.home', 'الرئيسية'), mobileLabel: isAr ? 'الرئيسية' : 'Home', path: '/' },
-    { label: t('nav.products', 'الموديلات'), mobileLabel: isAr ? 'المتجر' : 'Shop', path: '/products' },
-    { label: t('nav.about', 'عن البراند'), mobileLabel: isAr ? 'قصتنا' : 'Our Story', path: '/about' },
-    { label: t('nav.track', 'تتبع طلبك'), mobileLabel: isAr ? 'تتبع' : 'Track', path: '/track', desktopOnly: true },
+    { label: isAr ? 'الرئيسية' : 'Home', mobileLabel: isAr ? 'الرئيسية' : 'Home', path: '/' },
+    { label: isAr ? 'المتجر' : 'Shop', mobileLabel: isAr ? 'المتجر' : 'Shop', path: '/products' },
+    { label: isAr ? 'قصتنا' : 'Our Story', mobileLabel: isAr ? 'قصتنا' : 'Our Story', path: '/about' },
+    { label: isAr ? 'تتبع طلبك' : 'Track', mobileLabel: isAr ? 'تتبع' : 'Track', path: '/track', desktopOnly: true },
   ];
 
   const handleNav = (path: string) => {
@@ -120,6 +120,7 @@ export const Header: React.FC<HeaderProps> = ({
             {/* Zone 2: 3 inline links on mobile (matches wireframe), 4 centered links on desktop */}
             <nav
               data-oz-header-nav
+              dir={isRtl ? 'rtl' : 'ltr'}
               className="flex items-center gap-3 lg:gap-7 lg:absolute lg:left-1/2 lg:-translate-x-1/2"
               aria-label={t('nav.menu', 'التنقل الرئيسي')}
             >

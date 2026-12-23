@@ -12,7 +12,7 @@ interface FooterProps {
  * Architectural rounded matte-obsidian footer matching the homepage hero & statement band.
  */
 export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
-  const { settings, content, socialLinks } = useStore();
+  const { settings, content, socialLinks, categories } = useStore();
   const { t, language } = useLanguage();
   const isAr = language === 'ar';
 
@@ -22,13 +22,33 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
   const linkClass =
     'text-[#f6f4ef]/65 hover:text-white transition-colors cursor-pointer';
 
+  const englishSeoNav: Record<string, string> = {
+    shoes: 'Shoes',
+    't-shirts': 'T-Shirts',
+    'sweatshirts-hoodies': 'Hoodies & Sweatshirts',
+    jackets: 'Jackets',
+    pants: 'Pants',
+    accessories: 'Accessories',
+    'tracksuits-sets': 'Tracksuits & Sets',
+    'full-outfit': 'Full Outfit',
+    bundles: 'Special Offers',
+  };
+
   const quickLinks = [
     { path: '/', label: t('nav.home', 'الرئيسية') },
     { path: '/products', label: t('footer.all_products', 'جميع المنتجات') },
-    ...Object.values(SEO_CATEGORIES).map((category) => ({
-      path: `/category/${category.slug}`,
-      label: category.nav,
-    })),
+    ...Object.values(SEO_CATEGORIES).map((category) => {
+      const storeMatch = categories.find(
+        (c) => (c.slug || '').trim().toLowerCase() === category.slug.toLowerCase()
+      );
+      const label = isAr
+        ? category.nav
+        : storeMatch?.name_en || englishSeoNav[category.slug] || category.nav;
+      return {
+        path: `/category/${category.slug}`,
+        label,
+      };
+    }),
     { path: '/guides', label: isAr ? 'أدلة الشراء' : 'Buying Guides' },
     { path: '/size-calculator', label: isAr ? 'حاسبة المقاسات' : 'Size Calculator' },
     { path: '/about', label: t('footer.about_brand', 'قصة البراند') },
@@ -38,7 +58,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
   ];
 
   return (
-    <div className="w-full max-w-[1480px] mx-auto px-2.5 sm:px-4 md:px-[18px] mt-10 sm:mt-14 pb-24 md:pb-6">
+    <div className="w-full max-w-[1480px] mx-auto px-2.5 sm:px-4 md:px-[18px] mt-6 sm:mt-10 pb-24 md:pb-6">
       <footer
         data-oz-motion-footer
         className="rounded-[26px] sm:rounded-[30px] bg-[#0d0d10] dark:bg-[#131318] dark:border dark:border-white/8 text-[#f6f4ef]/75 overflow-hidden"
@@ -111,6 +131,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               <button
                 type="button"
                 onClick={() => onNavigate('/')}
+                aria-label={isAr ? 'Outfit Zone — الرئيسية' : 'Outfit Zone Home'}
                 className="text-white text-2xl sm:text-3xl tracking-[0.08em] leading-none cursor-pointer"
                 style={{ fontFamily: "'Instrument Serif', 'Amiri', Georgia, serif" }}
               >
