@@ -579,6 +579,27 @@ html.light footer .text-neutral-400 {
    Depth layer: 3D tilt surfaces, specular sheen, scroll reveal, dual marquee
    ============================================================================ */
 
+/* ---- Scroll-linked depth -------------------------------------------------
+   Layers marked data-oz-depth drift against the scroll at their own rate, which
+   is what reads as depth: the photograph moves slower than the cards sitting on
+   top of it. Transform only, one shared frame, and the over-scan on the image
+   keeps the frame filled while it travels. */
+[data-oz-depth] {
+  transform: translate3d(0, var(--oz-depth-y, 0px), 0) scale(var(--oz-depth-scale, 1));
+  will-change: transform;
+}
+
+.oz-wire-hero-img[data-oz-depth] {
+  --oz-depth-scale: 1.06;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-oz-depth] {
+    transform: none;
+    will-change: auto;
+  }
+}
+
 /* ---- 3D tilt surface ------------------------------------------------------ */
 .oz-tilt {
   position: relative;

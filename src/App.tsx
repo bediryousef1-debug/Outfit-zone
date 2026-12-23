@@ -14,6 +14,7 @@ import { WhatsAppFloatingButton } from './components/layout/WhatsAppFloatingButt
 import { HomePage } from './pages/HomePage';
 import { useTiltSurfaces } from './hooks/useTilt3D';
 import { useScrollReveal } from './motion/reveal';
+import { useScrollDepth } from './motion/depth';
 import { initSourceTracker } from './utils/sourceTracker';
 import { getSeoCategory } from './data/seoCategories';
 import { getSeoGuide } from './data/seoGuides';
@@ -81,6 +82,9 @@ function AppContent() {
   // marked blocks. Both no-op under prefers-reduced-motion.
   useTiltSurfaces();
   useScrollReveal();
+  // Depth: the layers marked data-oz-depth drift against the scroll, transform
+  // only, one shared frame, nothing on screen at rest under reduced motion.
+  useScrollDepth();
 
   // currentPath always includes the query string (e.g. /products?category=polo),
   // both after in-app navigation AND after a browser refresh / back button.
