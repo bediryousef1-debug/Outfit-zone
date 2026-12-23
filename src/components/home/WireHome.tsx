@@ -8,14 +8,19 @@ import '../../styles/home-wire.css';
 /**
  * The home composition, built to the approved render's own geometry.
  *
- * The markup and the measurements are the render's: a bar that is its own strip,
- * a hero card below it with a gap, the gallery card bitten into the hero's left
- * edge, the A NEW COLLECTION tab with its fillet, the pills clear of the subject,
- * the preview card bitten into the bottom-right corner, then the cream collection
- * band with the four staggered pieces and their notched arrow buttons.
+ * The bar is its own strip with a bite cut into its right end and the Shop button
+ * seated in that bite. Below it the hero card: the gallery card in the top-left
+ * corner with the A NEW COLLECTION tab beside it, the three pills seated in a cut
+ * at the top-right corner, the two lead lines at the left-middle, the display line
+ * bottom-left and the preview card floating in a cut 20px in from the bottom-right.
+ * Then the cream collection band: the section title, the four staggered pieces with
+ * a cut for the arrow button at the top-right and a cut for the price pill at the
+ * bottom-right, the name at the bottom-left.
  *
  * What is ours: the photos, the products, the prices exactly as the store gives
  * them, the Arabic, and every link going through the app's router.
+ *
+ * Layout is LTR throughout; only the Arabic copy carries dir="rtl".
  */
 
 interface HeroSlide {
@@ -102,8 +107,10 @@ export const WireHome: React.FC<WireHomeProps> = ({
   ];
 
   return (
-    <div className="ozwire" dir={isRtl ? 'rtl' : 'ltr'}>
-      {/* The bar is its own strip with a gap above the hero, not the hero's top edge. */}
+    <div className="ozwire" dir="ltr">
+      {/* The bar is its own strip, with a bite cut into its right end and the Shop
+          button seated in it. The round logo steps out on the phone so nothing
+          crowds the strip. */}
       <header className="bar" dir="ltr">
         <button type="button" className="mark" onClick={() => onNavigate('/')} aria-label="Outfit Zone">
           <HangerMark />
@@ -125,12 +132,6 @@ export const WireHome: React.FC<WireHomeProps> = ({
             </a>
           ))}
         </nav>
-        <a className="shop" onClick={() => onNavigate('/products')} role="button" tabIndex={0}>
-          {language === 'en' ? 'Shop collection' : 'تسوّق التشكيلة'}
-          <i>
-            <ArrowIn />
-          </i>
-        </a>
         <button
           type="button"
           className="lang"
@@ -147,6 +148,12 @@ export const WireHome: React.FC<WireHomeProps> = ({
           </svg>
           {cartCount > 0 && <b>{cartCount}</b>}
         </button>
+        <a className="shop" onClick={() => onNavigate('/products')} role="button" tabIndex={0}>
+          <span dir={isRtl ? 'rtl' : 'ltr'}>{language === 'en' ? 'Shop' : 'تسوّق'}</span>
+          <i>
+            <ArrowIn />
+          </i>
+        </a>
       </header>
 
       <section className="hero" dir="ltr">
@@ -158,11 +165,7 @@ export const WireHome: React.FC<WireHomeProps> = ({
           />
         )}
 
-        <a className="tab" onClick={() => onNavigate('/products')} role="button" tabIndex={0}>
-          <b />
-          {language === 'en' ? 'A NEW COLLECTION' : 'تشكيلة جديدة'}
-        </a>
-
+        {/* Gallery card in the corner, the tab beside it rather than above it. */}
         <a
           className="gallery"
           onClick={() => onNavigate('/products')}
@@ -174,6 +177,11 @@ export const WireHome: React.FC<WireHomeProps> = ({
           <span>{language === 'en' ? 'EXPLORE STATEMENT' : 'تصفح التشكيلة'}</span>
         </a>
 
+        <a className="tab" onClick={() => onNavigate('/products')} role="button" tabIndex={0}>
+          <b />
+          {language === 'en' ? 'A NEW COLLECTION' : 'تشكيلة جديدة'}
+        </a>
+
         <div className="pills" dir="rtl">
           {pills.map((category) => (
             <span key={category.id} onClick={() => onNavigate(`/category/${category.slug}`)} role="button" tabIndex={0}>
@@ -182,12 +190,13 @@ export const WireHome: React.FC<WireHomeProps> = ({
           ))}
         </div>
 
+        {/* The two lead lines, at the left-middle of the hero. */}
+        <p className="lead" dir="rtl">
+          <span>ستريت وير رجالي</span>
+          <span>معمول في مصر</span>
+        </p>
+
         <div className="copy">
-          {/* The two heavy bars are his own correction: real weight, not a caption. */}
-          <p className="lead">
-            <b />
-            <b />
-          </p>
           <h1>
             {titleLine1}
             <br />
@@ -228,10 +237,11 @@ export const WireHome: React.FC<WireHomeProps> = ({
       <section className="collection" id="collection" dir="ltr">
         <div className="head">
           <h2>
-            Made for
+            Pick your
             <br />
-            <em>your space</em>
+            <em>zone</em>
           </h2>
+          <span className="head-ar" dir="rtl">قطع تتلبس كل يوم</span>
           <svg viewBox="0 0 80 60" aria-hidden="true">
             <path d="M6 10c14 2 30 8 40 22 5 7 7 14 6 20" />
             <path d="M44 50l8 4 3-9" />
