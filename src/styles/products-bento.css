@@ -1,0 +1,1039 @@
+/* ============================================================================
+   Outfit Zone — Bento Editorial Products Catalog
+   Matches the mobile & desktop wireframe references while propagating the
+   exact visual DNA of home-wire.css:
+   - Light stone (#f4f4f2) / Deep obsidian (#0a0a0d) canvas
+   - Matte obsidian rounded bento cards (#0d0d10 / #15151a)
+   - Concave circular corner notch cradling floating arrow button
+   - High-contrast bone pills (#f6f4ef) and tabular price numerals
+   ============================================================================ */
+
+.oz-pb {
+  --oz-pb-frame: var(--bg-main, #f4f4f2);
+  --oz-pb-card-dark: #0d0d10;
+  --oz-pb-card-dark-2: #151519;
+  --oz-pb-card-light: #f4f3ef;
+  --oz-pb-card-light-ink: #0d0d10;
+  --oz-pb-card-light-muted: #5a5752;
+  --oz-pb-bone: #f6f4ef;
+  --oz-pb-line: rgba(13, 13, 16, 0.1);
+  --oz-pb-line-dark: rgba(246, 244, 239, 0.12);
+  --oz-pb-pill-ink: #0d0d10;
+  --oz-pb-accent: #d8ae73;
+  --oz-pb-sans: 'Cairo', system-ui, -apple-system, sans-serif;
+  --oz-pb-serif: 'Instrument Serif', 'Amiri', Georgia, serif;
+  --oz-pb-ar-display: 'Amiri', 'Cairo', serif;
+
+  width: 100%;
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 6px 10px 36px;
+  box-sizing: border-box;
+  font-family: var(--oz-pb-sans);
+  overflow-x: clip;
+}
+
+html.dark .oz-pb {
+  --oz-pb-frame: var(--bg-main, #0a0a0d);
+  --oz-pb-card-dark: #15151a;
+  --oz-pb-card-dark-2: #1b1b22;
+  --oz-pb-card-light: #22222a;
+  --oz-pb-card-light-ink: #f5f2eb;
+  --oz-pb-card-light-muted: #a6a39d;
+  --oz-pb-line: rgba(245, 242, 235, 0.1);
+}
+
+@media (min-width: 1024px) {
+  .oz-pb {
+    padding: 8px 18px 48px;
+  }
+}
+
+/* ---------- 1. TOP TWO-REGION LAYOUT ---------- */
+.oz-pb-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+@media (min-width: 1024px) {
+  .oz-pb-shell {
+    grid-template-columns: minmax(0, 1fr) 336px;
+    gap: 16px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .oz-pb-shell {
+    grid-template-columns: minmax(0, 1fr) 384px;
+    gap: 20px;
+  }
+}
+
+.oz-pb-main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .oz-pb-main {
+    gap: 14px;
+  }
+}
+
+/* ---------- 2. SEARCH BAR ---------- */
+.oz-pb-search-form {
+  position: relative;
+  width: 100%;
+}
+
+.oz-pb-search-input {
+  width: 100%;
+  height: 44px;
+  border-radius: 9999px;
+  background: var(--oz-pb-card-dark);
+  color: #f6f4ef;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding-inline-start: 18px;
+  padding-inline-end: 46px;
+  font-size: 12.5px;
+  font-weight: 500;
+  outline: none;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.oz-pb-search-input::placeholder {
+  color: rgba(246, 244, 239, 0.56);
+}
+
+.oz-pb-search-input:focus-visible {
+  border-color: var(--oz-pb-accent);
+  box-shadow: 0 0 0 3px rgba(216, 174, 115, 0.16);
+}
+
+@media (min-width: 1024px) {
+  .oz-pb-search-input {
+    height: 48px;
+    padding-inline-start: 22px;
+    padding-inline-end: 50px;
+    font-size: 13px;
+  }
+}
+
+.oz-pb-search-btn {
+  position: absolute;
+  inset-inline-end: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  border: 0;
+  background: transparent;
+  color: rgba(246, 244, 239, 0.85);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.oz-pb-search-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+.oz-pb-search-clear {
+  position: absolute;
+  inset-inline-end: 42px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.1);
+  color: #f6f4ef;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 0.16s ease;
+}
+
+.oz-pb-search-clear:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+/* ---------- 3. CATEGORY & FILTER PILL ROW ---------- */
+.oz-pb-chips-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.oz-pb-chips-scroll {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-block: 1px;
+}
+
+.oz-pb-chips-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.oz-pb-chip {
+  height: 36px;
+  padding: 0 15px;
+  border-radius: 9999px;
+  border: 1px solid transparent;
+  background: var(--oz-pb-card-dark);
+  color: rgba(246, 244, 239, 0.88);
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: transform 0.16s ease, background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.oz-pb-chip:hover {
+  background: #23232a;
+  color: #ffffff;
+}
+
+.oz-pb-chip.is-active {
+  background: #f6f4ef;
+  color: #0d0d10;
+  border-color: rgba(13, 13, 16, 0.18);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+}
+
+html.dark .oz-pb-chip {
+  border-color: rgba(245, 242, 235, 0.1);
+}
+
+html.dark .oz-pb-chip.is-active {
+  background: #f6f4ef;
+  color: #0d0d10;
+  border-color: #f6f4ef;
+}
+
+.oz-pb-filter-pill {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  background: transparent;
+  border: 1.5px solid #0d0d10;
+  color: #0d0d10;
+  font-size: 11.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.oz-pb-filter-pill:hover,
+.oz-pb-filter-pill.has-filters {
+  background: #0d0d10;
+  color: #f6f4ef;
+}
+
+html.dark .oz-pb-filter-pill {
+  border-color: rgba(245, 242, 235, 0.35);
+  color: #f5f2eb;
+}
+
+html.dark .oz-pb-filter-pill:hover,
+html.dark .oz-pb-filter-pill.has-filters {
+  background: #f5f2eb;
+  color: #0d0d10;
+  border-color: #f5f2eb;
+}
+
+@media (min-width: 1024px) {
+  .oz-pb-filter-pill {
+    min-width: 210px;
+    padding: 0 18px;
+  }
+}
+
+.oz-pb-filter-badge {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9999px;
+  background: var(--oz-pb-accent);
+  color: #0d0d10;
+  font-size: 10px;
+  font-weight: 800;
+  display: inline-grid;
+  place-items: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.oz-pb-reset-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  border: 1px solid var(--oz-pb-line);
+  background: var(--oz-pb-card-light);
+  color: var(--oz-pb-card-light-ink);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: transform 0.16s ease, background-color 0.16s ease;
+}
+
+.oz-pb-reset-icon:hover {
+  transform: rotate(-18deg);
+}
+
+/* ---------- 4. DARK EDITORIAL BENTO CARDS ---------- */
+.oz-pb-dark-card {
+  position: relative;
+  border-radius: 20px;
+  background: var(--oz-pb-card-dark);
+  color: #f6f4ef;
+  overflow: hidden;
+  isolation: isolate;
+  cursor: pointer;
+  text-align: start;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-width: 0;
+  transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html.dark .oz-pb-dark-card {
+  border: 1px solid rgba(245, 242, 235, 0.08);
+}
+
+.oz-pb-dark-card:hover {
+  transform: translateY(-2px);
+}
+
+.oz-pb-dark-card-media {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 18%;
+  z-index: 0;
+  transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.oz-pb-dark-card:hover .oz-pb-dark-card-media {
+  transform: scale(1.045);
+}
+
+.oz-pb-dark-card-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(10, 10, 13, 0.36) 0%, rgba(10, 10, 13, 0.06) 36%, rgba(10, 10, 13, 0.5) 72%, rgba(10, 10, 13, 0.9) 100%);
+}
+
+.oz-pb-card-fallback {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: linear-gradient(135deg, #1b1b22 0%, #0d0d10 100%);
+  display: grid;
+  place-items: center;
+  color: rgba(246, 244, 239, 0.25);
+}
+
+.oz-pb-heart {
+  position: absolute;
+  top: 10px;
+  inset-inline-start: 10px;
+  z-index: 5;
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  border: 0;
+  background: rgba(13, 13, 16, 0.52);
+  color: #f6f4ef;
+  display: grid;
+  place-items: center;
+  backdrop-filter: blur(8px);
+  cursor: pointer;
+  transition: transform 0.16s ease, background-color 0.16s ease;
+}
+
+.oz-pb-heart:hover {
+  background: rgba(13, 13, 16, 0.8);
+  transform: scale(1.06);
+}
+
+.oz-pb-tag-pill {
+  position: absolute;
+  top: 10px;
+  inset-inline-end: 10px;
+  z-index: 4;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 9999px;
+  background: rgba(246, 244, 239, 0.94);
+  color: #0d0d10;
+  font-size: 9.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  max-width: calc(100% - 62px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.oz-pb-card-bottom {
+  position: relative;
+  z-index: 3;
+  padding: 12px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+.oz-pb-card-copy {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.oz-pb-card-title {
+  margin: 0;
+  color: #f6f4ef;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.28;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+}
+
+.oz-pb-card-title.is-hero {
+  font-family: var(--oz-pb-serif);
+  font-weight: 400;
+  font-size: clamp(22px, 2.5vw, 32px);
+  line-height: 1.05;
+  -webkit-line-clamp: 2;
+}
+
+.oz-pb-card-title.is-hero.is-ar {
+  font-family: var(--oz-pb-ar-display);
+  font-weight: 700;
+  font-size: clamp(20px, 2.2vw, 28px);
+  line-height: 1.2;
+}
+
+.oz-pb-card-sub {
+  margin: 2px 0 0;
+  color: rgba(246, 244, 239, 0.72);
+  font-size: 10.5px;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.oz-pb-price-pill {
+  flex-shrink: 0;
+  height: 26px;
+  padding: 0 11px;
+  border-radius: 9999px;
+  background: #f6f4ef;
+  color: #0d0d10;
+  font-size: 10.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.oz-pb-price-pill.is-hero {
+  height: 34px;
+  padding: 0 15px;
+  font-size: 12px;
+}
+
+/* Signature notched bento card (matches homepage circular corner cutout!) */
+.oz-pb-notch-wrap {
+  position: relative;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.oz-pb-notch-panel {
+  --pb-cut-r: 25px;
+  --pb-cx: calc(100% - 19px);
+  --pb-cy: 19px;
+  flex: 1 1 auto;
+  height: 100%;
+  -webkit-mask-image:
+    radial-gradient(circle var(--pb-cut-r) at var(--pb-cx) var(--pb-cy), transparent calc(var(--pb-cut-r) - 0.5px), #000 var(--pb-cut-r)),
+    linear-gradient(#000, #000);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    radial-gradient(circle var(--pb-cut-r) at var(--pb-cx) var(--pb-cy), transparent calc(var(--pb-cut-r) - 0.5px), #000 var(--pb-cut-r)),
+    linear-gradient(#000, #000);
+  mask-composite: intersect;
+}
+
+[dir='rtl'] .oz-pb-notch-panel {
+  --pb-cx: 19px;
+}
+
+.oz-pb-notch-btn {
+  position: absolute;
+  top: 0;
+  inset-inline-end: 0;
+  z-index: 8;
+  width: 38px;
+  height: 38px;
+  border-radius: 9999px;
+  border: 1px solid var(--oz-pb-line);
+  background: var(--oz-pb-card-dark);
+  color: #f6f4ef;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.18s ease, color 0.18s ease;
+}
+
+.oz-pb-notch-wrap:hover .oz-pb-notch-btn {
+  transform: scale(1.06);
+  background: #f6f4ef;
+  color: #0d0d10;
+}
+
+@media (min-width: 1024px) {
+  .oz-pb-notch-panel {
+    --pb-cut-r: 28px;
+    --pb-cx: calc(100% - 21px);
+    --pb-cy: 21px;
+  }
+  [dir='rtl'] .oz-pb-notch-panel {
+    --pb-cx: 21px;
+  }
+  .oz-pb-notch-btn {
+    width: 42px;
+    height: 42px;
+  }
+}
+
+/* ---------- 5. COMPACT HORIZONTAL DARK MINI-CARD ---------- */
+.oz-pb-mini-dark {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 16px;
+  background: var(--oz-pb-card-dark);
+  color: #f6f4ef;
+  cursor: pointer;
+  min-width: 0;
+  text-align: start;
+  border: 1px solid transparent;
+  transition: transform 0.2s ease, background-color 0.18s ease, border-color 0.18s ease;
+}
+
+html.dark .oz-pb-mini-dark {
+  border-color: rgba(245, 242, 235, 0.08);
+}
+
+.oz-pb-mini-dark:hover {
+  transform: translateY(-2px);
+  background: #17171d;
+}
+
+.oz-pb-mini-thumb {
+  position: relative;
+  width: 62px;
+  height: 62px;
+  border-radius: 11px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: #1f1f26;
+}
+
+@media (min-width: 1280px) {
+  .oz-pb-mini-thumb {
+    width: 68px;
+    height: 68px;
+  }
+}
+
+.oz-pb-mini-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 18%;
+}
+
+.oz-pb-mini-heart {
+  position: absolute;
+  top: 4px;
+  inset-inline-start: 4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  border: 0;
+  background: rgba(13, 13, 16, 0.62);
+  color: #f6f4ef;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.oz-pb-mini-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.oz-pb-mini-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #f6f4ef;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.oz-pb-mini-meta {
+  font-size: 10px;
+  color: rgba(246, 244, 239, 0.6);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.oz-pb-mini-price-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.oz-pb-mini-price {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--oz-pb-accent);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.oz-pb-mini-strike {
+  font-size: 9.5px;
+  color: rgba(246, 244, 239, 0.45);
+  text-decoration: line-through;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---------- 6. DARK COLLECTION SHELF WITH LIGHT MINI-CARDS ---------- */
+.oz-pb-shelf-band {
+  background: var(--oz-pb-card-dark);
+  color: #f6f4ef;
+  border-radius: 22px;
+  padding: 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+html.dark .oz-pb-shelf-band {
+  border: 1px solid rgba(245, 242, 235, 0.08);
+}
+
+/* Full-bleed feel on mobile matching Image 1 */
+@media (max-width: 1023px) {
+  .oz-pb-shelf-band--mobile {
+    margin-inline: -10px;
+    border-radius: 20px;
+    padding: 14px 12px 16px;
+  }
+}
+
+.oz-pb-shelf-section {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+}
+
+.oz-pb-shelf-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.oz-pb-shelf-pill {
+  height: 24px;
+  padding: 0 12px;
+  border-radius: 9999px;
+  background: #f6f4ef;
+  color: #0d0d10;
+  font-size: 10.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.oz-pb-shelf-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.oz-pb-shelf-arrow {
+  width: 26px;
+  height: 26px;
+  border-radius: 9999px;
+  border: 1px solid rgba(246, 244, 239, 0.22);
+  background: transparent;
+  color: #f6f4ef;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.oz-pb-shelf-arrow:hover {
+  background: #f6f4ef;
+  color: #0d0d10;
+}
+
+.oz-pb-shelf-track {
+  display: flex;
+  gap: 9px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  padding-bottom: 2px;
+}
+
+.oz-pb-shelf-track::-webkit-scrollbar {
+  display: none;
+}
+
+.oz-pb-shelf-card {
+  flex: 0 0 182px;
+  scroll-snap-align: start;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px;
+  border-radius: 14px;
+  background: var(--oz-pb-card-light);
+  color: var(--oz-pb-card-light-ink);
+  cursor: pointer;
+  text-align: start;
+  border: 0;
+  transition: transform 0.18s ease;
+}
+
+@media (min-width: 1024px) {
+  .oz-pb-shelf-card {
+    flex: 0 0 172px;
+  }
+}
+
+.oz-pb-shelf-card:hover {
+  transform: translateY(-2px);
+}
+
+.oz-pb-shelf-thumb {
+  position: relative;
+  width: 50px;
+  height: 54px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #0d0d10;
+  flex-shrink: 0;
+}
+
+.oz-pb-shelf-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 18%;
+}
+
+.oz-pb-shelf-copy {
+  min-width: 0;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.oz-pb-shelf-name {
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--oz-pb-card-light-ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.oz-pb-shelf-price {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--oz-pb-card-light-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 7. EDITORIAL / COMMUNITY PROMO BANNER ---------- */
+.oz-pb-promo {
+  position: relative;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #0d0d10;
+  color: #f6f4ef;
+  aspect-ratio: 16 / 7.8;
+  min-height: 148px;
+  isolation: isolate;
+}
+
+@media (min-width: 1024px) {
+  .oz-pb-promo {
+    aspect-ratio: 16 / 10;
+    min-height: 175px;
+  }
+}
+
+.oz-pb-promo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 25%;
+  z-index: 0;
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.oz-pb-promo:hover img {
+  transform: scale(1.04);
+}
+
+.oz-pb-promo-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    linear-gradient(180deg, rgba(10, 10, 13, 0.2) 0%, rgba(10, 10, 13, 0.38) 48%, rgba(10, 10, 13, 0.88) 100%);
+}
+
+.oz-pb-promo-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 4;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(13, 13, 16, 0.56);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  backdrop-filter: blur(6px);
+  cursor: pointer;
+}
+
+.oz-pb-promo-arrow.is-start {
+  inset-inline-start: 9px;
+}
+
+.oz-pb-promo-arrow.is-end {
+  inset-inline-end: 9px;
+}
+
+.oz-pb-promo-body {
+  position: absolute;
+  inset-inline: 14px;
+  bottom: 12px;
+  z-index: 3;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.oz-pb-promo-cta {
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  border: 0;
+  background: #f6f4ef;
+  color: #0d0d10;
+  font-size: 10.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: transform 0.16s ease, background-color 0.16s ease;
+}
+
+.oz-pb-promo-cta:hover {
+  background: #ffffff;
+  transform: translateY(-1px);
+}
+
+/* ---------- 8. BENTO GRID GEOMETRIES ---------- */
+/* Desktop 4-col asymmetric layout matching Image 2 */
+.oz-pb-desktop-bento {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.oz-pb-desk-row-1 {
+  display: grid;
+  grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr);
+  gap: 14px;
+}
+
+.oz-pb-desk-row-2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr);
+  gap: 14px;
+  align-items: stretch;
+}
+
+.oz-pb-desk-left-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.oz-pb-desk-right-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.oz-pb-desk-sub-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  min-width: 0;
+}
+
+/* Mobile 2-col asymmetric bento matching Image 1 */
+.oz-pb-mob-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  align-items: stretch;
+}
+
+.oz-pb-mob-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* Right desktop sidebar rail */
+.oz-pb-rail {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .oz-pb-rail {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+}
+
+.oz-pb-rail-bento {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  gap: 10px;
+  align-items: stretch;
+}
+
+.oz-pb-rail-mini-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.oz-pb-rail-tall-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* Continuation header */
+.oz-pb-more-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--oz-pb-line);
+}
+
+.oz-pb-more-title {
+  margin: 0;
+  font-family: var(--oz-pb-serif);
+  font-size: clamp(24px, 3vw, 34px);
+  line-height: 1.05;
+  color: var(--text-main);
+}
+
+.oz-pb-more-title.is-ar {
+  font-family: var(--oz-pb-ar-display);
+  font-weight: 700;
+  font-size: clamp(21px, 2.6vw, 30px);
+}

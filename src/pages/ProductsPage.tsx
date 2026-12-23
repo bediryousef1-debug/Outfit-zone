@@ -1,5 +1,5 @@
-import React, { useEffect, useState, useMemo } from 'react';
-import { SlidersHorizontal, Search, RotateCcw } from 'lucide-react';
+import React, { useEffect, useState, useMemo, useCallback } from 'react';
+import { SlidersHorizontal, Search, RotateCcw, X } from 'lucide-react';
 import { Product } from '../types';
 import { api, ProductPageQuery } from '../services/api';
 import { getFavorites } from '../utils/favorites';
@@ -7,11 +7,19 @@ import { useStore } from '../context/StoreContext';
 import { useTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
 import { ProductCard } from '../components/product/ProductCard';
+import {
+  BentoDarkCard,
+  BentoMiniDarkCard,
+  BentoPromoCard,
+  BentoShelfSection,
+  PromoSlideItem,
+} from '../components/product/ProductsBentoCards';
 import { ZoneMarquee } from '../motion/ZoneMarquee';
 import {
   FilterState,
   ProductFilterModal,
 } from '../components/product/ProductFilterModal';
+import '../styles/products-bento.css';
 
 interface ProductsPageProps {
   onSelectProduct: (slug: string) => void;
@@ -21,15 +29,21 @@ interface ProductsPageProps {
   initialSearch?: string;
 }
 
+const navigateInApp = (path: string) => {
+  window.history.pushState({}, '', path);
+  window.dispatchEvent(new PopStateEvent('popstate'));
+};
+
 export const ProductsPage: React.FC<ProductsPageProps> = ({
   onSelectProduct,
   initialCategory = '',
   initialFilter = '',
   initialSearch = '',
 }) => {
-  const { categories } = useStore();
+  const { categories, heroSlides, content } = useStore();
   const { isDark } = useTheme();
-  const { t, language } = useLanguage();
+  const { language, isRtl } = useLanguage();
+  const isAr = language === 'ar';
 
   const [products, setProducts] = useState<Product[]>([]);
   const [total, setTotal] = useState(0);
@@ -39,46 +53,66 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState(initialSearch);
 
+  // Real sidebar/shelf products fetched once from the live store catalog
+  const [featuredShelf, setFeaturedShelf] = useState<Product[]>([]);
+  const [newShelf, setNewShelf] = useState<Product[]>([]);
+
   const activeCategories = useMemo(
-    () =>
-      (categories || []).filter(
-        (category) => category.is_active !== false
-      ),
+    () => (categories || []).filter((category) => category.is_active !== false),
     [categories]
   );
 
-  /**
-   * Resolve the category coming from the URL.
-   *
-   * Home page uses the category slug:
-   * /products?category=box-fit
-   *
-   * Products themselves use category_id:
-   * product.category_id = UUID
-   *
-   * So we support both UUID and slug here.
-   */
+  const categoryNameById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const cat of activeCategories) {
+      map.set(cat.id, language === 'en' ? cat.name_en || cat.name : cat.name);
+    }
+    return map;
+  }, [activeCategories, language]);
+
+  const getProductCategoryLabel = useCallback(
+    (product: Product) => {
+      if (product.category_id && categoryNameById.has(product.category_id)) {
+        return categoryNameById.get(product.category_id) || '';
+      }
+      if (product.category) {
+        return language === 'en'
+          ? product.category.name_en || product.category.name
+          : product.category.name;
+      }
+      return '';
+    },
+    [categoryNameById, language]
+  );
+
+  const getProductMiniMeta = useCallback(
+    (product: Product) => {
+      const cat = getProductCategoryLabel(product);
+      const sizes = Array.from(
+        new Set(
+          (product.variants || [])
+            .filter((v) => v.stock_quantity > 0 && v.size?.trim())
+            .map((v) => v.size.trim())
+        )
+      ).slice(0, 3);
+      if (cat && sizes.length > 0) return `${cat} · ${sizes.join(' ')}`;
+      if (sizes.length > 0) return sizes.join(' · ');
+      return cat;
+    },
+    [getProductCategoryLabel]
+  );
+
   const resolvedCategoryId = useMemo(() => {
     if (!initialCategory) return '';
-
-    const byId = activeCategories.find(
-      (category) => category.id === initialCategory
-    );
-
+    const byId = activeCategories.find((c) => c.id === initialCategory);
     if (byId) return byId.id;
-
     const normalizedSlug = initialCategory.trim().toLowerCase();
-
     const bySlug = activeCategories.find(
-      (category) =>
-        category.slug.trim().toLowerCase() === normalizedSlug
+      (c) => c.slug.trim().toLowerCase() === normalizedSlug
     );
-
     return bySlug?.id || '';
   }, [initialCategory, activeCategories]);
 
-  // Filters and sort are seeded from the query string so a shared link, a
-  // refresh and the back button all restore the same view.
   const initialParams = useMemo(() => new URLSearchParams(window.location.search), []);
 
   const [filters, setFilters] = useState<FilterState>({
@@ -93,19 +127,13 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
       : 'recommended'),
   });
 
-  // The heading follows whatever the customer actually selected, not only the
-  // category the page was opened with: tapping a chip or coming back must
-  // update the title, the subtitle and the tab title together.
   const selectedCategory = useMemo(() => {
     const activeId = filters.categoryId || resolvedCategoryId;
     if (!activeId) return null;
-
-    return (
-      activeCategories.find((category) => category.id === activeId) || null
-    );
+    return activeCategories.find((c) => c.id === activeId) || null;
   }, [filters.categoryId, resolvedCategoryId, activeCategories]);
 
-  const PAGE_SIZE = 24; // one screenful, matching the API's default page
+  const PAGE_SIZE = 24;
 
   const favouriteIds = useMemo(
     () => (initialFilter === 'favorites' ? getFavorites() : []),
@@ -127,8 +155,6 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
     ids: initialFilter === 'favorites' ? favouriteIds : undefined,
   });
 
-  // The server applies search, category, price, size, colour and sort, so the
-  // page that comes back is already exactly what the customer should see.
   const filteredProducts = products;
   const hasMore = products.length < total;
 
@@ -151,9 +177,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
       console.error('Failed to load products:', err);
       setError(
         err.message ||
-          (language === 'en'
-            ? 'Unable to load products right now'
-            : 'تعذر تحميل المنتجات حاليًا')
+          (isAr ? 'تعذر تحميل المنتجات حاليًا' : 'Unable to load products right now')
       );
       setProducts([]);
       setTotal(0);
@@ -164,9 +188,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
 
   const loadMore = async () => {
     if (isLoadingMore || !hasMore) return;
-
     setIsLoadingMore(true);
-
     try {
       const page = await api.getProductsPage(buildQuery(products.length));
       setProducts((prev) => [...prev, ...page.items]);
@@ -178,6 +200,33 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
     }
   };
 
+  // Load compact shelf collections once so mobile strip & desktop rail show real inventory
+  useEffect(() => {
+    let active = true;
+    const loadShelves = async () => {
+      try {
+        const [trendingPage, newPage] = await Promise.all([
+          api.getProductsPage({ limit: 8, sort: 'recommended' }),
+          api.getProductsPage({ limit: 8, isNew: true, sort: 'newest' }),
+        ]);
+        if (!active) return;
+        setFeaturedShelf(trendingPage.items);
+        if (newPage.items.length >= 2) {
+          setNewShelf(newPage.items);
+        } else {
+          const newestFallback = await api.getProductsPage({ limit: 8, sort: 'newest' });
+          if (active) setNewShelf(newestFallback.items);
+        }
+      } catch {
+        // Shelves fall back gracefully to loaded catalog items below
+      }
+    };
+    void loadShelves();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   useEffect(() => {
     setFilters((prev) => ({
       ...prev,
@@ -185,14 +234,10 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
     }));
   }, [resolvedCategoryId]);
 
-  // The header search navigates in-app, so this page is already mounted when
-  // ?search= changes: the box has to follow the prop, not only read it once.
   useEffect(() => {
     setSearchQuery(initialSearch);
   }, [initialSearch]);
 
-  // Keep the search term, the filters and the sort in the address bar, so a link
-  // can be shared and a refresh or the back button lands on the same view.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const put = (key: string, value: string) => {
@@ -203,7 +248,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
     put('search', searchQuery.trim());
 
     const categorySlug = filters.categoryId
-      ? activeCategories.find((category) => category.id === filters.categoryId)?.slug ||
+      ? activeCategories.find((c) => c.id === filters.categoryId)?.slug ||
         filters.categoryId
       : '';
     put('category', categorySlug);
@@ -223,13 +268,10 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
     }
   }, [searchQuery, filters, activeCategories]);
 
-  // Every search or filter change asks the server for a fresh first page. The
-  // short delay keeps typing from firing one request per keystroke.
   useEffect(() => {
     const timer = setTimeout(() => {
       void loadFirstPage();
     }, 250);
-
     return () => clearTimeout(timer);
   }, [
     searchQuery,
@@ -245,21 +287,12 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
 
   const activeFiltersCount = useMemo(() => {
     let count = 0;
-
     if (filters.categoryId) count++;
     if (filters.size) count++;
     if (filters.color) count++;
     if (filters.inStockOnly) count++;
-
-    if (
-      filters.minPrice > 0 ||
-      filters.maxPrice < 2000
-    ) {
-      count++;
-    }
-
+    if (filters.minPrice > 0 || filters.maxPrice < 2000) count++;
     if (filters.sortBy !== 'recommended') count++;
-
     return count;
   }, [filters]);
 
@@ -273,7 +306,6 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
       maxPrice: 2000,
       sortBy: 'recommended',
     });
-
     setSearchQuery('');
   };
 
@@ -285,375 +317,637 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
   };
 
   const getCategoryName = (category: (typeof activeCategories)[number]) =>
-    language === 'en'
-      ? category.name_en || category.name
-      : category.name;
+    language === 'en' ? category.name_en || category.name : category.name;
 
   const selectedCategoryName = selectedCategory
     ? getCategoryName(selectedCategory)
     : '';
 
-  // Keep the browser tab in step with the selected category.
   useEffect(() => {
     if (!selectedCategoryName) return;
     document.title = `${selectedCategoryName} | Outfit Zone`;
   }, [selectedCategoryName]);
 
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (searchQuery.trim().toLowerCase() === 'admin') {
+      setSearchQuery('');
+      navigateInApp('/admin');
+    }
+  };
+
+  // Promo banner slides built strictly from live hero slides or local editorial banner
+  const promoSlides = useMemo<PromoSlideItem[]>(() => {
+    if (heroSlides && heroSlides.length > 0) {
+      return heroSlides.map((slide) => ({
+        id: slide.id,
+        imageUrl: slide.image_url,
+        title: isAr
+          ? slide.subtitle_ar || slide.title_line1_ar || 'مجتمع Outfit Zone'
+          : slide.subtitle_en || slide.title_line1_en || 'Outfit Zone Community',
+        subtitle: isAr
+          ? slide.description_ar || 'معاينة مجانية قبل الدفع · استبدال 14 يوم'
+          : slide.description_en || 'Free inspection before pay · 14-day exchange',
+        ctaLabel: isAr ? 'استكشف الآن' : 'Explore now',
+        link: slide.button_link || '/about',
+      }));
+    }
+
+    return [
+      {
+        id: 'editorial-default',
+        imageUrl: '/images/editorial/brand-banner-1200.webp',
+        title: isAr
+          ? content?.cta_title || 'انضم إلى مجتمع Outfit Zone'
+          : 'Built for everyday streetwear',
+        subtitle: isAr
+          ? 'خامات قطنية ثقيلة ومعاينة قبل الدفع داخل كل محافظات مصر'
+          : 'Heavyweight cotton cuts with cash on delivery across Egypt',
+        ctaLabel: isAr ? 'حاسبة المقاسات' : 'Size Guide',
+        link: '/size-calculator',
+      },
+    ];
+  }, [heroSlides, content?.cta_title, isAr]);
+
+  const shelf1Products = featuredShelf.length > 0 ? featuredShelf : filteredProducts.slice(0, 8);
+  const shelf2Products = newShelf.length > 0 ? newShelf : [...filteredProducts].reverse().slice(0, 8);
+
+  // Use bento layout whenever we have enough products to fill the showcase cleanly
+  const useBentoShowcase = filteredProducts.length >= 6;
+  const mainBentoCount = useBentoShowcase ? Math.min(8, filteredProducts.length) : 0;
+  const bentoItems = filteredProducts.slice(0, mainBentoCount);
+  const remainingProducts = filteredProducts.slice(mainBentoCount);
+
+  // Sidebar bottom mini-bento draws distinct products from beyond the main 8 or shelves
+  const railExtraPool = useMemo(() => {
+    const usedIds = new Set(bentoItems.map((p) => p.id));
+    const candidates: Product[] = [];
+    const pushUnique = (list: Product[]) => {
+      for (const item of list) {
+        if (!usedIds.has(item.id)) {
+          usedIds.add(item.id);
+          candidates.push(item);
+        }
+      }
+    };
+    pushUnique(remainingProducts);
+    pushUnique(shelf1Products);
+    pushUnique(shelf2Products);
+    return candidates;
+  }, [bentoItems, remainingProducts, shelf1Products, shelf2Products]);
+
+  const railMinis = railExtraPool.slice(0, 3);
+  const railTalls = railExtraPool.slice(3, 5);
+
+  const activeHeading =
+    initialFilter === 'favorites'
+      ? isAr
+        ? 'المفضلة'
+        : 'Favourites'
+      : selectedCategory
+        ? selectedCategoryName
+        : initialFilter === 'new'
+          ? isAr
+            ? 'وصل حديثًا'
+            : 'New Arrivals'
+          : isAr
+            ? 'جميع الموديلات'
+            : 'All Models';
+
+  const filterPillLabel = isAr
+    ? activeFiltersCount > 0
+      ? `تصفية (${activeFiltersCount})`
+      : `تصفية وترتيب · ${total} قطعة`
+    : activeFiltersCount > 0
+      ? `Filters (${activeFiltersCount})`
+      : `Filter & Sort · ${total}`;
+
+  const filterPillMobileLabel = isAr ? 'تصفية' : 'Filter';
+
   return (
-    <div data-oz-scene className="max-w-7xl mx-auto px-2.5 sm:px-6 py-3 sm:py-8 w-full max-w-full overflow-x-hidden">
+    <div data-oz-scene className="oz-pb" dir={isRtl ? 'rtl' : 'ltr'}>
+      <h1 className="sr-only">{activeHeading} — Outfit Zone</h1>
 
-      {/* Architectural Hero Banner */}
-      <div data-reveal className="mb-5 sm:mb-8 space-y-3.5 sm:space-y-5">
-        <div className="oz-page-hero px-5 py-6 sm:px-10 sm:py-11">
-          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 sm:gap-6">
-            <div className="space-y-2 max-w-2xl">
-              <span className="inline-block text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.18em] text-[#d8ae73]">
-                {language === 'en' ? '+ The Collection' : '+ المتجر'}
-              </span>
-              <h1 className="oz-display-tight text-[1.95rem] sm:text-[3.4rem] text-[#f5f2eb]">
-                {initialFilter === 'favorites'
-                  ? language === 'en'
-                    ? 'Favourites'
-                    : 'المفضلة'
-                  : selectedCategory
-                  ? selectedCategoryName
-                  : initialFilter === 'new'
-                    ? language === 'en'
-                      ? 'New Arrivals'
-                      : 'وصل حديثًا'
-                    : language === 'en'
-                      ? 'Streetwear Collection'
-                      : 'تشكيلة الستريت وير'}
-              </h1>
-
-              <p className="text-xs sm:text-sm text-[#f5f2eb]/70 leading-relaxed max-w-xl">
-                {initialFilter === 'favorites'
-                  ? language === 'en'
-                    ? 'The models you hearted are saved here.'
-                    : 'الموديلات اللي حطيت عليها قلب محفوظة هنا.'
-                  : selectedCategory
-                  ? language === 'en'
-                    ? `Browse all products in ${selectedCategoryName}`
-                    : `تصفح جميع منتجات قسم ${selectedCategoryName}`
-                  : language === 'en'
-                    ? 'Cash on delivery across Egypt, with a free look at the piece before you pay.'
-                    : 'الدفع عند الاستلام داخل جميع محافظات مصر، وتقدر تعاين المنتج قبل ما تدفع.'}
-              </p>
-            </div>
-
-            <div className="flex items-center justify-between sm:justify-end gap-4 pt-4 sm:pt-0 border-t sm:border-t-0 border-white/10">
-              <span className="font-mono-numbers text-xs font-semibold uppercase tracking-[0.14em] text-[#f5f2eb]/70 tabular-nums">
-                {total} {language === 'en' ? 'pieces' : 'قطعة'}
-              </span>
-
-              <label className="hidden sm:flex items-center gap-2 text-xs">
-                <span className="text-[#f5f2eb]/60">
-                  {language === 'en' ? 'Sort' : 'ترتيب'}
-                </span>
-                <select
-                  value={filters.sortBy}
-                  onChange={(event) =>
-                    setFilters((prev) => ({
-                      ...prev,
-                      sortBy: event.target.value as FilterState['sortBy'],
-                    }))
-                  }
-                  className="cursor-pointer rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-semibold text-[#f5f2eb] outline-none backdrop-blur-sm focus-visible:border-[#d8ae73]"
-                  aria-label={language === 'en' ? 'Sort products' : 'ترتيب المنتجات'}
-                >
-                  <option className="bg-[#0d0d10] text-white" value="recommended">{t('filters.recommended', 'Recommended')}</option>
-                  <option className="bg-[#0d0d10] text-white" value="newest">{t('filters.newest', 'Newest')}</option>
-                  <option className="bg-[#0d0d10] text-white" value="price_asc">{t('filters.price_low', 'Price: Low to High')}</option>
-                  <option className="bg-[#0d0d10] text-white" value="price_desc">{t('filters.price_high', 'Price: High to Low')}</option>
-                </select>
-              </label>
-            </div>
-          </div>
-        </div>
-
-        {/* Search & Filter Controls */}
-        <div data-reveal className="flex flex-row gap-2.5 items-center justify-between">
-
-          {/* Search */}
-          <div className="relative flex-1 max-w-md">
+      <div className="oz-pb-shell">
+        {/* ================= MAIN COLUMN (Start ~70% on Desktop, Full on Mobile) ================= */}
+        <div className="oz-pb-main">
+          {/* 1. Full-width Dark Pill Search Bar */}
+          <form onSubmit={handleSearchSubmit} className="oz-pb-search-form" role="search">
             <input
-              type="text"
+              type="search"
               placeholder={
-                language === 'en'
-                  ? 'Search by model, fabric, or fit...'
-                  : 'ابحث عن موديل، خامة، أو قصة...'
+                isAr
+                  ? 'ابحث عن موديل، خامة، أو قصة...'
+                  : 'Search by model, fabric, or fit...'
               }
               value={searchQuery}
-              onChange={(e) =>
-                setSearchQuery(e.target.value)
-              }
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  const normalized =
-                    searchQuery.trim();
-
-                  if (
-                    normalized.toLowerCase() ===
-                    'admin'
-                  ) {
-                    e.preventDefault();
-                    setSearchQuery('');
-
-                    window.history.pushState(
-                      {},
-                      '',
-                      '/admin'
-                    );
-
-                    window.dispatchEvent(
-                      new PopStateEvent('popstate')
-                    );
-                  }
-                }
-              }}
-              className={`w-full min-h-[42px] rounded-full py-2.5 ps-10 pe-4 text-xs transition-colors focus:outline-none border ${
-                isDark
-                  ? 'bg-[#15151a] border-white/12 text-[#f5f2eb] placeholder-neutral-500 focus:border-[#d8ae73]'
-                  : 'bg-[#ecebe8] border-black/10 text-[#0d0d10] placeholder-[#5a5752] focus:border-[#0d0d10]'
-              }`}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="oz-pb-search-input"
+              aria-label={isAr ? 'البحث في المنتجات' : 'Search products'}
             />
-
-            <Search className="w-4 h-4 text-[#5a5752] dark:text-neutral-400 absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
-          </div>
-
-          {/* Filter */}
-          <div className="flex items-center gap-2">
+            {searchQuery && (
+              <button
+                type="button"
+                className="oz-pb-search-clear"
+                onClick={() => setSearchQuery('')}
+                aria-label={isAr ? 'مسح البحث' : 'Clear search'}
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
             <button
-              onClick={() =>
-                setIsFilterModalOpen(true)
-              }
-              className={`flex shrink-0 items-center gap-2 py-2.5 px-4 sm:px-5 rounded-full border text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                activeFiltersCount > 0
-                  ? isDark
-                    ? 'bg-[#f5f2eb] text-[#0d0d10] border-[#f5f2eb]'
-                    : 'bg-[#0d0d10] text-white border-[#0d0d10]'
-                  : isDark
-                  ? 'bg-[#15151a] text-[#f5f2eb] border-white/12 hover:border-white/30'
-                  : 'bg-[#ecebe8] text-[#0d0d10] border-black/10 hover:border-black/25'
-              }`}
+              type="submit"
+              className="oz-pb-search-btn"
+              aria-label={isAr ? 'بحث' : 'Search'}
             >
-              <SlidersHorizontal className="w-4 h-4" />
+              <Search className="w-4 h-4" />
+            </button>
+          </form>
 
-              <span>
-                {language === 'en'
-                  ? 'Filter & Sort'
-                  : 'تصفية وترتيب'}
-              </span>
+          {/* 2. Category Pills + Wide Outlined Filter Pill Row */}
+          <div className="oz-pb-chips-bar">
+            <div data-oz-category-chips className="oz-pb-chips-scroll">
+              <button
+                type="button"
+                onClick={() => selectCategory('')}
+                className={`oz-pb-chip ${!filters.categoryId ? 'is-active' : ''}`}
+              >
+                {isAr ? `الكل (${total})` : `All (${total})`}
+              </button>
 
-              {activeFiltersCount > 0 && (
-                <span
-                  className={`w-5 h-5 rounded-full font-bold text-[10px] flex items-center justify-center font-mono-numbers ${
-                    isDark ? 'bg-[#0d0d10] text-[#f5f2eb]' : 'bg-white text-[#0d0d10]'
-                  }`}
+              {activeCategories.map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => selectCategory(cat.id)}
+                  className={`oz-pb-chip ${filters.categoryId === cat.id ? 'is-active' : ''}`}
                 >
-                  {activeFiltersCount}
-                </span>
+                  {getCategoryName(cat)}
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setIsFilterModalOpen(true)}
+              className={`oz-pb-filter-pill ${activeFiltersCount > 0 ? 'has-filters' : ''}`}
+              aria-label={isAr ? 'تصفية وترتيب المنتجات' : 'Filter and sort products'}
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+                <span className="lg:hidden">{filterPillMobileLabel}</span>
+                <span className="hidden lg:inline">{filterPillLabel}</span>
+              </span>
+              {activeFiltersCount > 0 && (
+                <span className="oz-pb-filter-badge">{activeFiltersCount}</span>
               )}
             </button>
 
             {activeFiltersCount > 0 && (
               <button
+                type="button"
                 onClick={resetAllFilters}
-                className={`p-2.5 rounded-full border transition-colors cursor-pointer ${
-                  isDark
-                    ? 'border-white/12 bg-[#15151a] text-neutral-300 hover:text-white'
-                    : 'border-black/10 bg-[#ecebe8] text-[#0d0d10]/70 hover:text-[#0d0d10]'
-                }`}
-                title={
-                  language === 'en'
-                    ? 'Reset filters'
-                    : 'إعادة تعيين الفلاتر'
-                }
-                aria-label={
-                  language === 'en'
-                    ? 'Reset filters'
-                    : 'إعادة تعيين الفلاتر'
-                }
+                className="oz-pb-reset-icon"
+                title={isAr ? 'إعادة تعيين الفلاتر' : 'Reset filters'}
+                aria-label={isAr ? 'إعادة تعيين الفلاتر' : 'Reset filters'}
               >
-                <RotateCcw className="w-4 h-4" />
+                <RotateCcw className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
+
+          {/* 3. Main Catalog States */}
+          {error ? (
+            <div className="oz-surface-stone py-16 text-center p-8 space-y-4">
+              <p className="text-base font-bold">{error}</p>
+              <button
+                type="button"
+                onClick={loadFirstPage}
+                className="oz-pill-cta oz-pill-cta--dark"
+              >
+                <span>{isAr ? 'إعادة المحاولة' : 'Try Again'}</span>
+                <span className="oz-pill-cta__circle">
+                  <RotateCcw className="w-3.5 h-3.5" />
+                </span>
+              </button>
+            </div>
+          ) : isLoading ? (
+            <>
+              {/* Desktop skeleton matching Image 2 bento */}
+              <div className="hidden lg:flex flex-col gap-3.5" aria-busy="true">
+                <div className="oz-pb-desk-row-1">
+                  <div className="h-[270px] rounded-[20px] animate-pulse bg-black/10 dark:bg-white/10" />
+                  <div className="h-[270px] rounded-[20px] animate-pulse bg-black/10 dark:bg-white/10" />
+                </div>
+                <div className="oz-pb-desk-row-2">
+                  <div className="oz-pb-desk-left-stack">
+                    <div className="h-[230px] rounded-[20px] animate-pulse bg-black/10 dark:bg-white/10" />
+                    <div className="h-[80px] rounded-[16px] animate-pulse bg-black/10 dark:bg-white/10" />
+                  </div>
+                  <div className="oz-pb-desk-right-grid">
+                    <div className="oz-pb-desk-sub-2">
+                      <div className="h-[82px] rounded-[16px] animate-pulse bg-black/10 dark:bg-white/10" />
+                      <div className="h-[82px] rounded-[16px] animate-pulse bg-black/10 dark:bg-white/10" />
+                    </div>
+                    <div className="oz-pb-desk-sub-2">
+                      <div className="h-[228px] rounded-[20px] animate-pulse bg-black/10 dark:bg-white/10" />
+                      <div className="h-[228px] rounded-[20px] animate-pulse bg-black/10 dark:bg-white/10" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Mobile skeleton matching Image 1 bento */}
+              <div className="lg:hidden flex flex-col gap-2.5" aria-busy="true">
+                <div className="h-[190px] rounded-[20px] animate-pulse bg-black/10 dark:bg-white/10" />
+                <div className="oz-pb-mob-pair">
+                  <div className="oz-pb-mob-stack">
+                    <div className="h-[180px] rounded-[20px] animate-pulse bg-black/10 dark:bg-white/10" />
+                    <div className="h-[78px] rounded-[16px] animate-pulse bg-black/10 dark:bg-white/10" />
+                  </div>
+                  <div className="oz-pb-mob-stack">
+                    <div className="h-[78px] rounded-[16px] animate-pulse bg-black/10 dark:bg-white/10" />
+                    <div className="h-[180px] rounded-[20px] animate-pulse bg-black/10 dark:bg-white/10" />
+                  </div>
+                </div>
+              </div>
+            </>
+          ) : filteredProducts.length === 0 ? (
+            <div className="oz-surface-stone py-16 text-center p-8">
+              <p className="text-base font-bold mb-2">
+                {initialFilter === 'favorites'
+                  ? isAr
+                    ? 'المفضلة فاضية لسه'
+                    : 'Your favourites list is empty'
+                  : isAr
+                    ? 'لا توجد منتجات مطابقة لخيارات البحث أو الفلترة'
+                    : 'No products match your search or filters'}
+              </p>
+
+              <p
+                className={`text-xs mb-6 ${
+                  isDark ? 'text-neutral-400' : 'text-[#5a5752]'
+                }`}
+              >
+                {initialFilter === 'favorites'
+                  ? isAr
+                    ? 'دوس على القلب اللي على أي موديل وهتلاقيه هنا في أي وقت.'
+                    : 'Tap the heart on any model to keep it here for later.'
+                  : isAr
+                    ? 'جرب إلغاء بعض الفلاتر المحددة أو إعادة التعيين لرؤية باقي الموديلات'
+                    : 'Try removing some filters or resetting them to see more styles'}
+              </p>
+
+              <button
+                type="button"
+                onClick={resetAllFilters}
+                className="oz-pill-cta oz-pill-cta--dark"
+              >
+                <span>{isAr ? 'إعادة تعيين الفلاتر' : 'Reset Filters'}</span>
+                <span className="oz-pill-cta__circle">
+                  <RotateCcw className="w-3.5 h-3.5" />
+                </span>
+              </button>
+            </div>
+          ) : useBentoShowcase ? (
+            <>
+              {/* ---------- DESKTOP BENTO (Image 2: Hero 3:1 + Asymmetric 1:3 with Notched Card) ---------- */}
+              <div className="hidden lg:flex oz-pb-desktop-bento">
+                {/* Row 1: Wide hero product card + square product card */}
+                <div className="oz-pb-desk-row-1">
+                  {bentoItems[0] && (
+                    <BentoDarkCard
+                      product={bentoItems[0]}
+                      onSelect={onSelectProduct}
+                      priority
+                      variant="hero"
+                      categoryLabel={getProductCategoryLabel(bentoItems[0])}
+                      className="h-[268px] xl:h-[296px]"
+                    />
+                  )}
+                  {bentoItems[1] && (
+                    <BentoDarkCard
+                      product={bentoItems[1]}
+                      onSelect={onSelectProduct}
+                      priority
+                      variant="portrait"
+                      categoryLabel={getProductCategoryLabel(bentoItems[1])}
+                      className="h-[268px] xl:h-[296px]"
+                    />
+                  )}
+                </div>
+
+                {/* Row 2–3: Left tall + mini | Right 2 minis above notched + portrait */}
+                <div className="oz-pb-desk-row-2">
+                  <div className="oz-pb-desk-left-stack">
+                    {bentoItems[2] && (
+                      <BentoDarkCard
+                        product={bentoItems[2]}
+                        onSelect={onSelectProduct}
+                        variant="portrait"
+                        categoryLabel={getProductCategoryLabel(bentoItems[2])}
+                        className="flex-1 min-h-[235px]"
+                      />
+                    )}
+                    {bentoItems[3] && (
+                      <BentoMiniDarkCard
+                        product={bentoItems[3]}
+                        onSelect={onSelectProduct}
+                        meta={getProductMiniMeta(bentoItems[3])}
+                      />
+                    )}
+                  </div>
+
+                  <div className="oz-pb-desk-right-grid">
+                    {(bentoItems[4] || bentoItems[5]) && (
+                      <div className="oz-pb-desk-sub-2">
+                        {bentoItems[4] && (
+                          <BentoMiniDarkCard
+                            product={bentoItems[4]}
+                            onSelect={onSelectProduct}
+                            meta={getProductMiniMeta(bentoItems[4])}
+                          />
+                        )}
+                        {bentoItems[5] && (
+                          <BentoMiniDarkCard
+                            product={bentoItems[5]}
+                            onSelect={onSelectProduct}
+                            meta={getProductMiniMeta(bentoItems[5])}
+                          />
+                        )}
+                      </div>
+                    )}
+
+                    {(bentoItems[6] || bentoItems[7]) && (
+                      <div className="oz-pb-desk-sub-2 flex-1">
+                        {bentoItems[6] && (
+                          <BentoDarkCard
+                            product={bentoItems[6]}
+                            onSelect={onSelectProduct}
+                            variant="notched"
+                            className="min-h-[235px] h-full"
+                          />
+                        )}
+                        {bentoItems[7] && (
+                          <BentoDarkCard
+                            product={bentoItems[7]}
+                            onSelect={onSelectProduct}
+                            variant="portrait"
+                            categoryLabel={getProductCategoryLabel(bentoItems[7])}
+                            className="min-h-[235px] h-full"
+                          />
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* ---------- MOBILE BENTO (Image 1: Hero → Pair → Dark Shelf → Promo → Bottom Pair) ---------- */}
+              <div className="lg:hidden flex flex-col gap-3">
+                {/* 1. Full-width Hero dark card */}
+                {bentoItems[0] && (
+                  <BentoDarkCard
+                    product={bentoItems[0]}
+                    onSelect={onSelectProduct}
+                    priority
+                    variant="hero"
+                    categoryLabel={getProductCategoryLabel(bentoItems[0])}
+                    className="h-[196px] sm:h-[240px]"
+                  />
+                )}
+
+                {/* 2. Asymmetric 2-col pair: [Portrait + Mini] | [Mini + Notched] */}
+                <div className="oz-pb-mob-pair">
+                  <div className="oz-pb-mob-stack">
+                    {bentoItems[1] && (
+                      <BentoDarkCard
+                        product={bentoItems[1]}
+                        onSelect={onSelectProduct}
+                        priority
+                        variant="portrait"
+                        categoryLabel={getProductCategoryLabel(bentoItems[1])}
+                        className="aspect-[1/1.05]"
+                      />
+                    )}
+                    {bentoItems[3] && (
+                      <BentoMiniDarkCard
+                        product={bentoItems[3]}
+                        onSelect={onSelectProduct}
+                        meta={getProductMiniMeta(bentoItems[3])}
+                        className="flex-1"
+                      />
+                    )}
+                  </div>
+
+                  <div className="oz-pb-mob-stack">
+                    {bentoItems[2] && (
+                      <BentoMiniDarkCard
+                        product={bentoItems[2]}
+                        onSelect={onSelectProduct}
+                        meta={getProductMiniMeta(bentoItems[2])}
+                      />
+                    )}
+                    {bentoItems[4] && (
+                      <BentoDarkCard
+                        product={bentoItems[4]}
+                        onSelect={onSelectProduct}
+                        variant="notched"
+                        className="flex-1 min-h-[188px]"
+                      />
+                    )}
+                  </div>
+                </div>
+
+                {/* 3. Full-bleed dark horizontal shelf strip with light cards */}
+                {shelf1Products.length > 0 && (
+                  <div className="oz-pb-shelf-band oz-pb-shelf-band--mobile">
+                    <BentoShelfSection
+                      title={isAr ? 'الأكثر طلباً' : 'Trending Now'}
+                      products={shelf1Products}
+                      onSelect={onSelectProduct}
+                    />
+                  </div>
+                )}
+
+                {/* 4. Lookbook / Community promo banner */}
+                <BentoPromoCard slides={promoSlides} onNavigate={navigateInApp} />
+
+                {/* 5. Bottom 2-col asymmetric bento: [2 stacked minis] | [tall portrait] */}
+                {(bentoItems[5] || bentoItems[6] || bentoItems[7]) && (
+                  <div className="oz-pb-mob-pair">
+                    <div className="oz-pb-mob-stack justify-between">
+                      {bentoItems[5] && (
+                        <BentoMiniDarkCard
+                          product={bentoItems[5]}
+                          onSelect={onSelectProduct}
+                          meta={getProductMiniMeta(bentoItems[5])}
+                          className="flex-1"
+                        />
+                      )}
+                      {bentoItems[6] && (
+                        <BentoMiniDarkCard
+                          product={bentoItems[6]}
+                          onSelect={onSelectProduct}
+                          meta={getProductMiniMeta(bentoItems[6])}
+                          className="flex-1"
+                        />
+                      )}
+                    </div>
+                    {bentoItems[7] && (
+                      <BentoDarkCard
+                        product={bentoItems[7]}
+                        onSelect={onSelectProduct}
+                        variant="portrait"
+                        categoryLabel={getProductCategoryLabel(bentoItems[7])}
+                        className="h-full min-h-[184px]"
+                      />
+                    )}
+                  </div>
+                )}
+              </div>
+            </>
+          ) : (
+            /* Narrow result sets (<6 items): clean cohesive notched ProductCard grid */
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 pt-1">
+              {filteredProducts.map((product, index) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  priority={index < 2}
+                  headingLevel={2}
+                  onSelect={onSelectProduct}
+                />
+              ))}
+            </div>
+          )}
         </div>
 
-        {/* Categories */}
-        <div
-          data-oz-category-chips
-          className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none text-xs w-full max-w-full min-w-0 -mx-3.5 px-3.5 sm:mx-0 sm:px-0"
-        >
+        {/* ================= DESKTOP SIDEBAR RAIL (Image 2 Right Column) ================= */}
+        <aside className="oz-pb-rail" aria-label={isAr ? 'مجموعات مقترحة' : 'Curated picks'}>
+          {/* 1. Stacked Dark Horizontal Collection Shelves */}
+          {(shelf1Products.length > 0 || shelf2Products.length > 0) && (
+            <div className="oz-pb-shelf-band">
+              <BentoShelfSection
+                title={isAr ? 'الأكثر طلباً' : 'Trending Now'}
+                products={shelf1Products}
+                onSelect={onSelectProduct}
+              />
+              <BentoShelfSection
+                title={isAr ? 'وصل حديثاً' : 'New Drops'}
+                products={shelf2Products}
+                onSelect={onSelectProduct}
+              />
+            </div>
+          )}
 
-          <button
-            onClick={() => selectCategory('')}
-            className={`py-2 px-4 rounded-full border whitespace-nowrap transition-colors cursor-pointer ${
-              !filters.categoryId
-                ? isDark
-                  ? 'bg-[#f5f2eb] text-[#0d0d10] font-bold border-[#f5f2eb]'
-                  : 'bg-[#0d0d10] text-white font-bold border-[#0d0d10]'
-                : isDark
-                ? 'bg-[#15151a] text-neutral-300 border-white/10 hover:border-white/25'
-                : 'bg-[#ecebe8] text-[#0d0d10]/80 border-black/8 hover:border-black/25'
-            }`}
-          >
-            {language === 'en'
-              ? `All Models (${total})`
-              : `جميع الموديلات (${total})`}
-          </button>
+          {/* 2. Lookbook / Community Promo Banner */}
+          <BentoPromoCard slides={promoSlides} onNavigate={navigateInApp} />
 
-          {activeCategories.map((cat) => (
-            <button
-              key={cat.id}
-              onClick={() =>
-                selectCategory(cat.id)
-              }
-              className={`py-2 px-4 rounded-full border whitespace-nowrap transition-colors cursor-pointer ${
-                filters.categoryId === cat.id
-                  ? isDark
-                    ? 'bg-[#f5f2eb] text-[#0d0d10] font-bold border-[#f5f2eb]'
-                    : 'bg-[#0d0d10] text-white font-bold border-[#0d0d10]'
-                  : isDark
-                  ? 'bg-[#15151a] text-neutral-300 border-white/10 hover:border-white/25'
-                  : 'bg-[#ecebe8] text-[#0d0d10]/80 border-black/8 hover:border-black/25'
-              }`}
-            >
-              {getCategoryName(cat)}
-            </button>
-          ))}
-        </div>
+          {/* 3. Mixed Mini Bento Block (3 stacked minis | 2 tall portrait cards) */}
+          {railExtraPool.length > 0 && (
+            <div className="oz-pb-rail-bento">
+              <div className="oz-pb-rail-mini-col">
+                {railMinis.map((item) => (
+                  <BentoMiniDarkCard
+                    key={`rail-mini-${item.id}`}
+                    product={item}
+                    onSelect={onSelectProduct}
+                    meta={getProductMiniMeta(item)}
+                  />
+                ))}
+              </div>
+              <div className="oz-pb-rail-tall-col">
+                {railTalls.map((item, idx) => (
+                  <BentoDarkCard
+                    key={`rail-tall-${item.id}`}
+                    product={item}
+                    onSelect={onSelectProduct}
+                    variant="portrait"
+                    className={idx === 0 ? 'flex-1 min-h-[128px]' : 'flex-1 min-h-[128px]'}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+        </aside>
       </div>
 
-      {/* Products */}
-      {error ? (
-        <div className="oz-surface-stone py-16 text-center p-8 space-y-4">
-          <p className="text-base font-bold">
-            {error}
-          </p>
-
-          <button
-            onClick={loadFirstPage}
-            className="oz-pill-cta oz-pill-cta--dark"
-          >
-            <span>
-              {language === 'en'
-                ? 'Try Again'
-                : 'إعادة المحاولة'}
-            </span>
-            <span className="oz-pill-cta__circle">
-              <RotateCcw className="w-3.5 h-3.5" />
-            </span>
-          </button>
-        </div>
-      ) : isLoading ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
-          {[1, 2, 3, 4, 5, 6].map((n) => (
-            <div
-              key={n}
-              className={`aspect-[3/4] rounded-[22px] animate-pulse ${
-                isDark ? 'bg-[#15151a]' : 'bg-[#ecebe8]'
+      {/* ================= FULL CATALOG CONTINUATION (Notched Homepage-Cohesive Cards) ================= */}
+      {!isLoading && !error && useBentoShowcase && remainingProducts.length > 0 && (
+        <section className="mt-8 sm:mt-12 space-y-5" aria-label={isAr ? 'باقي الموديلات' : 'More models'}>
+          <div className="oz-pb-more-head">
+            <h2 className={`oz-pb-more-title ${isAr ? 'is-ar' : ''}`}>
+              {selectedCategory
+                ? selectedCategoryName
+                : isAr
+                  ? 'اكتشف باقي التشكيلة'
+                  : 'More from the Collection'}
+            </h2>
+            <span
+              className={`text-[11px] font-semibold tabular-nums whitespace-nowrap ${
+                isDark ? 'text-neutral-400' : 'text-[#5a5752]'
               }`}
-            />
-          ))}
-        </div>
-      ) : filteredProducts.length === 0 ? (
-        <div className="oz-surface-stone py-16 text-center p-8">
-
-          <p className="text-base font-bold mb-2">
-            {initialFilter === 'favorites'
-              ? language === 'en'
-                ? 'Your favourites list is empty'
-                : 'المفضلة فاضية لسه'
-              : language === 'en'
-              ? 'No products match your search or filters'
-              : 'لا توجد منتجات مطابقة لخيارات البحث أو الفلترة'}
-          </p>
-
-          <p className={`text-xs mb-6 ${isDark ? 'text-neutral-400' : 'text-[#5a5752]'}`}>
-            {initialFilter === 'favorites'
-              ? language === 'en'
-                ? 'Tap the heart on any model to keep it here for later.'
-                : 'دوس على القلب اللي على أي موديل وهتلاقيه هنا في أي وقت.'
-              : language === 'en'
-              ? 'Try removing some filters or resetting them to see more styles'
-              : 'جرب إلغاء بعض الفلاتر المحددة أو إعادة التعيين لرؤية باقي الموديلات'}
-          </p>
-
-          <button
-            onClick={resetAllFilters}
-            className="oz-pill-cta oz-pill-cta--dark"
-          >
-            <span>
-              {language === 'en'
-                ? 'Reset Filters'
-                : 'إعادة تعيين الفلاتر'}
+            >
+              {filteredProducts.length} / {total} {isAr ? 'قطعة' : 'pieces'}
             </span>
-            <span className="oz-pill-cta__circle">
-              <RotateCcw className="w-3.5 h-3.5" />
-            </span>
-          </button>
-        </div>
-      ) : (
-        <>
-          <div data-reveal className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
-            {filteredProducts.map((product, index) => (
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
+            {remainingProducts.map((product) => (
               <ProductCard
                 key={product.id}
                 product={product}
-                priority={index < 2}
-                headingLevel={2}
-                onSelect={(slug) =>
-                  onSelectProduct(slug)
-                }
+                headingLevel={3}
+                onSelect={onSelectProduct}
               />
             ))}
           </div>
-
-          {/* One page at a time: the next page is fetched only when asked for. */}
-          {hasMore && (
-            <div className="mt-10 flex flex-col items-center gap-2.5">
-              <button
-                onClick={loadMore}
-                disabled={isLoadingMore}
-                className="oz-pill-cta oz-pill-cta--dark disabled:opacity-60"
-              >
-                <span>
-                  {isLoadingMore
-                    ? language === 'en'
-                      ? 'Loading...'
-                      : 'بيتحمّل...'
-                    : language === 'en'
-                    ? 'Load more models'
-                    : 'عرض المزيد من الموديلات'}
-                </span>
-                <span className="oz-pill-cta__circle text-xs">↓</span>
-              </button>
-
-              <span className={`text-[11px] font-mono-numbers tabular-nums ${isDark ? 'text-neutral-400' : 'text-[#5a5752]'}`}>
-                {filteredProducts.length} / {total}
-              </span>
-            </div>
-          )}
-        </>
+        </section>
       )}
 
-      <div className="-mx-3.5 sm:-mx-6 my-10" aria-hidden="true">
+      {/* Load More Pagination */}
+      {!isLoading && !error && hasMore && (
+        <div className="mt-10 flex flex-col items-center gap-2.5">
+          <button
+            type="button"
+            onClick={loadMore}
+            disabled={isLoadingMore}
+            className="oz-pill-cta oz-pill-cta--dark disabled:opacity-60"
+          >
+            <span>
+              {isLoadingMore
+                ? isAr
+                  ? 'بيتحمّل...'
+                  : 'Loading...'
+                : isAr
+                  ? 'عرض المزيد من الموديلات'
+                  : 'Load more models'}
+            </span>
+            <span className="oz-pill-cta__circle text-xs">↓</span>
+          </button>
+
+          <span
+            className={`text-[11px] font-mono-numbers tabular-nums ${
+              isDark ? 'text-neutral-400' : 'text-[#5a5752]'
+            }`}
+          >
+            {filteredProducts.length} / {total}
+          </span>
+        </div>
+      )}
+
+      <div className="-mx-[10px] lg:-mx-[18px] mt-10" aria-hidden="true">
         <ZoneMarquee />
       </div>
 
       {/* Filter Modal */}
       <ProductFilterModal
         isOpen={isFilterModalOpen}
-        onClose={() =>
-          setIsFilterModalOpen(false)
-        }
+        onClose={() => setIsFilterModalOpen(false)}
         categories={activeCategories}
         filters={filters}
-        onApplyFilters={(f) =>
-          setFilters(f)
-        }
+        onApplyFilters={(f) => setFilters(f)}
         onResetFilters={resetAllFilters}
       />
     </div>
