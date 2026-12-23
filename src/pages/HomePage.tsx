@@ -1208,7 +1208,9 @@ export const HomePage: React.FC<HomePageProps> = ({
         {/* =====================================================================
             5. EDITORIAL BRAND BANNER
             ===================================================================== */}
-        <section className="oz-cv-section max-w-7xl mx-auto px-4 sm:px-6">
+        <section
+          className={`oz-cv-section max-w-7xl mx-auto px-4 sm:px-6 ${content ? '' : 'hidden'}`}
+        >
           <div className="relative rounded-3xl overflow-hidden border border-white/10 bg-[#0d0d11] text-white p-6 sm:p-10 lg:p-14">
             {/* Ambient 3D dust field keeps the editorial band from reading flat */}
             <SilkField isDark variant="mesh" intensity={0.75} className="opacity-80" />
