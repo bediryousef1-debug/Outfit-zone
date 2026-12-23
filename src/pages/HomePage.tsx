@@ -567,8 +567,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             ref={heroFrameRef}
             onPointerMove={handleFramePointerMove}
             onPointerLeave={handleFramePointerLeave}
-            className="oz-hero-card relative mx-auto w-full overflow-hidden rounded-[26px] bg-[#0f0f11] sm:rounded-[34px] lg:rounded-[42px]"
-            style={{ height: 'calc(100svh - 104px)', minHeight: 480, maxHeight: 860 }}
+            className="oz-hero-card relative mx-auto w-full overflow-hidden rounded-[26px] bg-[#0f0f11] aspect-[0.82/1] sm:aspect-[4/3] lg:aspect-[1.55/1] sm:rounded-[34px] lg:rounded-[42px]"
           >
             <img
               key={`hero-img-${currentSlide.id}`}
@@ -576,7 +575,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               srcSet={getResponsiveImageSrcSet(currentSlide.image_url)}
               sizes="100vw"
               alt={localizedSubtitle || localizedTitleLine1}
-              className="oz-hero-image absolute inset-0 h-full w-full object-cover object-center"
+              className="oz-hero-image absolute inset-0 h-full w-full object-cover object-[50%_28%]"
               width={1200}
               height={960}
               loading="eager"
