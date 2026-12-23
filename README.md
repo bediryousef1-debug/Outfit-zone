@@ -407,3 +407,46 @@ Also checked after deploy: a category filter (`?category=jackets`) returns its 8
 
 1. `data/supplier-sources.json` is keyed by product UUID and is the only thing the products list reads for "فتح عند المورد", while the edit page reads `fabric_details_en` when it starts with `http`. Two sources for one fact: a product deleted and re-created loses its entry, and a product with English fabric copy loses its button. The product row should be authoritative, with the file as a fallback until it is backfilled.
 2. Variant `color_hex` is now written on save, but there is no migration backfilling products whose hexes were erased before this fix; they need one save from the admin.
+
+## Handover - home page rebuilt to the owner's wireframe, December 2026
+
+**Status:** merged to `main` (PR #69, merge commit `01886fe`) and live on https://outfitzone-eg.vercel.app,
+verified on the production domain. Rollback anchors: `main` was `0beadb55` before the merge; reverting
+`74030d6` and `01886fe` returns the site to that state.
+
+**What the home page is now.** The composition is the owner's own wireframe, a 9:16 phone poster, rebuilt in
+React as `src/components/home/WireHome.tsx` with its own scoped stylesheet `src/styles/home-wire.css`.
+`src/pages/HomePage.tsx` owns only the live data behind it. In order down the page: a bar that is its own
+rounded strip with a gap above the hero; the hero card; a `A NEW COLLECTION` tab cut into the hero's top edge
+with an inward fillet and its dot; a gallery card bitten into the hero's left edge; three category pills top
+right, clear of the subject; the two heavy bars mid-left; the serif display line bottom left with the slide
+dots; an inset preview card bitten into the hero's bottom-right corner; then the cream collection band with
+"Made for your space", four staggered pieces each with its own quarter-circle notch and an arrow button seated
+in the cut, the price pills, and the footer line.
+
+**Geometry used, and where it deviates from his measurement sheet.**
+
+| Piece | Sheet | Built | Why |
+| --- | --- | --- | --- |
+| Top bar | 60px tall, 32px radius | 56px / 28px at phone, 66px / 33px at desktop | The sheet's height is for a 390-wide phone frame; 56 keeps the hero above the fold on a 360x760 screen |
+| Gallery card | 160x160 | 88x88 inside a 104 panel at phone, 152x152 inside 176 at desktop | Scaled with the card so the bite geometry stays proportional |
+| Category pills | r=28 | 24px tall at phone, 30px at desktop | Matches the render's own pill size; 28 was the sheet's radius, not its height |
+| Preview card | inset 20px from the hero's edges | bitten flush into the corner | A 20px inset reads as pasted on; his own rule is that the neighbour sits inside the bite |
+| Product cards | 380/340/340/420 wide, 360/340/360/420 tall | equal columns at desktop, his heights kept per card (360/330/380/410), 2x2 at phone | Unequal widths in a four-column grid leave ragged gutters at 1440; the stagger carries the variation |
+| Product notch | r=24 | 44/38/50/42 at desktop, 30/26/34/28 at phone | One per card, so no two cuts match, which is his stated law |
+| Circle button | 28px | 36/32/40/34 at desktop | Seated in the notch, so it scales with the cut |
+| Two heavy bars | - | 56% of the card width, 9px thick, second bar 64% of the first | His own correction to the first build |
+
+**The site header steps aside on the home route.** The composition carries its own bar, and two bars stacked
+read as a mistake, so `App.tsx` renders `Header` on every route except `/`. The cart and the language switch
+move into the composition's bar, and both were checked on production. If the owner wants the site header back
+on the home page, it is the one conditional in `App.tsx`.
+
+**Nothing about pricing, the cart or the sale work was touched.** The home page renders `formatPrice` on the
+store's own number, in the store's own order, and the product, category and slide data all come through the
+existing services.
+
+**Still open.** The desktop hero photo. His live hero slides are portrait, the wireframe's photo is landscape,
+and the desktop card is 1.85:1, so a portrait slide crops to a face and shoulders. At 360 the card is 0.63:1
+and the crop is right. This needs a landscape hero image from the owner, or his decision on a different crop
+rule; it is not something to change silently.
