@@ -6,6 +6,8 @@ import {
   ArrowDownLeft,
   ArrowLeft,
   ArrowRight,
+  ChevronLeft,
+  ChevronRight,
   ShoppingBag,
   Sun,
   Moon,
@@ -759,6 +761,40 @@ export const WireHome: React.FC<WireHomeProps> = ({
           </button>
         </div>
       </section>
+
+      {/* Fixed-direction hero slide arrows (always left = prev, right = next regardless of language) */}
+      {slides.length > 1 && (
+        <div
+          className="oz-wire-hero-controls"
+          dir="ltr"
+          role="group"
+          aria-label={isAr ? 'التحكم في شرائح العرض' : 'Slide controls'}
+        >
+          <button
+            type="button"
+            className="oz-wire-hero-arrow"
+            onClick={() => onGoToSlide((activeSlide - 1 + slides.length) % slides.length)}
+            aria-label={isAr ? 'الشريحة السابقة' : 'Previous slide'}
+          >
+            <ChevronLeft className="w-4 h-4 stroke-[2]" />
+          </button>
+
+          <div className="oz-wire-hero-counter tabular-nums" aria-live="polite">
+            <span className="is-current">{String(activeSlide + 1).padStart(2, '0')}</span>
+            <span className="opacity-45">/</span>
+            <span className="opacity-65">{String(slides.length).padStart(2, '0')}</span>
+          </div>
+
+          <button
+            type="button"
+            className="oz-wire-hero-arrow"
+            onClick={() => onGoToSlide((activeSlide + 1) % slides.length)}
+            aria-label={isAr ? 'الشريحة التالية' : 'Next slide'}
+          >
+            <ChevronRight className="w-4 h-4 stroke-[2]" />
+          </button>
+        </div>
+      )}
 
       {/* 3. All Categories Showcase (Signature notched cards) */}
       <section className="oz-wire-collection" id="collection">

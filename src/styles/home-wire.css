@@ -778,12 +778,12 @@ html.dark .oz-wire-cat-pill {
   }
 }
 
-/* --- Mid-Right pointer target callout (visible on mobile & desktop!) --- */
+/* --- Product pointer callout (mobile: mid-right over photo; desktop: anchored directly beside the top-left spotlight card) --- */
 .oz-wire-pointer {
   position: absolute;
   right: 12px;
   top: 45%;
-  z-index: 8;
+  z-index: 14;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -793,20 +793,38 @@ html.dark .oz-wire-cat-pill {
   cursor: pointer;
   color: #f6f4ef;
   text-align: left;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.oz-wire-pointer:hover {
+  transform: translateX(3px);
 }
 
 @media (min-width: 640px) {
   .oz-wire-pointer {
-    right: 24px;
-    top: 48%;
-    gap: 10px;
+    right: auto;
+    left: 118px;
+    top: 72px;
+    gap: 8px;
+    padding: 5px 10px 5px 4px;
+    border-radius: 9999px;
+    background: rgba(13, 13, 16, 0.54);
+    backdrop-filter: blur(8px);
+  }
+}
+
+@media (min-width: 768px) {
+  .oz-wire-pointer {
+    left: 152px;
+    top: 82px;
+    gap: 9px;
   }
 }
 
 @media (min-width: 1180px) {
   .oz-wire-pointer {
-    right: 48px;
-    top: 49%;
+    left: 174px;
+    top: 90px;
   }
 }
 
@@ -858,17 +876,17 @@ html.dark .oz-wire-cat-pill {
     box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.22);
   }
   .oz-wire-pointer-line {
-    width: 44px;
+    width: 24px;
   }
   .oz-wire-pointer-meta {
-    gap: 2px;
-    max-width: 165px;
+    gap: 1px;
+    max-width: 155px;
   }
   .oz-wire-pointer-name {
     font-size: 11.5px;
   }
   .oz-wire-pointer-price {
-    font-size: 11px;
+    font-size: 10.5px;
   }
 }
 
@@ -1063,14 +1081,72 @@ html.dark .oz-wire-cat-pill {
   }
 }
 
+/* --- Fixed-direction slide controls directly below the hero (always left=prev, right=next) --- */
+.oz-wire-hero-controls {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  direction: ltr;
+}
+
+@media (min-width: 900px) {
+  .oz-wire-hero-controls {
+    margin-top: 14px;
+    gap: 16px;
+  }
+}
+
+.oz-wire-hero-arrow {
+  width: 38px;
+  height: 38px;
+  border-radius: 9999px;
+  border: 1px solid var(--oz-w-line);
+  background: var(--oz-w-card);
+  color: var(--oz-w-ink);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.oz-wire-hero-arrow:hover {
+  background: var(--oz-w-pill-bg);
+  color: var(--oz-w-pill-ink);
+  border-color: var(--oz-w-pill-bg);
+  transform: scale(1.06);
+}
+
+.oz-wire-hero-arrow:active {
+  transform: scale(0.95);
+}
+
+.oz-wire-hero-counter {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--oz-w-ink);
+  min-width: 54px;
+  justify-content: center;
+}
+
+.oz-wire-hero-counter .is-current {
+  font-weight: 800;
+}
+
 /* ---------- 3. STAGGERED COLLECTION BAND ("Made for your space") ---------- */
 .oz-wire-collection {
-  padding: 28px 2px 20px;
+  padding: 24px 2px 20px;
 }
 
 @media (min-width: 768px) {
   .oz-wire-collection {
-    padding: 68px 18px 40px;
+    padding: 56px 18px 40px;
   }
 }
 
