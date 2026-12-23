@@ -587,13 +587,18 @@ export const HomePage: React.FC<HomePageProps> = ({
             onPointerLeave={handleFramePointerLeave}
             className="oz-hero-card relative mx-auto w-full overflow-hidden rounded-[26px] bg-[#0f0f11] aspect-[0.82/1] sm:aspect-[4/3] lg:aspect-[1.55/1] sm:rounded-[34px] lg:rounded-[42px]"
           >
+            {/* Below lg the card is nearly the photo's own shape, so the photo
+                fills it. From lg the card is wide and the photo is its own
+                portrait piece inside it: whole garment, its own outline, with a
+                bite cut out of its corner so it reads as a separate block that
+                completes the card instead of a backdrop printed on. */}
             <img
-              key={`hero-img-${currentSlide.id}`}
+              key={`hero-img-sm-${currentSlide.id}`}
               src={resolveImageUrl(currentSlide.image_url)}
               srcSet={getResponsiveImageSrcSet(currentSlide.image_url)}
               sizes="100vw"
               alt={localizedSubtitle || localizedTitleLine1}
-              className="oz-hero-image absolute inset-0 h-full w-full object-cover object-[50%_45%]"
+              className="oz-hero-image absolute inset-0 h-full w-full object-cover object-[50%_18%] lg:hidden"
               ref={heroImgRef}
               onLoad={(e) => anchorHeroImage(e.currentTarget)}
               width={1200}
@@ -605,11 +610,42 @@ export const HomePage: React.FC<HomePageProps> = ({
             />
             <div
               aria-hidden="true"
-              className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/35"
+              className="oz-hero-panel absolute right-[4.5%] top-1/2 hidden h-[84%] -translate-y-1/2 aspect-[3/4] lg:block"
+            >
+              <div className="relative h-full w-full overflow-hidden rounded-[30px] shadow-[0_30px_80px_rgba(0,0,0,0.45)] ring-1 ring-white/12">
+                <img
+                  key={`hero-img-lg-${currentSlide.id}`}
+                  src={resolveImageUrl(currentSlide.image_url)}
+                  srcSet={getResponsiveImageSrcSet(currentSlide.image_url)}
+                  sizes="60vw"
+                  alt=""
+                  aria-hidden="true"
+                  className="h-full w-full object-cover"
+                  loading="eager"
+                  fetchPriority="high"
+                  decoding="async"
+                  draggable={false}
+                />
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/45 to-transparent"
+                />
+              </div>
+              {/* The bite: the card's own field cutting a quarter out of the
+                  panel's corner, so the two pieces interlock instead of sitting
+                  side by side. */}
+              <span
+                aria-hidden="true"
+                className="absolute -left-[46px] -top-[46px] h-[92px] w-[92px] rounded-full bg-[#0f0f11]"
+              />
+            </div>
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/35 lg:hidden"
             />
             <div
               aria-hidden="true"
-              className="absolute inset-0 bg-[radial-gradient(ellipse_at_55%_25%,transparent_38%,rgba(0,0,0,0.42)_100%)]"
+              className="absolute inset-0 bg-[radial-gradient(ellipse_at_55%_25%,transparent_38%,rgba(0,0,0,0.42)_100%)] lg:hidden"
             />
 
             {/* A rounded bar inside the card's top edge: wordmark at the left,
@@ -617,7 +653,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 only, so Arabic inside it can never move it. */}
             <div
               dir="ltr"
-              className="absolute left-[0.7%] right-[0.7%] top-[1%] z-30 flex items-center justify-between gap-3 rounded-[12px] bg-black/45 px-3 py-2 backdrop-blur-md sm:px-4"
+              className="absolute left-[0.7%] right-[0.7%] top-[1%] z-30 flex items-center justify-between gap-3 rounded-[12px] bg-black/45 px-3 py-2 ring-1 ring-white/15 lg:bg-white/[0.07] backdrop-blur-md sm:px-4"
             >
               <button
                 type="button"
@@ -715,7 +751,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                     type="button"
                     onClick={() => onNavigate(`/category/${category.slug}`)}
                     dir="rtl"
-                    className="flex h-full items-center rounded-full border border-white/30 px-3 text-[10px] font-semibold text-white/85 backdrop-blur-sm transition-colors hover:bg-white/15 cursor-pointer"
+                    className="flex h-full items-center rounded-full border border-white/30 bg-black/25 px-3 text-[10px] font-semibold text-white/90 backdrop-blur-sm transition-colors hover:bg-white/15 cursor-pointer"
                   >
                     {language === 'en'
                       ? category.name_en || category.name
@@ -738,7 +774,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             {/* A hairline label mid right: free shipping over 1999 EGP. */}
             <div
               dir="rtl"
-              className="absolute right-[5%] top-[52%] z-20 hidden items-center gap-2 lg:flex"
+              className="absolute right-[5%] top-[52%] z-20 hidden items-center gap-2 rounded-full bg-black/35 px-3 py-1 backdrop-blur-sm lg:flex"
             >
               <span className="text-[10px] font-semibold text-white/75">
                 {language === 'en' ? 'Free shipping over 1999 EGP' : 'شحن مجاني فوق ١٩٩٩ جنيه'}
