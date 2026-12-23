@@ -106,14 +106,28 @@ export const Header: React.FC<HeaderProps> = ({
               className="text-white whitespace-nowrap shrink-0 cursor-pointer flex items-center leading-none"
               aria-label={isAr ? 'Outfit Zone — الرئيسية' : 'Outfit Zone Home'}
             >
+              <img
+                src="/brand/logo-white.png"
+                alt=""
+                width={404}
+                height={348}
+                draggable={false}
+                className="h-[30px] w-auto block select-none lg:hidden"
+              />
+              <img
+                src="/brand/mark-white.png"
+                alt=""
+                width={393}
+                height={187}
+                draggable={false}
+                aria-hidden="true"
+                className="hidden lg:block h-[24px] w-auto select-none"
+              />
               <span
-                className="hidden lg:inline tracking-[0.09em] text-[21px]"
+                className="hidden lg:inline tracking-[0.09em] text-[21px] ms-2.5"
                 style={{ fontFamily: "'Instrument Serif', 'Amiri', Georgia, serif" }}
               >
                 OUTFIT ZONE
-              </span>
-              <span className="lg:hidden grid place-items-center w-[32px] h-[32px] rounded-full bg-[#f6f4ef] text-[#0d0d10] text-[10.5px] font-extrabold tracking-[0.04em]">
-                OZ
               </span>
             </button>
 
