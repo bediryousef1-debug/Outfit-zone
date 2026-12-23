@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ChevronLeft, Ruler } from 'lucide-react';
 import { SIZE_CALCULATOR_COPY } from '../data/seoGuides';
+import { SIZE_CALCULATOR_COPY_EN } from '../data/seoGuidesEn';
 import { useLanguage } from '../context/LanguageContext';
 
 interface SizeCalculatorPageProps {
@@ -60,7 +61,7 @@ function estimateShoeSize(footCm: number): string | null {
 export const SizeCalculatorPage: React.FC<SizeCalculatorPageProps> = ({ onNavigate }) => {
   const { language } = useLanguage();
   const isAr = language === 'ar';
-  const copy = SIZE_CALCULATOR_COPY;
+  const copy = isAr ? SIZE_CALCULATOR_COPY : SIZE_CALCULATOR_COPY_EN;
   const [height, setHeight] = useState('');
   const [weight, setWeight] = useState('');
   const [foot, setFoot] = useState('');

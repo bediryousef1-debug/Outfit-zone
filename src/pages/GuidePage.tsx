@@ -1,6 +1,7 @@
 import React from 'react';
 import { ChevronLeft } from 'lucide-react';
 import { getSeoGuide } from '../data/seoGuides';
+import { getSeoGuideEn } from '../data/seoGuidesEn';
 import { useLanguage } from '../context/LanguageContext';
 
 interface GuidePageProps {
@@ -11,7 +12,7 @@ interface GuidePageProps {
 export const GuidePage: React.FC<GuidePageProps> = ({ slug, onNavigate }) => {
   const { language } = useLanguage();
   const isAr = language === 'ar';
-  const guide = getSeoGuide(slug);
+  const guide = isAr ? getSeoGuide(slug) : getSeoGuideEn(slug) || getSeoGuide(slug);
 
   if (!guide) {
     return (

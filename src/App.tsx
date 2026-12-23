@@ -17,6 +17,7 @@ import { useScrollReveal } from './motion/reveal';
 import { initSourceTracker } from './utils/sourceTracker';
 import { getSeoCategory } from './data/seoCategories';
 import { getSeoGuide } from './data/seoGuides';
+import { getSeoGuideEn } from './data/seoGuidesEn';
 import type { AdminTab } from './pages/admin/AdminLayout';
 
 const CartDrawer = React.lazy(() => import('./components/cart/CartDrawer').then(m => ({ default: m.CartDrawer })));
@@ -160,7 +161,9 @@ function AppContent() {
     } else if (pathname === '/guides') {
       document.title = isAr ? 'أدلة الشراء | Outfit Zone' : 'Buying guides | Outfit Zone';
     } else if (pathname.startsWith('/guides/')) {
-      const guideCopy = getSeoGuide(pathname.slice('/guides/'.length));
+      const guideCopy = isAr
+        ? getSeoGuide(pathname.slice('/guides/'.length))
+        : getSeoGuideEn(pathname.slice('/guides/'.length)) || getSeoGuide(pathname.slice('/guides/'.length));
       document.title = guideCopy ? guideCopy.title : (isAr ? 'الدليل غير موجود | Outfit Zone' : 'Guide not found | Outfit Zone');
     } else if (pathname === '/size-calculator') {
       document.title = isAr ? 'حاسبة المقاسات | Outfit Zone' : 'Size calculator | Outfit Zone';
@@ -222,6 +225,25 @@ function AppContent() {
       }
       canonical.href = `https://outfitzone-eg.vercel.app${pathname === '/products' ? '/products' : pathname}`;
       setMeta('meta[property="og:url"]', 'property', 'og:url', canonical.href);
+
+      // Both language versions of every public page are the same URL with a
+      // language parameter, so each one is declared to search engines instead
+      // of being read as duplicate content.
+      const hreflang = (lang: string, href: string) => {
+        const selector = `link[rel="alternate"][hreflang="${lang}"]`;
+        let link = document.head.querySelector<HTMLLinkElement>(selector);
+        if (!link) {
+          link = document.createElement('link');
+          link.rel = 'alternate';
+          link.hreflang = lang;
+          document.head.appendChild(link);
+        }
+        link.href = href;
+      };
+      const base = canonical.href.split('?')[0];
+      hreflang('ar', `${base}?lang=ar`);
+      hreflang('en', `${base}?lang=en`);
+      hreflang('x-default', base);
     }
 
     const descriptions: Record<string, string> = isAr

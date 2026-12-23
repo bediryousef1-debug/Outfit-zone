@@ -1,6 +1,7 @@
 import React from 'react';
 import { ChevronLeft } from 'lucide-react';
 import { SEO_GUIDES } from '../data/seoGuides';
+import { SEO_GUIDES_EN } from '../data/seoGuidesEn';
 import { useLanguage } from '../context/LanguageContext';
 
 interface GuidesPageProps {
@@ -27,7 +28,7 @@ const GUIDE_EN_META: Record<string, { title: string; description: string }> = {
 export const GuidesPage: React.FC<GuidesPageProps> = ({ onNavigate }) => {
   const { language } = useLanguage();
   const isAr = language === 'ar';
-  const guides = GUIDE_ORDER.map((slug) => SEO_GUIDES[slug]).filter(Boolean);
+  const guides = GUIDE_ORDER.map((slug) => (isAr ? SEO_GUIDES[slug] : SEO_GUIDES_EN[slug])).filter(Boolean);
 
   return (
     <div className="max-w-4xl mx-auto px-2.5 sm:px-6 py-3 sm:py-10" dir="rtl">
