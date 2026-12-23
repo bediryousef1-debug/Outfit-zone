@@ -39,6 +39,7 @@ then publish" after seeing the first preview.
 | Hero headline | A spoken label on the `h1` | The headline is two styled spans, so its text ran together as one word for assistive tech and search |
 | Category covers | Four generated 2:3 covers bundled as a fallback for a category with no photo of its own | Safety net only. Every live category already has its own photo, so these are not in use today |
 | Editorial banner | A generated image wired into the home banner, with the column, aspect and ring fix | The band was empty in the middle at 1440 and the image edge disappeared into it |
+| WhatsApp button | Hidden on a phone on the product page, still on every other page and on desktop | It floated over the start of the product name and then over the price at the first view. That page carries its own "help choosing a size on WhatsApp" link under the add-to-cart, so contact stays one tap away |
 
 ### Still open
 
@@ -46,15 +47,13 @@ then publish" after seeing the first preview.
   other pages are the next pass, on a fresh branch. The current hero uses the owner's own slide row.
 - **The generated hero image is a file, not a slide.** Wiring it means writing his hero row in Supabase, which
   needs his word first.
-- **The WhatsApp button floats over the product title** on a phone at the first scroll position. Seen, kept: it is
-  the store's contact button and it moves out of the way on scroll. Say the word and it can move or hide on that
-  page.
 - The four generated category covers are unused while every category has its own photo.
 
 ### Waiting on your decision
 
 1. Replace the hero creative with the generated hero image, or keep his own.
-2. Whether the floating WhatsApp button should stay over the product title on a phone.
+2. Whether the floating WhatsApp button should come back on the product page on a phone. It is off there because it
+   covered the product name and the price; the page's own WhatsApp help link is the way to reach you from it now.
 
 ## Handover — two-day year-end sale, December 2026
 
