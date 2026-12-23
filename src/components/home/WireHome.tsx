@@ -89,8 +89,10 @@ export const WireHome: React.FC<WireHomeProps> = ({
     ? resolveImageUrl(nextSlide.image_url)
     : primaryImage(pieces[1]);
 
-  const titleLine1 = (language === 'en' ? slide?.title_line1_en : slide?.title_line1_ar) || 'WEAR IN';
-  const titleLine2 = (language === 'en' ? slide?.title_line2_en : slide?.title_line2_ar) || 'THE ZONE';
+  // The display line is the brand line, not the slide's product copy: the render's
+  // serif two-liner is part of the composition and a product name would break it.
+  const titleLine1 = 'WEAR IN';
+  const titleLine2 = 'THE ZONE';
 
   const navLinks = [
     { label: language === 'en' ? 'Home' : 'الرئيسية', path: '/' },
