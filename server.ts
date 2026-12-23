@@ -4331,7 +4331,11 @@ app.post(
     let authoritativeCoupon: any = null;
     let couponDiscountAmount = 0;
 
-    if (cleanCouponCode) {
+    // Same rule as the coupon endpoint: no coupon discount while the sale runs,
+    // so an order can never land below the supplier floor.
+    const couponAllowedNow = !(await getLiveSale());
+
+    if (cleanCouponCode && couponAllowedNow) {
       if (supabaseClient) {
         try {
           const { data } = await supabaseClient
@@ -6309,6 +6313,18 @@ app.post('/api/coupons/validate', async (req: Request, res: Response) => {
   // Without a cap this endpoint is a code-enumeration oracle.
   if (!enforcePublicRateLimit(req, res, 'coupon-validate', 15, 10 * 60 * 1000)) return;
   try {
+    // Prices are already at the supplier floor while a sale runs, so a coupon
+    // would take the order below cost. The block follows the sale window and
+    // lifts by itself when the sale ends.
+    const runningSale = await getLiveSale();
+    if (runningSale) {
+      return res.json({
+        valid: false,
+        error: 'الكوبونات متوقفة أثناء عرض نهاية العام، والأسعار بالفعل بأقل سعر. تقدر تستخدم الكوبون بعد انتهاء العرض.',
+        sale_active: true,
+      });
+    }
+
     const { code, subtotal, phone } = req.body;
     if (!code || typeof code !== 'string') {
       return res.json({ valid: false, error: 'يرجى إدخال كود الكوبون' });
