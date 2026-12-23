@@ -132,10 +132,16 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                 type="button"
                 onClick={() => onNavigate('/')}
                 aria-label={isAr ? 'Outfit Zone — الرئيسية' : 'Outfit Zone Home'}
-                className="text-white text-2xl sm:text-3xl tracking-[0.08em] leading-none cursor-pointer"
-                style={{ fontFamily: "'Instrument Serif', 'Amiri', Georgia, serif" }}
+                className="cursor-pointer block"
               >
-                OUTFIT ZONE
+                <img
+                  src="/brand/logo-white.png"
+                  alt="Outfit Zone"
+                  width={404}
+                  height={348}
+                  draggable={false}
+                  className="h-[40px] w-auto block select-none"
+                />
               </button>
 
               <p className="text-xs max-w-sm leading-relaxed text-[#f6f4ef]/60">

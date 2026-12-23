@@ -102,6 +102,41 @@ const CategoryCardShot: React.FC<{
   );
 };
 
+/**
+ * Where the hero button may go.
+ *
+ * The link comes from the hero slider admin. One entry was saved as
+ * /product/<slug> (singular), which is not a route in this app, so the button
+ * landed on the not-found page. The store route is /products/<slug>. Anything
+ * that is still not a route falls back to the shop rather than a dead end.
+ */
+const resolveHeroLink = (raw?: string) => {
+  const value = (raw || '').trim();
+  if (!value || !value.startsWith('/')) return '/products';
+
+  const normalized = value.startsWith('/product/')
+    ? `/products/${value.slice('/product/'.length)}`
+    : value;
+
+  const path = normalized.split('?')[0].split('#')[0];
+  const known =
+    path === '/' ||
+    path === '/products' ||
+    path.startsWith('/products/') ||
+    path.startsWith('/category/') ||
+    path === '/guides' ||
+    path.startsWith('/guides/') ||
+    path === '/size-calculator' ||
+    path === '/about' ||
+    path === '/contact' ||
+    path === '/track' ||
+    path === '/account' ||
+    path.startsWith('/account/') ||
+    path.startsWith('/policies/');
+
+  return known ? normalized : '/products';
+};
+
 export const WireHome: React.FC<WireHomeProps> = ({
   products,
   categories,
@@ -451,8 +486,24 @@ export const WireHome: React.FC<WireHomeProps> = ({
           onClick={() => onNavigate('/')}
           aria-label={isAr ? 'Outfit Zone — الرئيسية' : 'Outfit Zone Home'}
         >
+          <img
+            src="/brand/logo-white.png"
+            alt=""
+            width={404}
+            height={348}
+            draggable={false}
+            className="oz-wire-brand-logo"
+          />
+          <img
+            src="/brand/mark-white.png"
+            alt=""
+            width={393}
+            height={187}
+            draggable={false}
+            aria-hidden="true"
+            className="oz-wire-brand-hanger"
+          />
           <span className="oz-wire-brand-word">OUTFIT ZONE</span>
-          <span className="oz-wire-brand-mark" aria-hidden="true">OZ</span>
         </button>
 
         <nav
@@ -727,7 +778,7 @@ export const WireHome: React.FC<WireHomeProps> = ({
             <button
               type="button"
               className="oz-wire-hero-cta"
-              onClick={() => onNavigate(slide?.button_link || '/products')}
+              onClick={() => onNavigate(resolveHeroLink(slide?.button_link))}
             >
               {isAr ? 'اكتشف التشكيلة' : 'Explore now'}
             </button>
