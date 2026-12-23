@@ -618,6 +618,15 @@ html.light footer .text-neutral-400 {
     will-change: auto;
   }
 }
+/* The phone keeps his composition: a calm layer is at rest and the hero image
+   drops its over-scan, so nothing shifts or crops differently than he drew it. */
+@media (pointer: coarse) and (max-width: 767px) {
+  [data-oz-depth][data-oz-depth-calm] {
+    transform: none;
+    --oz-depth-scale: 1;
+    will-change: auto;
+  }
+}
 
 /* A label reads in its own language's direction, wherever the page sits.
    `unicode-bidi: plaintext` gives the element the direction of its own first

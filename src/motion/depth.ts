@@ -24,6 +24,11 @@ export function useScrollDepth(active = true) {
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     if (reduceMotion.matches) return;
 
+    // The phone keeps his layout exactly as drawn: anything marked calm stays at
+    // rest on a coarse-pointer, narrow screen.
+    const phone = window.matchMedia('(pointer: coarse) and (max-width: 767px)');
+    const isCalm = (el: Element) => el.hasAttribute('data-oz-depth-calm') && phone.matches;
+
     const tracked = new Set<HTMLElement>();
     let frame = 0;
 
@@ -68,6 +73,10 @@ export function useScrollDepth(active = true) {
     const register = () => {
       document.querySelectorAll(DEPTH_SELECTOR).forEach((el) => {
         if (seen.has(el)) return;
+        if (isCalm(el)) {
+          (el as HTMLElement).style.setProperty('--oz-depth-y', '0px');
+          return;
+        }
         seen.add(el);
         if (observer) {
           observer.observe(el);

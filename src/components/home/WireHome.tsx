@@ -666,6 +666,7 @@ export const WireHome: React.FC<WireHomeProps> = ({
           }
           className="oz-wire-hero-img"
           data-oz-depth="12"
+          data-oz-depth-calm
           fetchPriority="high"
           decoding="async"
           referrerPolicy="no-referrer"
@@ -673,7 +674,7 @@ export const WireHome: React.FC<WireHomeProps> = ({
         <div className="oz-wire-hero-scrim" aria-hidden="true" />
 
         {/* Cutout A + B: Separate tightly-fitted corner cutouts (zero dead block beneath the step tab) */}
-        <div className="oz-wire-inset-tl-wrap" data-oz-depth="26">
+        <div className="oz-wire-inset-tl-wrap" data-oz-depth="26" data-oz-depth-calm>
           <div className="oz-wire-tl-card-wrap">
             <button
               type="button"
@@ -812,7 +813,7 @@ export const WireHome: React.FC<WireHomeProps> = ({
         </div>
 
         {/* Cutout D: Bottom-right preview card — actually navigates to all products matching its label */}
-        <div className="oz-wire-inset-br-wrap" data-oz-depth="-22">
+        <div className="oz-wire-inset-br-wrap" data-oz-depth="-22" data-oz-depth-calm>
           <button
             type="button"
             className="oz-wire-inset-br"
