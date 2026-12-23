@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Product, Category } from '../../types';
 import { useLanguage } from '../../context/LanguageContext';
 import { formatPrice, getLocalizedProductName } from '../../utils/constants';
@@ -88,6 +88,48 @@ export const WireHome: React.FC<WireHomeProps> = ({
   const pills = categories.slice(0, 3);
 
   const heroPhoto = slide?.image_url ? resolveImageUrl(slide.image_url) : '';
+
+  // The hero frame is landscape and his photos are portrait, so the frame is filled
+  // with the photo's OWN studio backdrop: the left and right edge colours are read
+  // straight off the photo and stretched behind it. The photo itself is never
+  // cropped, stretched or recoloured.
+  const [edgeFill, setEdgeFill] = useState('');
+  useEffect(() => {
+    if (!heroPhoto) {
+      setEdgeFill('');
+      return;
+    }
+    let alive = true;
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        ctx.drawImage(img, 0, 0);
+        const at = (x: number, y: number) => {
+          const d = ctx.getImageData(x, y, 1, 1).data;
+          return `rgb(${d[0]}, ${d[1]}, ${d[2]})`;
+        };
+        const mid = Math.round(canvas.height * 0.5);
+        const left = at(2, mid);
+        const right = at(canvas.width - 3, mid);
+        if (alive) {
+          setEdgeFill(
+            `linear-gradient(90deg, ${left} 0%, ${left} 34%, ${right} 66%, ${right} 100%)`
+          );
+        }
+      } catch {
+        if (alive) setEdgeFill('');
+      }
+    };
+    img.onerror = () => { if (alive) setEdgeFill(''); };
+    img.src = heroPhoto;
+    return () => { alive = false; };
+  }, [heroPhoto]);
   const galleryPhoto = primaryImage(pieces[0]);
   const previewPhoto = nextSlide?.image_url
     ? resolveImageUrl(nextSlide.image_url)
@@ -143,7 +185,7 @@ export const WireHome: React.FC<WireHomeProps> = ({
         </div>
       </header>
 
-      <section className="hero" dir="ltr" style={{ ["--slide-img" as any]: heroPhoto ? `url("${heroPhoto}")` : undefined }}>
+      <section className={"hero" + (edgeFill ? " has-fill" : "")} dir="ltr" style={{ ["--slide-img" as any]: heroPhoto ? `url("${heroPhoto}")` : undefined, background: edgeFill || undefined } as any}>
         {heroPhoto && (
           <img
             className="photo"
