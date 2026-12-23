@@ -34,7 +34,7 @@ export const HomePage: React.FC<HomePageProps> = ({
   cartCount,
   onOpenCart,
 }) => {
-  const { categories, heroSlides } = useStore();
+  const { categories, heroSlides, content } = useStore();
 
   const [products, setProducts] = useState<Product[]>([]);
   const [activeSlide, setActiveSlide] = useState(0);
@@ -91,6 +91,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         onSelectProduct={onSelectProduct}
         cartCount={cartCount}
         onOpenCart={onOpenCart}
+        announcement={content?.announcement_text}
       />
     </div>
   );
