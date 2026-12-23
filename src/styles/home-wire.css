@@ -362,7 +362,7 @@ body:has(.ozwire){background:#EFF3F6}
 .ozwire .hero::before{
   content:"";position:absolute;inset:0;z-index:0;
   background-image:var(--slide-img);background-size:cover;background-position:center;
-  filter:blur(58px) brightness(.9) saturate(1.02);transform:scale(1.25);
+  filter:blur(80px) brightness(1.05) saturate(1.05);transform:scale(1.35);opacity:.45;
 }
 .ozwire .hero>img.photo{
   position:absolute;inset:0;margin:auto;width:auto;height:100%;max-width:none;
