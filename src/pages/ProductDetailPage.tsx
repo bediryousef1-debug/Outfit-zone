@@ -88,6 +88,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
 
 
   const { t, isRtl, language } = useLanguage();
+  const isAr = language === 'ar';
 
 
   const [product, setProduct] = useState<Product | null>(null);
@@ -195,7 +196,26 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
       setCommentsLoading(true);
 
       try {
-        const data = await api.getProductBySlug(slug);
+        // A product page that fails once on a slow connection used to sit on the
+        // "not found" screen until the visitor reloaded by hand. Three attempts
+        // with a short backoff, and only a real PRODUCT_NOT_FOUND skips them.
+        let data: Awaited<ReturnType<typeof api.getProductBySlug>> | null = null;
+        let lastError: any = null;
+        for (let attempt = 0; attempt < 3; attempt++) {
+          try {
+            data = await api.getProductBySlug(slug);
+            lastError = null;
+            break;
+          } catch (attemptError: any) {
+            lastError = attemptError;
+            if (attemptError?.code === 'PRODUCT_NOT_FOUND') break;
+            if (attempt < 2) {
+              await new Promise((resolve) => setTimeout(resolve, attempt === 0 ? 400 : 1000));
+              if (!isMounted) return;
+            }
+          }
+        }
+        if (lastError) throw lastError;
 
         if (!isMounted) return;
 
@@ -400,6 +420,21 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
     );
   }
 
+  if (isLoading && !product && !loadError) {
+    return (
+      <div className="max-w-md mx-auto px-4 py-20 text-center" role="status" aria-live="polite">
+        <div
+          className={`mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-2 ${
+            isDark ? 'border-white/20 border-t-white' : 'border-black/15 border-t-black'
+          }`}
+        />
+        <p className={`text-sm ${isDark ? 'text-neutral-300' : 'text-neutral-600'}`}>
+          {isAr ? 'جاري تحميل الموديل…' : 'Loading this piece…'}
+        </p>
+      </div>
+    );
+  }
+
   if (loadError || !product) {
     return (
       <div className="max-w-md mx-auto px-4 py-20 text-center">
@@ -424,18 +459,38 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
         </p>
 
         <button
-          onClick={onBack}
+          onClick={() => {
+            if (loadError === 'load_failed') {
+              // Re-run the load instead of sending the visitor away and back.
+              setLoadError(null);
+              setProduct(null);
+              setIsLoading(true);
+              window.location.reload();
+              return;
+            }
+            onBack();
+          }}
           className={`py-2.5 px-6 font-bold text-xs rounded-xl transition-all cursor-pointer ${
             isDark
               ? 'bg-white text-black hover:bg-neutral-200'
               : 'bg-black text-white hover:bg-neutral-800'
           }`}
         >
-          {t(
-            'product.back_to_products',
-            'Back to Products'
-          )}
+          {loadError === 'load_failed'
+            ? isAr
+              ? 'جرب تاني'
+              : 'Try again'
+            : t('product.back_to_products', 'Back to Products')}
         </button>
+
+        {loadError === 'load_failed' && (
+          <button
+            onClick={onBack}
+            className="mt-3 text-xs underline opacity-70 hover:opacity-100 cursor-pointer"
+          >
+            {t('product.back_to_products', 'Back to Products')}
+          </button>
+        )}
       </div>
     );
   }

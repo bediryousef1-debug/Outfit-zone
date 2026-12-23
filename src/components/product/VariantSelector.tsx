@@ -113,7 +113,7 @@ export const VariantSelector: React.FC<VariantSelectorProps> = ({
       {/* 1. Color Selector */}
       <div>
         <div className="flex items-center justify-between mb-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-neutral-400">
+          <span className="oz-label text-xs font-bold uppercase tracking-wider text-neutral-400">
             {t('product.color', 'اللون:')}
           </span>
 
@@ -176,7 +176,7 @@ export const VariantSelector: React.FC<VariantSelectorProps> = ({
         {!hideSizeSelector && (
 <>
 <div className="flex items-center justify-between mb-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-neutral-400">
+          <span className="oz-label text-xs font-bold uppercase tracking-wider text-neutral-400">
             {t('product.size', 'المقاس:')}
           </span>
 
@@ -239,7 +239,7 @@ export const VariantSelector: React.FC<VariantSelectorProps> = ({
         }`}
       >
         <div>
-          <span className="text-xs font-bold uppercase tracking-wider text-neutral-400 block">
+          <span className="oz-label text-xs font-bold uppercase tracking-wider text-neutral-400 block">
             {t('product.quantity', 'الكمية:')}
           </span>
           {currentVariant && currentVariant.stock_quantity > 0 && currentVariant.stock_quantity <= 4 && (

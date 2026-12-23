@@ -600,6 +600,15 @@ html.light footer .text-neutral-400 {
   }
 }
 
+/* A label reads in its own language's direction, wherever the page sits.
+   `unicode-bidi: plaintext` gives the element the direction of its own first
+   strong character, so "Color:" keeps the colon at the end on an RTL page and
+   "اللون:" keeps it at the end too. Only the label's own text is affected: same
+   element, same box, same place in the layout, page direction untouched. */
+.oz-label {
+  unicode-bidi: plaintext;
+}
+
 /* ---- 3D tilt surface ------------------------------------------------------ */
 .oz-tilt {
   position: relative;
