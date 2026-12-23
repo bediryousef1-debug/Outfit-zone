@@ -22,6 +22,10 @@ interface HeaderProps {
   itemCount: number;
   setIsCartOpen: (open: boolean) => void;
   announcementText?: string;
+  // On the home page the hero card carries its own thin strip, so the app bar
+  // stands down while the hero is on screen and comes back on scroll. Search,
+  // cart and account stay one scroll away.
+  standDown?: boolean;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -30,6 +34,7 @@ export const Header: React.FC<HeaderProps> = ({
   itemCount,
   setIsCartOpen,
   announcementText,
+  standDown = false,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -84,6 +89,7 @@ export const Header: React.FC<HeaderProps> = ({
     <>
       {/* While a sale runs the strip above the header announces it and counts
           down to the end; otherwise our own announcement bar shows. */}
+      <div className={standDown ? 'hidden' : ''}>
       {saleLive && liveSale ? (
         <SaleStrip sale={liveSale} />
       ) : (
@@ -116,11 +122,19 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
         </div>
       )}
+      </div>
 
       {/* Main Sticky Header */}
       <header
         data-oz-layout-header
-        className={`sticky top-0 z-40 w-full border-b backdrop-blur-xl transition-colors ${
+        data-stand-down={standDown ? 'true' : undefined}
+        className={`sticky top-0 z-40 w-full border-b backdrop-blur-xl transition-[transform,opacity,max-height,background-color] duration-300 ${
+          // Collapse the box as well as hiding it: a translated sticky element
+          // still holds its space, and the hero would start 100px down the page.
+          standDown
+            ? 'pointer-events-none -translate-y-full opacity-0 max-h-0 overflow-hidden border-b-0'
+            : 'max-h-[120px]'
+        } ${
           isDark
             ? 'bg-[#09090b]/88 border-white/10 text-[#f4f3ef]'
             : 'bg-[#f7f6f2]/92 border-black/8 text-[#111114]'
