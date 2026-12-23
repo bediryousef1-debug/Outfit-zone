@@ -936,10 +936,17 @@ export const api = {
   },
 
   // 2. Fetch Categories
-  async getCategories(): Promise<Category[]> {
-    const cached = getCached<Category[]>('categories');
+  //
+  // A failed request throws instead of resolving to an empty list. Resolving to
+  // [] made "the network hiccuped" and "this store has no categories" the same
+  // answer, so one dropped request on a phone left the shop without its
+  // categories until the tab was reloaded.
+  async getCategories(options: { fresh?: boolean } = {}): Promise<Category[]> {
+    if (!options.fresh) {
+      const cached = getCached<Category[]>('categories');
 
-    if (cached) return cached;
+      if (cached) return cached;
+    }
 
     if (isSupabaseConfigured && supabase) {
       const { data, error } = await supabase
@@ -964,19 +971,29 @@ export const api = {
       return resData;
     }
 
+    let res: Response;
+
     try {
-      const res = await fetch(`${API_BASE}/categories`);
+      res = await fetch(`${API_BASE}/categories`, { cache: 'no-store' });
+    } catch (err) {
+      throw new Error(
+        err instanceof Error ? err.message : 'تعذر الوصول لبيانات الأقسام'
+      );
+    }
 
-      if (res.ok) {
-        const json = await res.json();
+    if (!res.ok) {
+      throw new Error(`تعذر جلب الأقسام (${res.status})`);
+    }
 
-        setCached('categories', json, 120_000);
+    const json = await res.json();
 
-        return json;
-      }
-    } catch {}
+    if (!Array.isArray(json)) {
+      throw new Error('بيانات الأقسام وصلت بشكل غير متوقع');
+    }
 
-    return [];
+    setCached('categories', json, 120_000);
+
+    return json;
   },
 
   // 3. Fetch one page of products
