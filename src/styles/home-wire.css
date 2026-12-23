@@ -327,3 +327,13 @@ body:has(.ozwire){background:#EFF3F6}
 .ozwire .wrap{padding:13px 7px 0}
 .ozwire .bar{margin:0 6px}
 .ozwire .hero{margin-top:7px}
+
+/* ---- 3. top bar: his height, links dead centre, one pill on the right ---- */
+.ozwire .bar{height:clamp(30px,4.1vw,57px);padding:0 7px 0 16px;gap:0;justify-content:space-between}
+.ozwire .mark{display:none}
+.ozwire .wordmark{display:block;font-size:clamp(11px,1.35vw,19px);cursor:pointer}
+.ozwire .wordmark small{display:none}
+.ozwire .nav{position:absolute;left:50%;right:auto;transform:translateX(-50%);margin:0;gap:clamp(10px,1.7vw,24px);font-size:clamp(9px,1.02vw,14px)}
+.ozwire .shop{height:calc(100% - 10px);margin-inline-start:auto;font-size:clamp(9px,1vw,13px);padding:0 4px 0 clamp(10px,1.1vw,18px);gap:clamp(6px,.8vw,12px)}
+.ozwire .shop i{height:calc(100% - 6px);width:auto;aspect-ratio:1;flex:0 0 auto}
+.ozwire .lang,.ozwire .cart{display:none}
