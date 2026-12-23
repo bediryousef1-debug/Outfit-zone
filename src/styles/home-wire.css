@@ -343,3 +343,6 @@ body:has(.ozwire){background:#EFF3F6}
 .ozwire .wrap{padding:0 7px}
 .ozwire .hero{margin-top:7px}
 .ozwire .collection{background:transparent;border-radius:0}
+
+/* hero inset is his 7px on both sides */
+.ozwire .hero{margin-inline:7px}
