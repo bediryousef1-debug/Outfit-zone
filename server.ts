@@ -107,6 +107,22 @@ function buildSeoHtmlShell(title: string, description: string, canonical: string
 }
 
 
+// The SEO routes below fill their metadata into the built index.html. That file
+// only exists after `vite build`: in development the Vite middleware serves the
+// app itself, so those routes use the embedded shell instead. Trying to read a
+// build that is not there is expected in development and is not worth a log
+// line; in production a missing build is a real fault, so it is logged there.
+function readBuiltIndexHtml(scope: string): string | null {
+  if (!isProduction) return null;
+  const builtIndex = path.join(__dirname, 'dist', 'index.html');
+  try {
+    return fs.readFileSync(builtIndex, 'utf8');
+  } catch (error) {
+    console.error('[' + scope + '] Could not read the built page ' + builtIndex + '; serving the embedded HTML shell:', error);
+    return null;
+  }
+}
+
 app.use(express.json({ limit: '10mb' }));
 
 // Supabase configuration
@@ -1985,13 +2001,8 @@ app.get(['/', '/products', '/about', '/contact'], async (req: Request, res: Resp
         '<p><a href="/products">تصفح المنتجات</a></p></main>';
     }
 
-    let html: string;
-    try {
-      html = fs.readFileSync(path.join(__dirname, 'dist', 'index.html'), 'utf8');
-    } catch (readError) {
-      console.error('[SEO static metadata] Could not read dist/index.html; using embedded HTML shell:', readError);
-      html = buildSeoHtmlShell(page.title, page.description, canonical);
-    }
+    let html = readBuiltIndexHtml('SEO static metadata') ??
+      buildSeoHtmlShell(page.title, page.description, canonical);
     const setMeta = (attribute: string, key: string, value: string) => {
       const prefix = '<meta ' + attribute + '="' + key + '"';
       const tag = '<meta ' + attribute + '="' + key + '" content="' + escapeHtml(value) + '" />';
@@ -2141,13 +2152,8 @@ function renderSeoPage(
   }
 ): Response {
   const canonical = SITE_URL + options.canonicalPath;
-  let html: string;
-  try {
-    html = fs.readFileSync(path.join(__dirname, 'dist', 'index.html'), 'utf8');
-  } catch (readError) {
-    console.error('[SEO landing] Could not read dist/index.html; using embedded shell:', readError);
-    html = buildSeoHtmlShell(options.title, options.description, canonical);
-  }
+  let html = readBuiltIndexHtml('SEO landing') ??
+    buildSeoHtmlShell(options.title, options.description, canonical);
   html = html.replaceAll('https://outfitzone-eg.vercel.app', SITE_URL);
 
   const titleStart = html.indexOf('<title>');
@@ -2860,14 +2866,9 @@ app.get('/products/:slug', async (req: Request, res: Response) => {
   };
 
   try {
-    let html: string;
-    try {
-      html = fs.readFileSync(path.join(__dirname, 'dist', 'index.html'), 'utf8');
-      html = html.replaceAll('https://outfitzone-eg.vercel.app', SITE_URL);
-    } catch (readError) {
-      console.error('[SEO product metadata] Could not read dist/index.html; using embedded HTML shell:', readError);
-      html = buildSeoHtmlShell(title, description, canonical);
-    }
+    let html = readBuiltIndexHtml('SEO product metadata') ??
+      buildSeoHtmlShell(title, description, canonical);
+    html = html.replaceAll('https://outfitzone-eg.vercel.app', SITE_URL);
     const replaceMeta = (attribute: string, key: string, value: string) => {
       const prefix = '<meta ' + attribute + '="' + key + '"';
       const start = html.indexOf(prefix);

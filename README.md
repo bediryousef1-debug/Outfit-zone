@@ -19,6 +19,44 @@ View your app in AI Studio: https://ai.studio/apps/e12086fe-488b-4f0c-87f5-d19d3
 3. Run the app:
    `npm run dev`
 
+## Handover — security and build hygiene pass, December 2026
+
+**Why:** a third-party audit of the public repository found an internal test-account password written
+in a script, high-severity advisories in `sharp`, and a pile of one-off operational scripts (database
+and key helpers, deploy and live-check scripts) committed next to the app.
+
+**What changed**
+
+- The internal run scripts are gone: `check_admin403.py`, `getkey.py`, `sqlrun.py`, `sqlrun2.py`,
+  `push.sh`, `order_test.py`, `check_coupon.sh`, `check_headers.sh`, `check_rpc.sh`, `live_check.sh`.
+  Nothing in the build, the workflows or the cron used them; they were run by hand.
+- `check_admin403.py` contained a literal password for a throwaway QA account. Deleting the file does
+  not delete it from git history, so that password is treated as public and burnt. The account itself
+  no longer exists in Supabase Authentication (checked: only two real users remain), so nothing is
+  reachable with it.
+- `sharp` 0.34.5 → 0.35.6, which clears the advisories; `npm audit --omit=dev` reports no
+  vulnerabilities. `scripts/optimize-images.mjs` still produces the same WebP set (same widths, valid
+  images, comparable sizes).
+- `server.ts` no longer tries to read `dist/index.html` while developing. The SEO routes use the
+  embedded HTML shell there and only a production server reads the built file; a missing build is
+  logged in production and stays silent in development.
+- One package manager: npm. Vercel resolves `package-lock.json` ahead of `bun.lock` (bun only wins when
+  a `yarn.lock` is also present), so npm is what the live site is actually built with. `bun.lock` is
+  removed, `package-lock.json` is regenerated, and the quality-check workflow runs `npm ci` instead of
+  `bun install`.
+- The quality-check workflow was failing on every push since the catalogue guard landed, because CI has
+  no catalogue credentials. CI now builds with `ALLOW_EMPTY_CATALOGUE=1`: it checks that the bundle
+  compiles, and real builds keep the guard.
+
+**Verified:** `tsc --noEmit` and `npm run build` pass, `npm audit --omit=dev` is clean, the image
+pipeline produces the expected WebP set.
+
+**Still open:** the catalogue guard fails a build with no environment at all, but it accepts any
+non-empty URL and key, so a placeholder environment (`https://your-project.supabase.co`) still builds
+and ships an empty shop. That is the most likely cause of the “builds fine, shows nothing” report. It
+is deliberately left as it is: tightening it could break the AI Studio build, which appears to run
+with placeholder values. Decide whether to reject placeholders and set the real values there too.
+
 ## Handover — the storefront opens light instead of following the OS, December 2026
 
 **Why:** the owner opened a product page on his Windows desktop and saw an almost entirely black
