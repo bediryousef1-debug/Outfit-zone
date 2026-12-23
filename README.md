@@ -19,6 +19,46 @@ View your app in AI Studio: https://ai.studio/apps/e12086fe-488b-4f0c-87f5-d19d3
 3. Run the app:
    `npm run dev`
 
+## Handover — admin usable on a phone, December 2026
+
+**Status:** merged to `main` (54cf462) and deployed to https://outfitzone-eg.vercel.app. Admin only; no
+storefront file was touched and nothing was redesigned.
+
+**Why:** the owner said the admin pages break on his phone — «في صفحات الادمن برضه في مشاكل زي جست اغير صورة
+القسم باقي الصفحة تحت حدود الموبايل و مش عارف انزلها أو عناصر بتداري عناصر مهمة».
+
+### What changed, and the fault behind each one
+
+1. **Modals could not be finished on a phone.** The mobile bottom bar (المتجر / تسجيل الخروج) was fixed at
+   `z-50`, the same layer as the category, coupon and order modals, and it comes later in the DOM, so it painted
+   over the bottom of every modal and swallowed taps. The category editor's «حفظ القسم» sat at y 871–903 on a
+   740px screen and `elementFromPoint` over it returned the bar. Those overlays are now `z-[100]`, the layer the
+   settings modals already used. Panels are capped at `min(90vh, calc(100dvh - 2rem))` instead of `90vh`, because
+   `90vh` is the tall mobile viewport and ran past the visible area whenever the browser bar was showing; on
+   desktop the cap is still the old `90vh`.
+2. **The admin header and the page save bars never stuck.** The shell root and `main` used `overflow-x-hidden`,
+   which computes to `overflow-y: auto` and made each of them a scroll container that never scrolls, so every
+   `position: sticky` inside admin was pinned to a scroller that never moved. Both are `overflow-x-clip` now.
+   Measured on `/admin/content` at 360: after scrolling 900px the header used to sit at -835; it now holds at 0.
+3. **Row actions were off-screen in the lists.** At 360 the products table is 952px wide inside a 326px
+   container, so the first action button sat 472px off the left edge with nothing on screen saying the table
+   scrolled. The actions cell in products, categories and orders is `max-sm:sticky` to the inline end edge with
+   an opaque background, so edit/archive/delete stay visible while the row scrolls under them. Desktop unchanged.
+4. **The content and contact pages lost a fifth of the phone screen.** Their whole header block was sticky and
+   151px tall at 360. Under 640px the title and description now scroll away and only the 55px save row sticks;
+   desktop keeps the single sticky row.
+
+### Verified on
+
+Cloudflare Pages preview of the same commit at 360 and 1280, then the production domain after the Vercel deploy.
+
+### Known, not changed
+
+- The products list still renders every product on one page (268 rows, a 28,699px page on a phone). Paging it is
+  a feature, not a fault fix, so it is left for the owner to ask for.
+- Settings has an English heading, "Shipping per (Governorate)", inside the Arabic shipping section. Copy, not
+  layout.
+
 ## Handover - storefront redesign and performance pass, December 2026
 
 **Status:** branch `feat/redesign-performance-webgl`, merged to `main` and deployed to https://outfitzone-eg.vercel.app
