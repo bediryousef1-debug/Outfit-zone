@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   ArrowLeft,
@@ -18,6 +18,7 @@ import {
   ProductComment,
 } from '../types';
 import { api } from '../services/api';
+import { ProductCard } from '../components/product/ProductCard';
 import { useCart } from '../context/CartContext';
 import { useStore } from '../context/StoreContext';
 import { useTheme } from '../context/ThemeContext';
@@ -83,10 +84,43 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   const { settings, getWhatsAppUrl } = useStore();
   const { isDark } = useTheme();
   const { priceView } = useSale();
+
+
   const { t, isRtl, language } = useLanguage();
 
 
   const [product, setProduct] = useState<Product | null>(null);
+
+  // A small, considered set from the same collection. Quiet failure: if the
+  // call fails the section simply does not render.
+  useEffect(() => {
+    const category = product?.category?.slug || product?.category?.id;
+    if (!product?.id || !category) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        // Prefer the same collection, but fall back to the shelf when the
+        // category filter returns nothing, so the section is never empty.
+        const pick = (items: Product[]) =>
+          items.filter((item) => item.id !== product.id).slice(0, 3);
+        let list: Product[] = [];
+        if (category) {
+          const page = await api.getProductsPage({ category: String(category), limit: 8 });
+          list = pick(page.items || []);
+        }
+        if (list.length === 0) {
+          const fallback = await api.getProductsPage({ limit: 8 });
+          list = pick(fallback.items || []);
+        }
+        if (!cancelled) setRelated(list);
+      } catch {
+        if (!cancelled) setRelated([]);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [product?.id, product?.category?.slug, product?.category?.id]);
   // A running sale price is the live price, and the shelf price is what gets
   // struck through next to it. Computed before the structured-data effect below,
   // which publishes the same price to search engines.
@@ -106,6 +140,12 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [customColorImage, setCustomColorImage] = useState<string | null>(null);
   const [selectedColor, setSelectedColor] = useState('');
+
+  // Tap to magnify, then drag to inspect. Kept local so the page needs no
+  // library for it; without JS the gallery is still a plain image.
+  const [zoom, setZoom] = useState({ on: false, x: 50, y: 50 });
+  const [related, setRelated] = useState<Product[]>([]);
+  const zoomDrag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   const [selectedSize, setSelectedSize] = useState('');
   const [quantity, setQuantity] = useState(1);
   // Bundle products: one size per piece, all of them required.
@@ -818,11 +858,11 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   const BackIcon = ArrowRight;
 
   return (
-    <div data-oz-scene className="max-w-7xl mx-auto px-3.5 sm:px-6 py-6 sm:py-10 w-full max-w-full overflow-x-hidden">
+    <div data-oz-scene className="max-w-7xl mx-auto px-3.5 sm:px-6 pt-2 pb-6 sm:py-10 w-full max-w-full overflow-x-hidden">
       {/* Back button */}
       <button
         onClick={onBack}
-        className={`inline-flex items-center gap-2 text-xs font-semibold transition-colors mb-6 group cursor-pointer ${
+        className={`inline-flex items-center gap-2 text-xs font-semibold transition-colors mb-3 group cursor-pointer ${
           isDark
             ? 'text-neutral-400 hover:text-white'
             : 'text-neutral-600 hover:text-black'
@@ -843,11 +883,48 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
         {/* Left/Right Column: Image Gallery with Color-Specific Images */}
         <div className="lg:col-span-7 space-y-4 min-w-0">
           <div
-            className={`relative aspect-[3/4] w-full rounded-3xl overflow-hidden border shadow-2xl transition-all duration-300 ${
+            data-reveal
+            className={`relative aspect-[4/5] sm:aspect-[3/4] w-full overflow-hidden border shadow-2xl transition-all duration-300 -mx-3.5 sm:mx-0 rounded-none sm:rounded-3xl ${
               isDark
                 ? 'bg-[#141418] border-neutral-800'
                 : 'bg-neutral-100 border-neutral-200'
             }`}
+            style={{
+              // The frame's className must not change when the zoom toggles:
+              // React would rewrite the attribute and drop the reveal class the
+              // scroll observer added imperatively, leaving the frame invisible.
+              touchAction: zoom.on ? 'none' : 'pan-y',
+              cursor: zoom.on ? 'zoom-out' : 'zoom-in',
+            }}
+            onPointerDown={(e) => {
+              zoomDrag.current = { x: e.clientX, y: e.clientY, moved: false };
+            }}
+            onPointerMove={(e) => {
+              const drag = zoomDrag.current;
+              if (!drag || !zoom.on) return;
+              if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 4) drag.moved = true;
+              if (!drag.moved) return;
+              const box = e.currentTarget.getBoundingClientRect();
+              const px = ((e.clientX - box.left) / box.width) * 100;
+              const py = ((e.clientY - box.top) / box.height) * 100;
+              setZoom({ on: true, x: Math.max(0, Math.min(100, px)), y: Math.max(0, Math.min(100, py)) });
+            }}
+            onPointerUp={(e) => {
+              const drag = zoomDrag.current;
+              zoomDrag.current = null;
+              if (!drag || drag.moved) return;
+              const box = e.currentTarget.getBoundingClientRect();
+              const px = ((e.clientX - box.left) / box.width) * 100;
+              const py = ((e.clientY - box.top) / box.height) * 100;
+              setZoom((prev) =>
+                prev.on
+                  ? { on: false, x: 50, y: 50 }
+                  : { on: true, x: Math.max(0, Math.min(100, px)), y: Math.max(0, Math.min(100, py)) }
+              );
+            }}
+            onPointerCancel={() => {
+              zoomDrag.current = null;
+            }}
           >
             <img
               data-oz-product-main-image
@@ -859,25 +936,38 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 product,
                 language
               )}
-              className="w-full h-full object-cover object-center transition-all duration-500 ease-out hover:scale-105 motion-reduce:transition-none"
+              className={`w-full h-full object-cover object-center transition-all duration-500 ease-out motion-reduce:transition-none ${
+                zoom.on ? '' : 'oz-pdp-push'
+              }`}
+              style={
+                zoom.on
+                  ? {
+                      // Magnify by resizing, not by transforming: the point the
+                      // finger landed on stays under the finger and the image
+                      // can never be transformed out of the frame.
+                      position: 'absolute',
+                      width: '220%',
+                      height: '220%',
+                      left: `${-1.2 * zoom.x}%`,
+                      top: `${-1.2 * zoom.y}%`,
+                      maxWidth: 'none',
+                      maxHeight: 'none',
+                    }
+                  : undefined
+              }
               fetchPriority="high"
             />
 
-            {hasDiscount && (
-              <span className="absolute top-4 end-4 bg-red-600 text-white text-xs font-black px-3 py-1 rounded-full shadow-lg font-mono-numbers">
-                {t(
-                  'product.discount',
-                  'Discount'
-                )}{' '}
-                {Math.round(
-                  ((comparePrice! -
-                    livePrice) /
-                    comparePrice!) *
-                    100
-                )}
-                %
-              </span>
-            )}
+            {/* One quiet hint, gone the moment it is used. */}
+            <span
+              className={`pointer-events-none absolute bottom-3 start-3 rounded-full bg-black/55 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-white/85 backdrop-blur-sm transition-opacity ${
+                zoom.on ? 'opacity-0' : 'opacity-100'
+              }`}
+            >
+              {t('product.tap_to_zoom', 'اضغط للتكبير')}
+            </span>
+
+
           </div>
 
           {/* Thumbnails row */}
@@ -933,7 +1023,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
         {/* Right/Left Column: Purchase Module */}
         <div className="lg:col-span-5 space-y-6 lg:sticky lg:top-24">
           {/* Category & Title */}
-          <div>
+          <div data-reveal>
             <div className="text-xs font-bold text-neutral-400 uppercase tracking-wider mb-1.5 flex items-center gap-2">
               <span>
                 {getLocalizedCategoryName(
@@ -1007,42 +1097,70 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
             </div>
           )}
 
-          {/* Pricing */}
+          {/* Pricing. On a phone the price keeps the whole line and the cash
+              note drops underneath, so a long price never wraps mid-number. */}
           <div
-            className={`flex items-baseline gap-3 pb-4 border-b ${
+            data-reveal
+            className={`pb-4 border-b ${
               isDark
                 ? 'border-neutral-800'
                 : 'border-neutral-200'
             }`}
           >
-            <span
-              className={`text-3xl sm:text-4xl font-black font-mono-numbers ${
-                isDark
-                  ? 'text-white'
-                  : 'text-neutral-950'
-              }`}
-            >
-              {formatPrice(
-                livePrice,
-                language
-              )}
-            </span>
-
-            {hasDiscount && (
-              <span className="text-base sm:text-lg text-neutral-400 line-through font-mono-numbers">
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span
+                className={`text-3xl sm:text-4xl font-black font-mono-numbers whitespace-nowrap ${
+                  isDark
+                    ? 'text-white'
+                    : 'text-neutral-950'
+                }`}
+              >
                 {formatPrice(
-                  comparePrice!,
+                  livePrice,
                   language
                 )}
               </span>
-            )}
 
-            <span className="text-xs text-neutral-400 ms-auto">
-              {t(
-                'product.cash_on_delivery',
-                '(Cash on Delivery)'
+              {hasDiscount && (
+                // Strike the number only: a line through the Arabic currency
+                // word cuts the joined letters in half and reads as a broken
+                // word rather than an old price.
+                <span className="text-base sm:text-lg text-neutral-400 font-mono-numbers whitespace-nowrap">
+                  <span className="line-through">
+                    {formatPrice(comparePrice!, language).split(' ')[0]}
+                  </span>
+                  <span className="ms-1">
+                    {formatPrice(comparePrice!, language).split(' ').slice(1).join(' ')}
+                  </span>
+                </span>
               )}
-            </span>
+
+              <span className="hidden sm:inline text-xs text-neutral-400 ms-auto">
+                {t(
+                  'product.cash_on_delivery',
+                  '(Cash on Delivery)'
+                )}
+              </span>
+            </div>
+
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+              {hasDiscount && (
+                <span className="text-[11px] font-semibold tracking-wide text-[var(--oz-accent)]">
+                  {t('product.discount', 'خصم')}{' '}
+                  <span dir="ltr">
+                    {Math.round(((comparePrice! - livePrice) / comparePrice!) * 100)}%
+                  </span>
+                </span>
+              )}
+              {/* The price row above already carries the cash note from sm up,
+                  so this copy only shows on a phone. */}
+              <span className="text-[11px] text-neutral-400 sm:hidden">
+                {t(
+                  'product.cash_on_delivery',
+                  '(Cash on Delivery)'
+                )}
+              </span>
+            </div>
           </div>
 
           {/* =================================================================
@@ -1141,7 +1259,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               2. [ Add to Bag ] — SECONDARY CTA
               3. WhatsApp size inquiry
               ================================================================= */}
-          <div className="space-y-3 pt-2">
+          <div data-reveal className="space-y-3 pt-2">
             {/* Primary CTA: DIRECT ORDER */}
             <button
               onClick={handleDirectOrder}
@@ -1256,6 +1374,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
 
           {/* Trust Highlights */}
           <div
+            data-reveal
             className={`p-4 rounded-2xl border space-y-3 text-xs transition-colors ${
               isDark
                 ? 'bg-[#121216] border-neutral-800/80 text-neutral-300'
@@ -1304,76 +1423,130 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
             </div>
           </div>
 
-          {/* Description & Fabric Specifications */}
-          <div
-            className={`space-y-4 pt-4 border-t text-xs leading-relaxed ${
-              isDark
-                ? 'border-neutral-800'
-                : 'border-neutral-200'
-            }`}
-          >
-            {(language === 'en'
-              ? product.description_en ||
-                product.description
-              : product.description) && (
-              <div>
-                <h4
-                  className={`font-bold mb-1.5 text-sm ${
-                    isDark
-                      ? 'text-white'
-                      : 'text-neutral-900'
-                  }`}
-                >
-                  {t(
-                    'product.description',
-                    'Product Description'
-                  )}
-                </h4>
-
-                <p className="text-neutral-400 whitespace-pre-line">
-                  {customerCopy(
-                    language === 'en'
-                      ? product.description_en ||
-                          product.description
-                      : product.description
-                  )}
-                </p>
-              </div>
-            )}
-
-            {customerCopy(
-              language === 'en'
-                ? product.fabric_details_en ||
-                    product.fabric_details
-                : product.fabric_details
-            ) && (
-              <div>
-                <h4
-                  className={`font-bold mb-1.5 text-sm ${
-                    isDark
-                      ? 'text-white'
-                      : 'text-neutral-900'
-                  }`}
-                >
-                  {t(
-                    'product.fabric_details',
-                    'Fabric Details'
-                  )}
-                </h4>
-
-                <p className="text-neutral-400">
-                  {customerCopy(
-                    language === 'en'
-                      ? product.fabric_details_en ||
-                          product.fabric_details
-                      : product.fabric_details
-                  )}
-                </p>
-              </div>
-            )}
-          </div>
         </div>
       </div>
+
+      {/* Editorial body: the page keeps doing brand work after the buy module.
+          Materials and construction, set wide and quiet, not a spec table. */}
+      <section
+        className={`mt-12 sm:mt-20 border-t pt-10 sm:pt-14 ${
+          isDark ? 'border-neutral-800' : 'border-neutral-200'
+        }`}
+      >
+        <div data-reveal className="max-w-3xl">
+          <span className="oz-accent-text font-mono text-[11px] font-bold uppercase tracking-[0.18em] block mb-2.5">
+            {t('product.story_eyebrow', 'القصة والخامة')}
+          </span>
+          <h2
+            className={`text-2xl sm:text-[2rem] font-black leading-[1.15] tracking-[-0.02em] ${
+              isDark ? 'text-white' : 'text-neutral-950'
+            }`}
+          >
+            {getLocalizedProductName(product, language)}
+          </h2>
+        </div>
+
+        <div className="mt-8 sm:mt-10 grid gap-8 sm:gap-10 lg:grid-cols-2 lg:gap-16">
+          {(language === 'en'
+            ? product.description_en || product.description
+            : product.description) && (
+            <div data-reveal>
+              <h3
+                className={`font-mono text-[11px] font-bold uppercase tracking-[0.18em] mb-3 ${
+                  isDark ? 'text-neutral-400' : 'text-neutral-500'
+                }`}
+              >
+                {t('product.description', 'Product Description')}
+              </h3>
+              <p
+                className={`text-sm sm:text-base leading-[1.85] whitespace-pre-line ${
+                  isDark ? 'text-neutral-300' : 'text-neutral-700'
+                }`}
+              >
+                {customerCopy(
+                  language === 'en'
+                    ? product.description_en || product.description
+                    : product.description
+                )}
+              </p>
+            </div>
+          )}
+
+          {customerCopy(
+            language === 'en'
+              ? product.fabric_details_en || product.fabric_details
+              : product.fabric_details
+          ) && (
+            <div data-reveal>
+              <h3
+                className={`font-mono text-[11px] font-bold uppercase tracking-[0.18em] mb-3 ${
+                  isDark ? 'text-neutral-400' : 'text-neutral-500'
+                }`}
+              >
+                {t('product.fabric_details', 'Fabric Details')}
+              </h3>
+              <p
+                className={`text-sm sm:text-base leading-[1.85] ${
+                  isDark ? 'text-neutral-300' : 'text-neutral-700'
+                }`}
+              >
+                {customerCopy(
+                  language === 'en'
+                    ? product.fabric_details_en || product.fabric_details
+                    : product.fabric_details
+                )}
+              </p>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Related pieces: a small, considered set from the same collection. */}
+      {related.length > 0 && (
+        <section
+          className={`mt-12 sm:mt-20 border-t pt-10 sm:pt-14 ${
+            isDark ? 'border-neutral-800' : 'border-neutral-200'
+          }`}
+        >
+          <div data-reveal className="flex items-end justify-between gap-4 mb-6 sm:mb-8">
+            <div className="text-start min-w-0">
+              <span className="oz-eyebrow oz-accent-text font-mono text-[11px] font-bold uppercase tracking-[0.18em] block mb-2">
+                {t('product.related_eyebrow', 'من نفس التشكيلة')}
+              </span>
+              <h2
+                className={`text-[1.5rem] sm:text-[2rem] font-black tracking-[-0.02em] leading-[1.1] ${
+                  isDark ? 'text-white' : 'text-neutral-950'
+                }`}
+              >
+                {t('product.related_title', 'قطع تكمّل الإطلالة')}
+              </h2>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => onNavigate('/products')}
+              className={`shrink-0 inline-flex items-center gap-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                isDark
+                  ? 'text-neutral-300 hover:text-[var(--oz-accent)]'
+                  : 'text-stone-600 hover:text-[var(--oz-accent)]'
+              }`}
+            >
+              <span>{t('home.view_all_products', 'عرض الكل')}</span>
+              <ArrowLeft className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-5">
+            {related.map((item) => (
+              <ProductCard
+                key={item.id}
+                product={item}
+                onSelect={(slug) => onNavigate(`/products/${slug}`)}
+              />
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Reviews & Comments Section */}
       <section

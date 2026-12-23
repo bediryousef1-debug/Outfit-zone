@@ -29,7 +29,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
 }) => {
   const { categories } = useStore();
   const { isDark } = useTheme();
-  const { language } = useLanguage();
+  const { t, language } = useLanguage();
 
   const [products, setProducts] = useState<Product[]>([]);
   const [total, setTotal] = useState(0);
@@ -303,10 +303,17 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
     <div data-oz-scene className="max-w-7xl mx-auto px-3.5 sm:px-6 py-6 sm:py-8 w-full max-w-full overflow-x-hidden">
 
       {/* Title */}
-      <div className="mb-8 space-y-4">
+      <div data-reveal className="mb-8 space-y-4">
         <div className="text-right">
+          <span
+            className={`mb-2 block font-mono text-[10px] font-bold uppercase tracking-[0.22em] ${
+              isDark ? 'text-[var(--oz-accent)]' : 'text-[#8a6a2f]'
+            }`}
+          >
+            {language === 'en' ? 'The Shop' : 'المتجر'}
+          </span>
           <h1
-            className={`text-2xl sm:text-3xl font-extrabold ${
+            className={`text-[1.65rem] leading-[1.05] tracking-[-0.03em] sm:text-4xl font-black ${
               isDark ? 'text-white' : 'text-neutral-900'
             }`}
           >
@@ -338,10 +345,48 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
                 ? 'Cash on delivery across Egypt, with a free look at the piece before you pay.'
                 : 'الدفع عند الاستلام داخل جميع محافظات مصر، وتقدر تعاين المنتج قبل ما تدفع.'}
           </p>
+
+          {/* Collection meta: count on one side, sort on the other (desktop).
+              Phones keep the single Filter & Sort sheet. */}
+          <div
+            className={`mt-4 hidden sm:flex items-center justify-between gap-4 border-t pt-3 ${
+              isDark ? 'border-white/10' : 'border-black/8'
+            }`}
+          >
+            <span className="font-mono-numbers text-[11px] font-semibold uppercase tracking-[0.16em] text-neutral-400">
+              {total} {language === 'en' ? 'pieces' : 'قطعة'}
+            </span>
+
+            <label className="hidden sm:flex items-center gap-2 text-[11px]">
+              <span className="uppercase tracking-[0.16em] text-neutral-400">
+                {language === 'en' ? 'Sort' : 'ترتيب'}
+              </span>
+              <select
+                value={filters.sortBy}
+                onChange={(event) =>
+                  setFilters((prev) => ({
+                    ...prev,
+                    sortBy: event.target.value as FilterState['sortBy'],
+                  }))
+                }
+                className={`cursor-pointer rounded-full border px-3 py-1.5 text-[11px] font-semibold outline-none focus-visible:border-[var(--oz-accent)] ${
+                  isDark
+                    ? 'border-white/15 bg-[#121216] text-neutral-200'
+                    : 'border-black/12 bg-white text-neutral-800'
+                }`}
+                aria-label={language === 'en' ? 'Sort products' : 'ترتيب المنتجات'}
+              >
+                <option value="recommended">{t('filters.recommended', 'Recommended')}</option>
+                <option value="newest">{t('filters.newest', 'Newest')}</option>
+                <option value="price_asc">{t('filters.price_low', 'Price: Low to High')}</option>
+                <option value="price_desc">{t('filters.price_high', 'Price: High to Low')}</option>
+              </select>
+            </label>
+          </div>
         </div>
 
         {/* Search & Filter Controls */}
-        <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+        <div data-reveal className="flex flex-row gap-2.5 items-center justify-between">
 
           {/* Search */}
           <div className="relative flex-1 max-w-md">
@@ -396,7 +441,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
               onClick={() =>
                 setIsFilterModalOpen(true)
               }
-              className={`flex items-center gap-2 py-2.5 px-4 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
+              className={`flex shrink-0 items-center gap-2 py-2.5 px-3 sm:px-4 rounded-lg border text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                 activeFiltersCount > 0
                   ? isDark
                     ? 'bg-neutral-800 text-white border-neutral-600'
@@ -446,7 +491,14 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
         </div>
 
         {/* Categories */}
-        <div data-oz-category-chips className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none text-xs w-full max-w-full min-w-0">
+        <div
+          data-oz-category-chips
+          className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none text-xs w-full max-w-full min-w-0 -mx-3.5 px-3.5 sm:mx-0 sm:px-0"
+          style={{
+            maskImage: 'linear-gradient(to right, transparent 0, black 26px)',
+            WebkitMaskImage: 'linear-gradient(to right, transparent 0, black 26px)',
+          }}
+        >
 
           <button
             onClick={() => selectCategory('')}
@@ -549,7 +601,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
+          <div data-reveal className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
             {filteredProducts.map((product, index) => (
               <ProductCard
                 key={product.id}

@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
   <head>
     <meta charset="UTF-8" />
+    <meta name="color-scheme" content="dark light" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
     <script>
       // Start the product request before the app bundle is parsed, so the
@@ -66,9 +67,11 @@
           if (isDark) {
             root.classList.add('dark');
             root.classList.remove('light');
+            root.style.colorScheme = 'dark';
           } else {
             root.classList.add('light');
             root.classList.remove('dark');
+            root.style.colorScheme = 'light';
           }
 
           var savedLang = localStorage.getItem('oz_lang');
@@ -172,7 +175,7 @@
       }
     </script>
   </head>
-  <body class="antialiased min-h-screen transition-colors duration-200 bg-[#f9f9fb] text-[#09090b] dark:bg-[#0c0c0e] dark:text-[#ededed] selection:bg-neutral-200 selection:text-black dark:selection:bg-neutral-800 dark:selection:text-white">
+  <body class="antialiased min-h-screen transition-colors duration-200 bg-[#f7f6f2] text-[#111114] dark:bg-[#09090b] dark:text-[#f4f3ef]">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

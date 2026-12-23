@@ -13,15 +13,28 @@ import {
   Star,
   Send,
   X,
+  Pause,
+  Play,
 } from 'lucide-react';
-import { Product, ProductReview, HeroSlide } from '../types';
+import { Product, ProductReview } from '../types';
 import { api } from '../services/api';
 import { ProductCard } from '../components/product/ProductCard';
 import { useStore } from '../context/StoreContext';
 import { useTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
+
+
+// Bundled category covers, used when the catalogue row has no image_url.
+const CATEGORY_COVERS: Record<string, string> = {
+  'box-fit-t-shirts': '/category-covers/box-fit-t-shirts-1200.webp',
+  'oversized-t-shirts': '/category-covers/oversized-t-shirts-1200.webp',
+  'streetwear-polos': '/category-covers/streetwear-polos-1200.webp',
+  'streetwear-shirts': '/category-covers/streetwear-shirts-1200.webp',
+};
 import { getResponsiveImageSrcSet, resolveImageUrl } from '../utils/imageHelper';
 import { ZoneMarquee } from '../motion/ZoneMarquee';
+import { HeroWebGLCanvas } from '../components/webgl/HeroWebGLCanvas';
+import { SilkField } from '../components/webgl/SilkField';
 
 interface HomePageProps {
   onNavigate: (path: string) => void;
@@ -36,6 +49,14 @@ interface HomepageReview extends ProductReview {
   };
 }
 
+function formatCategorySubtitle(nameEn?: string, slug?: string): string {
+  if (nameEn && nameEn.trim()) return nameEn.trim();
+  if (!slug) return 'Collection';
+  return slug
+    .replace(/[-_]+/g, ' ')
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 export const HomePage: React.FC<HomePageProps> = ({
   onNavigate,
   onSelectProduct,
@@ -44,35 +65,49 @@ export const HomePage: React.FC<HomePageProps> = ({
   const { isDark } = useTheme();
   const { isRtl, t, language } = useLanguage();
 
-  const isRTL = isRtl;
-
   const [products, setProducts] = useState<Product[]>([]);
   const [reviews, setReviews] = useState<HomepageReview[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [reviewsLoading, setReviewsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeSlide, setActiveSlide] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
+  const [isHoverPaused, setIsHoverPaused] = useState(false);
+  // Directional slide choreography: the outgoing composition leaves, then the
+  // incoming one mounts and animates in as a single unit (copy + visual), so a
+  // slide change reads as motion rather than a cut.
+  const [slidePhase, setSlidePhase] = useState<'idle' | 'out' | 'in'>('idle');
+  const [slideDir, setSlideDir] = useState<1 | -1>(1);
+  const slideTimerRef = useRef<number | null>(null);
+  const [isUserPaused, setIsUserPaused] = useState(false);
 
-  /*
-   * ==========================================================================
-   * HERO SWIPE / DRAG
-   * ==========================================================================
-   */
+  // Subtle 3D perspective tilt state for the hero visual frame
+  const heroFrameRef = useRef<HTMLDivElement | null>(null);
 
+  const handleFramePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== 'mouse') return;
+    const frame = heroFrameRef.current;
+    if (!frame) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const rect = frame.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / Math.max(1, rect.width) - 0.5;
+    const y = (e.clientY - rect.top) / Math.max(1, rect.height) - 0.5;
+    frame.style.transform = `perspective(1100px) rotateX(${(-y * 5).toFixed(2)}deg) rotateY(${(x * 5).toFixed(2)}deg) scale3d(1.01,1.01,1.01)`;
+  };
+
+  const handleFramePointerLeave = () => {
+    const frame = heroFrameRef.current;
+    if (!frame) return;
+    frame.style.transform = '';
+  };
+
+  // Hero swipe / drag
   const heroPointerStartX = useRef<number | null>(null);
   const heroPointerStartY = useRef<number | null>(null);
   const heroPointerId = useRef<number | null>(null);
   const heroSwipeDetected = useRef(false);
-
   const SWIPE_THRESHOLD = 50;
 
-  /*
-   * ==========================================================================
-   * REVIEW FORM
-   * ==========================================================================
-   */
-
+  // Review form
   const [showReviewForm, setShowReviewForm] = useState(false);
   const [reviewName, setReviewName] = useState('');
   const [reviewRating, setReviewRating] = useState(5);
@@ -81,14 +116,17 @@ export const HomePage: React.FC<HomePageProps> = ({
   const [reviewMessage, setReviewMessage] = useState<string | null>(null);
   const [reviewError, setReviewError] = useState<string | null>(null);
 
-  // Hero slides load independently from the rest of the store metadata.
-  // Do not hold the first viewport behind unrelated settings/categories requests.
   const currentSlides = heroSlides
     .filter((slide) => slide.is_active !== false)
     .sort((a, b) => a.sort_order - b.sort_order);
 
   const currentSlide = currentSlides[activeSlide] || currentSlides[0];
+  const nextSlideData =
+    currentSlides.length > 1
+      ? currentSlides[(activeSlide + 1) % currentSlides.length]
+      : null;
 
+  // Preload LCP hero image
   useEffect(() => {
     const firstHeroImage = currentSlides[0]?.image_url;
     if (!firstHeroImage) return;
@@ -106,7 +144,7 @@ export const HomePage: React.FC<HomePageProps> = ({
     const heroSrcSet = getResponsiveImageSrcSet(firstHeroImage);
     if (heroSrcSet) {
       preload.setAttribute('imagesrcset', heroSrcSet);
-      preload.setAttribute('imagesizes', '(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 768px');
+      preload.setAttribute('imagesizes', '(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 600px');
     } else {
       preload.removeAttribute('imagesrcset');
       preload.removeAttribute('imagesizes');
@@ -114,124 +152,108 @@ export const HomePage: React.FC<HomePageProps> = ({
     preload.setAttribute('fetchpriority', 'high');
   }, [currentSlides[0]?.image_url]);
 
+  const rawTag = currentSlide
+    ? !isRtl && currentSlide.tag_en
+      ? currentSlide.tag_en
+      : currentSlide.tag_ar
+    : '';
+  const localizedTag = (rawTag || '').trim() || 'OUTFIT ZONE · DROP';
 
-  /*
-   * ==========================================================================
-   * LOCALIZED HERO CONTENT
-   * ==========================================================================
-   */
+  const localizedTitleLine1 = currentSlide
+    ? !isRtl && currentSlide.title_line1_en
+      ? currentSlide.title_line1_en
+      : currentSlide.title_line1_ar
+    : '';
 
-  const localizedTag =
-    currentSlide
-      ? !isRTL && currentSlide.tag_en
-        ? currentSlide.tag_en
-        : currentSlide.tag_ar
-      : '';
+  const localizedTitleLine2 = currentSlide
+    ? !isRtl && currentSlide.title_line2_en
+      ? currentSlide.title_line2_en
+      : currentSlide.title_line2_ar
+    : '';
 
-  const localizedTitleLine1 =
-    currentSlide
-      ? !isRTL && currentSlide.title_line1_en
-        ? currentSlide.title_line1_en
-        : currentSlide.title_line1_ar
-      : '';
+  const localizedSubtitle = currentSlide
+    ? !isRtl && currentSlide.subtitle_en
+      ? currentSlide.subtitle_en
+      : currentSlide.subtitle_ar
+    : '';
 
-  const localizedTitleLine2 =
-    currentSlide
-      ? !isRTL && currentSlide.title_line2_en
-        ? currentSlide.title_line2_en
-        : currentSlide.title_line2_ar
-      : '';
+  const localizedDescription = currentSlide
+    ? !isRtl && currentSlide.description_en
+      ? currentSlide.description_en
+      : currentSlide.description_ar
+    : '';
 
-  const localizedSubtitle =
-    currentSlide
-      ? !isRTL && currentSlide.subtitle_en
-        ? currentSlide.subtitle_en
-        : currentSlide.subtitle_ar
-      : '';
+  const localizedCta = currentSlide
+    ? !isRtl && currentSlide.button_text_en
+      ? currentSlide.button_text_en
+      : currentSlide.button_text_ar
+    : '';
 
-  const localizedDescription =
-    currentSlide
-      ? !isRTL && currentSlide.description_en
-        ? currentSlide.description_en
-        : currentSlide.description_ar
-      : '';
+  const localizedBadgeTop = currentSlide
+    ? !isRtl && currentSlide.badge_top_en
+      ? currentSlide.badge_top_en
+      : currentSlide.badge_top_ar
+    : '';
 
-  const localizedCta =
-    currentSlide
-      ? !isRTL && currentSlide.button_text_en
-        ? currentSlide.button_text_en
-        : currentSlide.button_text_ar
-      : '';
+  const localizedBadgeBottom = currentSlide
+    ? !isRtl && currentSlide.badge_bottom_en
+      ? currentSlide.badge_bottom_en
+      : currentSlide.badge_bottom_ar
+    : '';
 
-  const localizedBadgeTop =
-    currentSlide
-      ? !isRTL && currentSlide.badge_top_en
-        ? currentSlide.badge_top_en
-        : currentSlide.badge_top_ar
-      : '';
+  const goToSlide = (target: number, dir: 1 | -1) => {
+    if (currentSlides.length <= 1 || target === activeSlide) return;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setSlideDir(dir);
+    if (slideTimerRef.current) {
+      window.clearTimeout(slideTimerRef.current);
+      slideTimerRef.current = null;
+    }
+    if (reduceMotion) {
+      setActiveSlide(target);
+      setSlidePhase('in');
+      slideTimerRef.current = window.setTimeout(() => setSlidePhase('idle'), 240);
+      return;
+    }
+    setSlidePhase('out');
+    slideTimerRef.current = window.setTimeout(() => {
+      setActiveSlide(target);
+      setSlidePhase('in');
+      slideTimerRef.current = window.setTimeout(() => setSlidePhase('idle'), 780);
+    }, 250);
+  };
 
-  const localizedBadgeBottom =
-    currentSlide
-      ? !isRTL && currentSlide.badge_bottom_en
-        ? currentSlide.badge_bottom_en
-        : currentSlide.badge_bottom_ar
-      : '';
-
-  /*
-   * ==========================================================================
-   * HERO NAVIGATION
-   * ==========================================================================
-   */
+  useEffect(
+    () => () => {
+      if (slideTimerRef.current) window.clearTimeout(slideTimerRef.current);
+    },
+    []
+  );
 
   const nextSlide = () => {
     if (currentSlides.length <= 1) return;
-
-    setActiveSlide((prev) => (prev + 1) % currentSlides.length);
+    goToSlide((activeSlide + 1) % currentSlides.length, 1);
   };
 
   const prevSlide = () => {
     if (currentSlides.length <= 1) return;
-
-    setActiveSlide(
-      (prev) => (prev - 1 + currentSlides.length) % currentSlides.length
-    );
+    goToSlide((activeSlide - 1 + currentSlides.length) % currentSlides.length, -1);
   };
 
-  /*
-   * ==========================================================================
-   * HERO POINTER SWIPE / MOUSE DRAG
-   * ==========================================================================
-   */
-
-  const handleHeroPointerDown = (
-    event: React.PointerEvent<HTMLElement>
-  ) => {
+  const handleHeroPointerDown = (event: React.PointerEvent<HTMLElement>) => {
     if (currentSlides.length <= 1) return;
-
-    // Do not start swipe/drag tracking when clicking
-    // an interactive element such as slider buttons or links.
     const target = event.target as HTMLElement;
-
     if (target.closest('button, a, input, textarea, select')) {
       heroSwipeDetected.current = false;
       return;
     }
-
     heroPointerStartX.current = event.clientX;
     heroPointerStartY.current = event.clientY;
     heroPointerId.current = event.pointerId;
     heroSwipeDetected.current = false;
-
-    try {
-      event.currentTarget.setPointerCapture(event.pointerId);
-    } catch {
-      // Ignore unsupported pointer-capture errors.
-    }
   };
 
-  const handleHeroPointerMove = (
-    event: React.PointerEvent<HTMLElement>
-  ) => {
+  const handleHeroPointerMove = (event: React.PointerEvent<HTMLElement>) => {
     if (
       heroPointerStartX.current === null ||
       heroPointerStartY.current === null ||
@@ -239,47 +261,25 @@ export const HomePage: React.FC<HomePageProps> = ({
     ) {
       return;
     }
-
     const deltaX = event.clientX - heroPointerStartX.current;
     const deltaY = event.clientY - heroPointerStartY.current;
-
-    if (Math.abs(deltaY) > Math.abs(deltaX)) {
-      return;
-    }
-
+    if (Math.abs(deltaY) > Math.abs(deltaX)) return;
     if (Math.abs(deltaX) >= SWIPE_THRESHOLD) {
       heroSwipeDetected.current = true;
-
-      if (deltaX < 0) {
-        nextSlide();
-      } else {
-        prevSlide();
-      }
-
+      if (isRtl ? deltaX > 0 : deltaX < 0) nextSlide();
+      else prevSlide();
       heroPointerStartX.current = null;
       heroPointerStartY.current = null;
     }
   };
 
-  const handleHeroPointerUp = (
-    event: React.PointerEvent<HTMLElement>
-  ) => {
-    if (heroPointerId.current === event.pointerId) {
-      try {
-        event.currentTarget.releasePointerCapture(event.pointerId);
-      } catch {
-        // Ignore pointer-capture errors.
-      }
-    }
-
+  const handleHeroPointerUp = () => {
     heroPointerStartX.current = null;
     heroPointerStartY.current = null;
     heroPointerId.current = null;
   };
 
-  const handleHeroClickCapture = (
-    event: React.MouseEvent<HTMLElement>
-  ) => {
+  const handleHeroClickCapture = (event: React.MouseEvent<HTMLElement>) => {
     if (heroSwipeDetected.current) {
       event.preventDefault();
       event.stopPropagation();
@@ -287,27 +287,17 @@ export const HomePage: React.FC<HomePageProps> = ({
     }
   };
 
-  /*
-   * ==========================================================================
-   * HERO AUTOPLAY
-   * ==========================================================================
-   */
-
+  // Autoplay honors hover pause, explicit user pause (WCAG 2.2.2), and reduced motion
   useEffect(() => {
-    if (isPaused || currentSlides.length <= 1) return;
+    if (isHoverPaused || isUserPaused || currentSlides.length <= 1) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     const interval = setInterval(() => {
-      setActiveSlide((prev) => (prev + 1) % currentSlides.length);
-    }, 5000);
-
+      goToSlide((activeSlide + 1) % currentSlides.length, 1);
+    }, 6000);
     return () => clearInterval(interval);
-  }, [isPaused, currentSlides.length]);
-
-  /*
-   * ==========================================================================
-   * KEEP ACTIVE SLIDE VALID
-   * ==========================================================================
-   */
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isHoverPaused, isUserPaused, currentSlides.length, activeSlide]);
 
   useEffect(() => {
     if (activeSlide >= currentSlides.length) {
@@ -315,104 +305,38 @@ export const HomePage: React.FC<HomePageProps> = ({
     }
   }, [activeSlide, currentSlides.length]);
 
-  /*
-   * ==========================================================================
-   * VIEWPORT-AWARE MOTION
-   * ==========================================================================
-   */
-
-  useEffect(() => {
-    const motionSections = Array.from(
-      document.querySelectorAll<HTMLElement>('.oz-home-page > .oz-motion-section')
-    );
-    if (!motionSections.length) return;
-
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    if (reduceMotion.matches) return;
-
-    if (!('IntersectionObserver' in window)) {
-      motionSections.forEach((section) => section.classList.add('oz-in-view'));
-      return;
-    }
-
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        const section = entry.target as HTMLElement;
-        if (entry.isIntersecting) {
-          section.classList.add('oz-in-view');
-        } else {
-          section.classList.remove('oz-in-view');
-        }
-      });
-    }, { threshold: 0.01, rootMargin: '0px 0px -6% 0px' });
-
-    motionSections.forEach((section) => observer.observe(section));
-    return () => observer.disconnect();
-  }, [storeLoading, currentSlides.length, isLoading, reviewsLoading, products.length, reviews.length, categories.length]);
-
-  /*
-   * ==========================================================================
-   * LOAD PRODUCTS
-   * ==========================================================================
-   */
-
   const loadProducts = async () => {
     setIsLoading(true);
     setReviewsLoading(true);
     setError(null);
-
     try {
-      // Only the models the homepage actually shows: the featured ones when the
-      // admin marked any, otherwise the top of the storefront order.
       const page = await api.getProductsPage({ limit: 8, featured: 'auto' });
       setProducts(page.items);
     } catch (err: any) {
       console.error('Error fetching homepage products:', err);
-      setError(
-        err.message ||
-          t(
-            'home.error_products',
-            'Unable to load products right now.'
-          )
-      );
+      setError(err.message || t('home.error_products', 'تعذر تحميل المنتجات حاليًا.'));
       setProducts([]);
     } finally {
       setIsLoading(false);
     }
   };
 
-  /*
-   * ==========================================================================
-   * LOAD PUBLIC HOMEPAGE REVIEWS
-   * ==========================================================================
-   */
-
   const loadReviews = async () => {
     setReviewsLoading(true);
-
     try {
       const publicReviews = await api.getPublicReviews();
-
       const productMap = new Map(
         products.map((product) => [
           product.id,
-          {
-            id: product.id,
-            name: product.name,
-            slug: product.slug,
-          },
+          { id: product.id, name: product.name, slug: product.slug },
         ])
       );
-
       const homepageReviews: HomepageReview[] = publicReviews
         .map((review) => ({
           ...review,
-          product: review.product_id
-            ? productMap.get(review.product_id)
-            : undefined,
+          product: review.product_id ? productMap.get(review.product_id) : undefined,
         }))
         .slice(0, 6);
-
       setReviews(homepageReviews);
     } catch (err) {
       console.error('Error fetching homepage reviews:', err);
@@ -427,90 +351,50 @@ export const HomePage: React.FC<HomePageProps> = ({
   }, []);
 
   useEffect(() => {
-    if (!isLoading) {
-      loadReviews();
-    }
+    if (!isLoading) loadReviews();
   }, [isLoading, products]);
 
   const featuredProducts = products.some((p) => p.is_featured)
     ? products.filter((p) => p.is_featured).slice(0, 8)
     : products.slice(0, 8);
 
-  /*
-   * ==========================================================================
-   * REAL CATEGORIES
-   * ==========================================================================
-   */
-
-  const activeCategories = (categories || []).filter(
-    (category) => category.is_active !== false
-  );
-
-  /*
-   * ==========================================================================
-   * TRUST FEATURES
-   * ==========================================================================
-   */
+  const activeCategories = (categories || []).filter((c) => c.is_active !== false);
 
   const trustFeatures = [
     {
       id: 'cod',
-      title: t('home.trust.cod_title', 'Cash on Delivery'),
-      subtitle: t('home.trust.cod_subtitle', 'Cash'),
+      title: t('home.trust.cod_title', 'دفع عند الاستلام'),
+      subtitle: t('home.trust.cod_subtitle', 'كاش'),
       icon: ShieldCheck,
     },
     {
       id: 'shipping',
-      title: t('home.trust.shipping_title', 'Fast Shipping'),
-      subtitle: t(
-        'home.trust.shipping_subtitle',
-        'Across All Governorates'
-      ),
+      title: t('home.trust.shipping_title', 'شحن سريع'),
+      subtitle: t('home.trust.shipping_subtitle', 'لجميع المحافظات'),
       icon: Truck,
     },
     {
       id: 'discounts',
-      title: t('home.trust.discounts_title', 'Exclusive Discounts'),
-      subtitle: t('home.trust.discounts_subtitle', 'Limited Time'),
+      title: t('home.trust.discounts_title', 'خصومات حصرية'),
+      subtitle: t('home.trust.discounts_subtitle', 'ولمدة محدودة'),
       icon: Percent,
     },
     {
       id: 'support',
-      title: t('home.trust.support_title', 'Customer Support'),
-      subtitle: t('home.trust.support_subtitle', 'Around the Clock'),
+      title: t('home.trust.support_title', 'دعم العملاء'),
+      subtitle: t('home.trust.support_subtitle', 'على مدار الساعة'),
       icon: Headphones,
     },
   ];
 
-  /*
-   * ==========================================================================
-   * CATEGORY NAVIGATION
-   * ==========================================================================
-   */
-
   const handleCategoryNavigate = (categoryId: string) => {
-    onNavigate(
-      `/products?category=${encodeURIComponent(categoryId)}`
-    );
+    onNavigate(`/products?category=${encodeURIComponent(categoryId)}`);
   };
-
-  /*
-   * ==========================================================================
-   * REVIEW NAVIGATION
-   * ==========================================================================
-   */
 
   const handleReviewProduct = (slug?: string) => {
     if (!slug) return;
-
     onSelectProduct(slug);
   };
-
-  /*
-   * ==========================================================================
-   * REVIEW FORM
-   * ==========================================================================
-   */
 
   const openReviewForm = () => {
     setReviewMessage(null);
@@ -520,14 +404,12 @@ export const HomePage: React.FC<HomePageProps> = ({
 
   const closeReviewForm = () => {
     if (reviewSubmitting) return;
-
     setShowReviewForm(false);
     setReviewError(null);
   };
 
   const handleSubmitReview = async (e: React.FormEvent) => {
     e.preventDefault();
-
     setReviewMessage(null);
     setReviewError(null);
 
@@ -535,54 +417,27 @@ export const HomePage: React.FC<HomePageProps> = ({
     const cleanText = reviewText.trim();
 
     if (!cleanName) {
-      setReviewError(
-        t('home.review_name_required', 'Please enter your name.')
-      );
+      setReviewError(t('home.review_name_required', 'من فضلك اكتب اسمك.'));
       return;
     }
-
     if (cleanName.length < 2) {
-      setReviewError(
-        t(
-          'home.review_name_short',
-          'Name must be at least 2 characters.'
-        )
-      );
+      setReviewError(t('home.review_name_short', 'الاسم لازم يكون حرفين على الأقل.'));
       return;
     }
-
     if (!cleanText) {
-      setReviewError(
-        t(
-          'home.review_text_required',
-          'Please enter your review.'
-        )
-      );
+      setReviewError(t('home.review_text_required', 'من فضلك اكتب رأيك.'));
       return;
     }
-
     if (cleanText.length < 5) {
-      setReviewError(
-        t(
-          'home.review_text_short',
-          'Your review must be at least 5 characters.'
-        )
-      );
+      setReviewError(t('home.review_text_short', 'الرأي لازم يكون 5 حروف على الأقل.'));
       return;
     }
-
     if (reviewRating < 1 || reviewRating > 5) {
-      setReviewError(
-        t(
-          'home.review_rating_required',
-          'Please select a rating from 1 to 5 stars.'
-        )
-      );
+      setReviewError(t('home.review_rating_required', 'من فضلك اختر تقييم من 1 إلى 5 نجوم.'));
       return;
     }
 
     setReviewSubmitting(true);
-
     try {
       const result = await api.createProductReview({
         product_id: null,
@@ -590,1060 +445,1042 @@ export const HomePage: React.FC<HomePageProps> = ({
         rating: reviewRating,
         review_text: cleanText,
       });
-
       if (!result.success) {
-        throw new Error(
-          t(
-            'home.error_review',
-            'Unable to submit your review right now.'
-          )
-        );
+        throw new Error(t('home.error_review', 'تعذر إرسال رأيك حاليًا.'));
       }
-
       setReviewName('');
       setReviewRating(5);
       setReviewText('');
       setShowReviewForm(false);
-
       setReviewMessage(
-        t(
-          'home.review_success',
-          'Thank you for your review ❤️ It will be reviewed and approved before appearing on the website.'
-        )
+        t('home.review_success', 'شكرًا لرأيك سيتم مراجعته واعتماده قبل ظهوره على الموقع.')
       );
     } catch (err: any) {
       console.error('Error submitting homepage review:', err);
-
-      setReviewError(
-        err.message ||
-          t(
-            'home.error_review',
-            'Unable to submit your review right now.'
-          )
-      );
+      setReviewError(err.message || t('home.error_review', 'تعذر إرسال رأيك حاليًا.'));
     } finally {
       setReviewSubmitting(false);
     }
   };
 
-  /*
-   * ==========================================================================
-   * HERO DIRECTION
-   * ==========================================================================
-   */
+  const ForwardArrow = isRtl ? ArrowLeft : ArrowRight;
+  const PrevChevron = isRtl ? ChevronRight : ChevronLeft;
+  const NextChevron = isRtl ? ChevronLeft : ChevronRight;
 
-  const PreviousArrow = ChevronRight;
-  const NextArrow = ChevronLeft;
+  // Smart balanced column grid for featured products (no awkward half-empty desktop row!)
+  const featuredGridClass =
+    featuredProducts.length === 1
+      ? 'grid-cols-1 max-w-sm mx-auto'
+      : featuredProducts.length === 2
+      ? 'grid-cols-2 max-w-3xl mx-auto'
+      : featuredProducts.length === 3
+      ? 'grid-cols-2 lg:grid-cols-3'
+      : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4';
+
+  // If categories leave 1 orphan card on 4-col grid (e.g. 9 items), make the first card span 2 cols!
+  const hasCategoryOrphanOnDesktop = activeCategories.length >= 5 && activeCategories.length % 4 === 1;
 
   return (
-    <div className="oz-home-page space-y-8 sm:space-y-12 w-full max-w-full overflow-x-hidden">
+    <div className="oz-home-page w-full max-w-full overflow-x-clip">
       {/* =====================================================================
-          1. HERO SECTION & SLIDER
+          1. HERO SECTION — WebGL 3D Liquid-Silk Stage (fits above the fold!)
           ===================================================================== */}
-
       {storeLoading && !currentSlide && (
         <div
-          className="oz-hero-loading-reserve"
+          className={`min-h-[500px] lg:min-h-[540px] flex items-center justify-center ${
+            isDark ? 'bg-[#09090b]' : 'bg-[#f7f6f2]'
+          }`}
           aria-hidden="true"
-        />
+        >
+          <div className="w-8 h-8 rounded-full border-2 border-[var(--oz-accent)]/30 border-t-[var(--oz-accent)] animate-spin" />
+        </div>
       )}
 
       {currentSlide && (
-      <section
-        data-oz-motion="hero"
-        className={`oz-motion-section oz-hero-stage oz-hero-layout-reserved relative overflow-hidden transition-colors ${
-          isDark
-            ? 'bg-gradient-to-b from-[#111115] via-[#09090b] to-[#000000]'
-            : 'bg-gradient-to-b from-[#f3f4f6] via-[#f9fafb] to-[#ffffff]'
-        }`}
-        onMouseEnter={() => setIsPaused(true)}
-        onMouseLeave={() => setIsPaused(false)}
-        onTouchStart={() => setIsPaused(true)}
-        onTouchEnd={() => setIsPaused(false)}
-        onPointerDown={handleHeroPointerDown}
-        onPointerMove={handleHeroPointerMove}
-        onPointerUp={handleHeroPointerUp}
-        onPointerCancel={handleHeroPointerUp}
-        onClickCapture={handleHeroClickCapture}
-        style={{
-          touchAction: 'pan-y',
-          cursor:
-            currentSlides.length > 1
-              ? heroPointerId.current !== null
-                ? 'grabbing'
-                : 'grab'
-              : 'default',
-        }}
-        aria-roledescription="carousel"
-        aria-label={
-          isRTL
-            ? 'عروض وتشكيلات Outfit Zone'
-            : 'Outfit Zone offers and collections'
-        }
-      >
-        <div className="oz-hero-zone-word" data-oz-zone-parallax aria-hidden="true"><span>OUTFIT ZONE</span></div>
-        <div className="oz-hero-content relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-3 sm:py-5 lg:py-6">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 lg:gap-10 items-center">
-            <div key={`copy-${currentSlide.id}`} className="lg:col-span-6 space-y-2.5 sm:space-y-3.5 text-right order-2 lg:order-1 transition-all duration-300 oz-hero-copy oz-hero-slide-copy">
-              <div className="flex items-center justify-between text-[11px] sm:text-xs font-bold tracking-widest uppercase text-neutral-400">
-                <div className="flex items-center gap-2">
-                  <span className="w-8 h-[1px] bg-neutral-500" />
-
-                  <span className="font-mono tracking-wider">
-                    {localizedTag}
-                  </span>
-                </div>
-
-                <div className="font-mono text-xs opacity-75" dir="ltr">
-                  <span dir="ltr" style={{ unicodeBidi: 'isolate' }}>
-                    0{activeSlide + 1} / 0{currentSlides.length}
-                  </span>
-                </div>
-              </div>
-
-              <div className="space-y-0.5 sm:space-y-1 flex flex-col justify-center">
-                <h1 key={currentSlide.id} className="font-syne text-2xl xs:text-3xl sm:text-4xl lg:text-5xl font-black uppercase tracking-tight leading-[0.98] break-words hyphens-auto">
-                  <span
-                    className={`block transition-colors duration-300 ${
-                      isDark ? 'text-white' : 'text-black'
-                    }`}
-                  >
-                    {localizedTitleLine1}
-                  </span>
-                  {/* The two title lines render inline, so keep an explicit space
-                      between them or the Arabic words run together. */}
-                  {' '}
-                  <span
-                    className={`block transition-colors duration-300 ${
-                      isDark ? 'text-white' : 'text-black'
-                    }`}
-                  >
-                    {localizedTitleLine2}
-                  </span>
-                </h1>
-
-                <h2
-                  className={`text-lg sm:text-2xl lg:text-3xl font-extrabold pt-1 sm:pt-2 transition-colors duration-300 ${
-                    isDark ? 'text-neutral-100' : 'text-neutral-900'
-                  }`}
-                >
-                  {localizedSubtitle}
-                </h2>
-              </div>
-
-              <p
-                className={`text-xs sm:text-sm sm:leading-relaxed max-w-md line-clamp-2 sm:line-clamp-none transition-colors duration-300 ${
-                  isDark ? 'text-neutral-300' : 'text-neutral-600'
-                }`}
-              >
-                {localizedDescription}
-              </p>
-
-              <div className="pt-1 sm:pt-2 flex flex-wrap items-center gap-3">
-                <button
-                  onClick={() => onNavigate(currentSlide.button_link)}
-                  className={`oz-hero-cta oz-btn-press py-2.5 px-6 sm:py-3 sm:px-8 rounded-full font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2.5 shadow-md cursor-pointer ${
-                    isDark
-                      ? 'bg-white text-black hover:bg-neutral-200 shadow-white/10'
-                      : 'bg-black text-white hover:bg-neutral-800 shadow-black/20'
-                  }`}
-                >
-                  <span>{localizedCta}</span>
-                  <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-1" />
-                </button>
-              </div>
-
-              <div className="flex items-center justify-between pt-3 sm:pt-4 border-t border-neutral-200/40 dark:border-neutral-800/60 max-w-md">
-                <div
-                  className="flex items-center gap-2"
-                  role="tablist"
-                  aria-label={isRTL ? 'شرائح السلايدر' : 'Slider slides'}
-                >
-                  {currentSlides.map((slide, idx) => {
-                    const isActive = activeSlide === idx;
-
-                    const slideTitle =
-                      !isRTL && slide.title_line1_en
-                        ? slide.title_line1_en
-                        : slide.title_line1_ar;
-
-                    return (
-                      <button
-                        key={slide.id}
-                        onClick={() => setActiveSlide(idx)}
-                        role="tab"
-                        aria-selected={isActive}
-                        aria-label={
-                          isRTL
-                            ? `الشريحة ${idx + 1}: ${slideTitle}`
-                            : `Slide ${idx + 1}: ${slideTitle}`
-                        }
-                        className="min-h-[44px] min-w-[44px] p-[10px] inline-flex items-center justify-center cursor-pointer"
-                      >
-                        <span
-                          aria-hidden="true"
-                          className={`block h-2 rounded-full transition-all duration-300 ${
-                            isActive
-                              ? `w-8 ${
-                                  isDark
-                                    ? 'bg-white shadow-sm shadow-white/30'
-                                    : 'bg-black shadow-sm shadow-black/30'
-                                }`
-                              : `w-3 hover:w-5 ${
-                                  isDark
-                                    ? 'bg-neutral-700 hover:bg-neutral-500'
-                                    : 'bg-neutral-300 hover:bg-neutral-500'
-                                }`
-                          }`}
-                        />
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={prevSlide}
-                    aria-label={
-                      isRTL ? 'الشريحة السابقة' : 'Previous slide'
-                    }
-                    className={`oz-hero-nav-button w-9 h-9 rounded-full flex items-center justify-center border transition-all duration-200 cursor-pointer ${
-                      isDark
-                        ? 'border-neutral-800 bg-neutral-900/80 text-white hover:bg-white hover:text-black hover:border-white'
-                        : 'border-neutral-300 bg-white text-black hover:bg-black hover:text-white hover:border-black shadow-xs'
-                    }`}
-                  >
-                    <PreviousArrow className="w-4 h-4" />
-                  </button>
-
-                  <button
-                    onClick={nextSlide}
-                    aria-label={
-                      isRTL ? 'الشريحة التالية' : 'Next slide'
-                    }
-                    className={`oz-hero-nav-button w-9 h-9 rounded-full flex items-center justify-center border transition-all duration-200 cursor-pointer ${
-                      isDark
-                        ? 'border-neutral-800 bg-neutral-900/80 text-white hover:bg-white hover:text-black hover:border-white'
-                        : 'border-neutral-300 bg-white text-black hover:bg-black hover:text-white hover:border-black shadow-xs'
-                    }`}
-                  >
-                    <NextArrow className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <div key={`visual-${currentSlide.id}`} className="lg:col-span-6 relative order-1 lg:order-2 oz-hero-visual oz-hero-slide-visual">
-              <div
-                onClick={() => onNavigate(currentSlide.button_link)}
-                className={`group relative max-h-[260px] xs:max-h-[300px] sm:max-h-[360px] lg:max-h-[410px] aspect-[16/10] sm:aspect-[4/3.8] lg:aspect-[4/3.4] rounded-2xl sm:rounded-3xl overflow-hidden shadow-xl transition-all duration-500 border cursor-pointer ${
-                  isDark
-                    ? 'bg-neutral-900 border-neutral-800 hover:border-neutral-700'
-                    : 'bg-neutral-100 border-neutral-200 hover:border-neutral-300'
-                }`}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    onNavigate(currentSlide.button_link);
-                  }
-                }}
-                aria-label={
-                  isRTL
-                    ? `عرض ${localizedSubtitle}`
-                    : `View ${localizedSubtitle}`
-                }
-              >
-                <img
-                  key={currentSlide.image_url}
-                  src={resolveImageUrl(currentSlide.image_url)}
-                  srcSet={getResponsiveImageSrcSet(currentSlide.image_url)}
-                  sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 768px"
-                  alt={localizedSubtitle}
-                  className="oz-hero-image w-full h-full object-cover object-top sm:object-center transition-transform duration-700 ease-out group-hover:scale-105"
-                  width={1200}
-                  height={900}
-                  loading="eager"
-                  fetchPriority="high"
-                  decoding="async"
-                  draggable={false}
-                />
-
-                <div
-                  className={`absolute inset-0 pointer-events-none ${
-                    isDark
-                      ? 'bg-gradient-to-t from-black/70 via-black/10 to-transparent'
-                      : 'bg-gradient-to-t from-black/40 via-transparent to-transparent'
-                  }`}
-                />
-
-                <div className="absolute top-6 left-6 pointer-events-none select-none opacity-85 rotate-[-8deg] transition-all duration-500">
-                  <span className="font-serif italic text-lg sm:text-2xl text-white/90 drop-shadow-md">
-                    {localizedBadgeTop}
-                  </span>
-                </div>
-
-                <div className="absolute bottom-6 right-6 pointer-events-none select-none text-right transition-all duration-500">
-                  <span className="text-[10px] sm:text-xs uppercase font-mono tracking-widest text-white/90 block drop-shadow-sm">
-                    {localizedBadgeBottom}
-                  </span>
-
-                  <div className="w-8 h-0.5 bg-white/80 mt-1 mr-auto" />
-                </div>
-
-                <div className="absolute bottom-6 left-6 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                  <span className="text-[11px] font-bold px-3 py-1.5 rounded-full bg-black/75 backdrop-blur-md text-white border border-white/20">
-                    {isRTL ? 'استكشف الموديل' : 'Explore'}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-      )}
-
-      <ZoneMarquee />
-
-      {/* =====================================================================
-          2. TRUST FEATURES
-          ===================================================================== */}
-
-      <section className="oz-motion-section max-w-7xl mx-auto px-4 sm:px-6">
-        <div
-          className={`rounded-2xl p-6 sm:p-8 border grid grid-cols-2 md:grid-cols-4 gap-6 sm:gap-4 text-center divide-y md:divide-y-0 md:divide-x md:divide-x-reverse transition-colors ${
-            isDark
-              ? 'bg-[#111115] border-neutral-800 divide-neutral-800/80 text-white'
-              : 'bg-white border-neutral-200 divide-neutral-200 text-black shadow-sm'
-          }`}
+        <section
+          data-oz-motion="hero"
+          className="oz-hero-stage relative border-b border-[var(--border-main)]"
+          data-slide-phase={slidePhase}
+          data-slide-dir={slideDir === 1 ? 'next' : 'prev'}
+          onMouseEnter={() => setIsHoverPaused(true)}
+          onMouseLeave={() => setIsHoverPaused(false)}
+          onPointerDown={handleHeroPointerDown}
+          onPointerMove={handleHeroPointerMove}
+          onPointerUp={handleHeroPointerUp}
+          onPointerCancel={handleHeroPointerUp}
+          onClickCapture={handleHeroClickCapture}
+          style={
+            {
+              touchAction: 'pan-y',
+              '--oz-slide-sign': `${(isRtl ? -1 : 1) * slideDir}`,
+            } as React.CSSProperties
+          }
+          aria-roledescription="carousel"
+          aria-label={
+            isRtl ? 'عروض وتشكيلات Outfit Zone' : 'Outfit Zone offers and collections'
+          }
         >
-          {trustFeatures.map((feat) => {
-            const Icon = feat.icon;
+          {/* Real-time 3D WebGL sculpted fabric/light backdrop */}
+          <HeroWebGLCanvas isDark={isDark} />
 
-            return (
+          {/* Second WebGL plane: gold ribbon mesh drifting behind the copy */}
+          <SilkField
+            isDark={isDark}
+            variant="mesh"
+            intensity={0.9}
+            className="z-[1] hidden opacity-70 sm:block"
+          />
+
+          {/* Film grain: one inline SVG tile, keeps the large flat areas from banding */}
+          <div aria-hidden="true" className="oz-grain pointer-events-none absolute inset-0 z-[2]" />
+
+          {/* Subtle ambient radial grid texture for editorial polish */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-[1] opacity-[0.04]"
+            style={{
+              backgroundImage: isDark
+                ? 'radial-gradient(#ffffff 1px, transparent 1px)'
+                : 'radial-gradient(#111114 1px, transparent 1px)',
+              backgroundSize: '28px 28px',
+            }}
+          />
+
+          <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 pt-4 pb-10 sm:py-8 lg:py-10">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-12 items-center">
+              {/* Text Column */}
               <div
-                key={feat.id}
-                className="flex flex-col items-center justify-center pt-4 md:pt-0 first:pt-0 px-2"
+                key={`copy-${currentSlide.id}`}
+                className="lg:col-span-6 lg:pe-6 space-y-4 sm:space-y-5 text-start order-2 lg:order-1 oz-hero-slide-copy"
               >
-                <div
-                  className={`w-12 h-12 rounded-full flex items-center justify-center mb-3 transition-colors ${
-                    isDark
-                      ? 'bg-neutral-900 text-white'
-                      : 'bg-neutral-100 text-black'
-                  }`}
-                >
-                  <Icon className="w-6 h-6 stroke-[1.5]" />
+                {/* Eyebrow & Counter */}
+                <div className="flex items-center justify-between gap-4">
+                  <div className="inline-flex items-center gap-2.5 oz-accent-pill px-3 py-1 rounded-full">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--oz-accent)]" aria-hidden="true" />
+                    <span className="font-mono text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.14em]">
+                      {localizedTag}
+                    </span>
+                  </div>
+
+                  <div
+                    className={`font-mono-numbers text-xs font-semibold ${
+                      isDark ? 'text-neutral-400' : 'text-stone-500'
+                    }`}
+                    dir="ltr"
+                  >
+                    <span className={isDark ? 'text-white' : 'text-[#111114]'}>
+                      0{activeSlide + 1}
+                    </span>
+                    <span className="mx-1 opacity-50">/</span>
+                    <span>0{currentSlides.length}</span>
+                  </div>
                 </div>
 
-                <p className="text-sm sm:text-base font-bold mb-0.5">
-                  {feat.title}
-                </p>
+                {/* Headline & Subtitle */}
+                <div className="space-y-2">
+                  <h1
+                    // The headline is two spans, so its text content runs the
+                    // two lines together; the label gives assistive tech the
+                    // sentence with the space it is meant to have.
+                    aria-label={`${localizedTitleLine1} ${localizedTitleLine2 || ''}`.trim()}
+                    className={`font-syne text-[2.6rem] sm:text-5xl lg:text-[4.1rem] xl:text-[4.6rem] font-black tracking-[-0.035em] leading-[0.95] text-balance ${
+                      isDark ? 'text-white' : 'text-[#111114]'
+                    }`}
+                  >
+                    <span className="block">{localizedTitleLine1}</span>
+                    {localizedTitleLine2 && (
+                      <span className="oz-hero-outline block mt-0.5">
+                        {localizedTitleLine2}
+                      </span>
+                    )}
+                  </h1>
 
-                <p className="text-xs text-neutral-400 font-medium">
-                  {feat.subtitle}
-                </p>
+                  {localizedSubtitle && (
+                    <h2
+                      className={`text-lg sm:text-2xl font-extrabold leading-snug text-balance ${
+                        isDark ? 'text-neutral-200' : 'text-stone-800'
+                      }`}
+                    >
+                      {localizedSubtitle}
+                    </h2>
+                  )}
+                </div>
+
+                {localizedDescription && (
+                  <p
+                    className={`text-sm sm:text-[15px] leading-relaxed max-w-lg ${
+                      isDark ? 'text-neutral-300' : 'text-stone-600'
+                    }`}
+                  >
+                    {localizedDescription}
+                  </p>
+                )}
+
+                {/* Primary & Secondary CTAs */}
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => onNavigate(currentSlide.button_link)}
+                    className={`oz-btn-press group py-3 px-7 rounded-full font-extrabold text-sm flex items-center justify-center gap-2.5 shadow-lg cursor-pointer ${
+                      isDark
+                        ? 'bg-[var(--oz-accent)] text-[#111114] hover:brightness-110 shadow-black/40'
+                        : 'bg-[#111114] text-white hover:bg-stone-800 shadow-black/15'
+                    }`}
+                  >
+                    <span>{localizedCta}</span>
+                    <ForwardArrow className="w-4 h-4 transition-transform group-hover:-translate-x-0.5 rtl:group-hover:-translate-x-0.5 ltr:group-hover:translate-x-0.5" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('/products')}
+                    className={`oz-btn-press py-3 px-6 rounded-full font-bold text-sm border backdrop-blur-sm cursor-pointer ${
+                      isDark
+                        ? 'border-white/18 bg-white/6 text-white hover:bg-white/12'
+                        : 'border-black/15 bg-white/80 text-[#111114] hover:bg-white'
+                    }`}
+                  >
+                    {language === 'en' ? 'Shop All' : 'كل الموديلات'}
+                  </button>
+                </div>
+
+                {/* Carousel Controls + WCAG 2.2.2 Play/Pause Button */}
+                {currentSlides.length > 1 && (
+                  <div
+                    className={`flex items-center justify-between gap-4 pt-4 border-t max-w-lg ${
+                      isDark ? 'border-white/10' : 'border-black/10'
+                    }`}
+                  >
+                    <div
+                      className="flex items-center"
+                      role="tablist"
+                      aria-label={isRtl ? 'شرائح السلايدر' : 'Slider slides'}
+                    >
+                      {currentSlides.map((slide, idx) => {
+                        const isActive = activeSlide === idx;
+                        const slideTitle =
+                          !isRtl && slide.title_line1_en
+                            ? slide.title_line1_en
+                            : slide.title_line1_ar;
+
+                        return (
+                          <button
+                            key={slide.id}
+                            type="button"
+                            onClick={() => goToSlide(idx, idx > activeSlide ? 1 : -1)}
+                            role="tab"
+                            aria-selected={isActive}
+                            aria-label={
+                              isRtl
+                                ? `الشريحة ${idx + 1}: ${slideTitle}`
+                                : `Slide ${idx + 1}: ${slideTitle}`
+                            }
+                            className="min-h-[44px] min-w-[36px] inline-flex items-center justify-center cursor-pointer"
+                          >
+                            <span
+                              aria-hidden="true"
+                              className={`relative block h-1.5 overflow-hidden rounded-full transition-all duration-300 ${
+                                isActive
+                                  ? 'w-8 bg-[var(--oz-accent)]'
+                                  : isDark
+                                  ? 'w-2.5 bg-white/25 hover:bg-white/50'
+                                  : 'w-2.5 bg-black/20 hover:bg-black/45'
+                              }`}
+                            >
+                              {isActive && !isUserPaused && !isHoverPaused && (
+                                <span className="oz-hero-dot-progress" aria-hidden="true" />
+                              )}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setIsUserPaused((prev) => !prev)}
+                        aria-label={
+                          isUserPaused
+                            ? isRtl
+                              ? 'تشغيل التبديل التلقائي'
+                              : 'Resume autoplay'
+                            : isRtl
+                            ? 'إيقاف التبديل التلقائي مؤقتًا'
+                            : 'Pause autoplay'
+                        }
+                        className={`w-9 h-9 rounded-full flex items-center justify-center border transition-colors cursor-pointer ${
+                          isDark
+                            ? 'border-white/15 bg-white/5 text-neutral-200 hover:border-[var(--oz-accent-border)] hover:text-[var(--oz-accent)]'
+                            : 'border-black/15 bg-white/80 text-stone-700 hover:border-[var(--oz-accent-border)] hover:text-[var(--oz-accent)]'
+                        }`}
+                      >
+                        {isUserPaused ? (
+                          <Play className="w-3.5 h-3.5" />
+                        ) : (
+                          <Pause className="w-3.5 h-3.5" />
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={prevSlide}
+                        aria-label={isRtl ? 'الشريحة السابقة' : 'Previous slide'}
+                        className={`w-9 h-9 rounded-full flex items-center justify-center border transition-colors cursor-pointer ${
+                          isDark
+                            ? 'border-white/15 bg-white/5 text-white hover:bg-white hover:text-black'
+                            : 'border-black/15 bg-white/80 text-[#111114] hover:bg-[#111114] hover:text-white'
+                        }`}
+                      >
+                        <PrevChevron className="w-4 h-4" />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={nextSlide}
+                        aria-label={isRtl ? 'الشريحة التالية' : 'Next slide'}
+                        className={`w-9 h-9 rounded-full flex items-center justify-center border transition-colors cursor-pointer ${
+                          isDark
+                            ? 'border-white/15 bg-white/5 text-white hover:bg-white hover:text-black'
+                            : 'border-black/15 bg-white/80 text-[#111114] hover:bg-[#111114] hover:text-white'
+                        }`}
+                      >
+                        <NextChevron className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
-            );
-          })}
-        </div>
-      </section>
 
-      {/* =====================================================================
-          3. REAL CATEGORIES
-          ===================================================================== */}
-
-      <section className="oz-motion-section max-w-7xl mx-auto px-4 sm:px-6">
-        <div className="text-center my-6">
-          <div className="inline-flex items-center gap-3 text-lg sm:text-2xl font-black tracking-tight">
-            <span className="w-8 sm:w-12 h-[2px] bg-neutral-400 dark:bg-neutral-600" />
-            <h2 className={isDark ? 'text-white' : 'text-black'}>
-              {t('home.categories_title', 'Shop by Category')}
-            </h2>
-            <span className="w-8 sm:w-12 h-[2px] bg-neutral-400 dark:bg-neutral-600" />
-          </div>
-          <p className="mt-3 text-sm text-neutral-500">
-            {language === 'en'
-              ? 'Explore the fits and styles that match your everyday look.'
-              : 'اكتشف القصّات والستايلات اللي تناسب إطلالتك اليومية.'}
-          </p>
-        </div>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
-            {activeCategories.map((cat) => {
-              const categoryImage = cat.image_url
-                ? resolveImageUrl(cat.image_url)
-                : null;
-
-              const localizedCategoryName =
-                language === 'en'
-                  ? cat.name_en || cat.name
-                  : cat.name;
-
-              return (
+              {/* 3D Tilt Visual Showcase Card */}
+              <div
+                key={`visual-${currentSlide.id}`}
+                className="lg:col-span-6 relative order-1 lg:order-2 lg:-ms-14 xl:-ms-20 lg:z-20 oz-hero-slide-visual"
+              >
+                {currentSlides.length > 1 && nextSlideData && (
+                  <button
+                    type="button"
+                    onClick={nextSlide}
+                    className={`absolute -bottom-5 start-5 z-30 hidden lg:flex items-center gap-3 rounded-2xl border p-2.5 pe-3 backdrop-blur-xl transition-transform hover:-translate-y-0.5 cursor-pointer ${
+                      isDark
+                        ? 'border-white/12 bg-[#111116]/85 shadow-2xl shadow-black/50'
+                        : 'border-black/10 bg-white/90 shadow-xl shadow-black/10'
+                    }`}
+                    aria-label={
+                      isRtl ? 'الشريحة التالية' : 'Next slide'
+                    }
+                  >
+                    <img
+                      src={resolveImageUrl(nextSlideData.image_url)}
+                      alt=""
+                      aria-hidden="true"
+                      className="h-14 w-14 rounded-xl object-cover"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                    <span className="text-start leading-tight">
+                      <span className="block font-mono text-[9px] font-bold uppercase tracking-[0.18em] text-[var(--oz-accent)]">
+                        {isRtl ? 'التالي' : 'NEXT'}
+                      </span>
+                      <span
+                        className={`block text-xs font-bold ${
+                          isDark ? 'text-white' : 'text-[#111114]'
+                        }`}
+                      >
+                        {!isRtl && nextSlideData.title_line1_en
+                          ? nextSlideData.title_line1_en
+                          : nextSlideData.title_line1_ar}
+                      </span>
+                    </span>
+                    <span
+                      className={`flex h-7 w-7 items-center justify-center rounded-full ${
+                        isDark ? 'bg-white/10 text-white' : 'bg-black/8 text-[#111114]'
+                      }`}
+                    >
+                      <ForwardArrow className="h-3.5 w-3.5" />
+                    </span>
+                  </button>
+                )}
                 <div
-                  key={cat.id}
-                  onClick={() => handleCategoryNavigate(cat.id)}
-                  className={`group cursor-pointer oz-card-hover rounded-2xl overflow-hidden border flex flex-col ${
-                    isDark
-                      ? 'bg-[#121216] border-neutral-800 hover:border-neutral-600 shadow-md'
-                      : 'bg-white border-neutral-200 hover:border-neutral-400 hover:shadow-lg'
-                  }`}
+                  ref={heroFrameRef}
+                  onPointerMove={handleFramePointerMove}
+                  onPointerLeave={handleFramePointerLeave}
+                  onClick={() => onNavigate(currentSlide.button_link)}
                   role="button"
                   tabIndex={0}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      handleCategoryNavigate(cat.id);
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onNavigate(currentSlide.button_link);
                     }
                   }}
-                  aria-label={`${t(
-                    'home.browse_category',
-                    'Browse category'
-                  )} ${localizedCategoryName}`}
+                  aria-label={isRtl ? `عرض ${localizedSubtitle}` : `View ${localizedSubtitle}`}
+                  className={`oz-hero-3d-frame group relative -mx-4 w-[calc(100%+2rem)] sm:mx-auto sm:w-full sm:max-w-[560px] lg:max-w-none aspect-[4/5] sm:aspect-[5/4] lg:aspect-[5/4] max-h-[520px] sm:max-h-[400px] lg:max-h-[470px] rounded-none sm:rounded-3xl overflow-hidden border-x-0 border-y sm:border shadow-2xl cursor-pointer ${
+                    isDark
+                      ? 'bg-[#121216] border-white/15 hover:border-[var(--oz-accent-border)] shadow-black/60'
+                      : 'bg-white border-black/10 hover:border-[var(--oz-accent-border)] shadow-black/15'
+                  }`}
                 >
-                  <div className="relative aspect-[4/4.5] sm:aspect-[4/5] w-full overflow-hidden bg-neutral-900/10">
-                    {categoryImage ? (
-                      <img
-                        src={categoryImage}
-                        srcSet={getResponsiveImageSrcSet(cat.image_url)}
-                        sizes="(max-width: 639px) 50vw, (max-width: 1023px) 33vw, 25vw"
-                        alt={localizedCategoryName}
-                        className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500 ease-out"
-                        loading="lazy"
-                        decoding="async"
-                      />
-                    ) : (
-                      <div
-                        className={`w-full h-full flex flex-col items-center justify-center ${
-                          isDark
-                            ? 'bg-neutral-900 text-neutral-500'
-                            : 'bg-neutral-100 text-neutral-400'
-                        }`}
-                      >
-                        <span className="text-3xl font-black opacity-20">
-                          OZ
-                        </span>
+                  <img
+                    src={resolveImageUrl(currentSlide.image_url)}
+                    srcSet={getResponsiveImageSrcSet(currentSlide.image_url)}
+                    sizes="(max-width: 639px) 100vw, (max-width: 1023px) 560px, 600px"
+                    alt={localizedSubtitle || localizedTitleLine1}
+                    className="oz-hero-image w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                    width={1200}
+                    height={960}
+                    loading="eager"
+                    fetchPriority="high"
+                    decoding="async"
+                    draggable={false}
+                  />
 
-                        <span className="text-xs mt-2">
-                          {t('home.no_image', 'No image')}
-                        </span>
-                      </div>
-                    )}
+                  {/* Editorial vignette gradient for crisp badge legibility */}
+                  <div
+                    className="absolute inset-0 pointer-events-none bg-gradient-to-t from-black/65 via-black/10 to-black/20"
+                    aria-hidden="true"
+                  />
 
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                  </div>
+                  {/* Corner editorial crop ticks */}
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-4 start-4 w-5 h-5 border-t-2 border-s-2 border-[var(--oz-accent-dark)]/80 rounded-ts-sm"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute bottom-4 end-4 w-5 h-5 border-b-2 border-e-2 border-[var(--oz-accent-dark)]/80 rounded-be-sm"
+                  />
 
-                  <div className="p-3.5 sm:p-4 flex items-center justify-between">
-                    <div className="text-right min-w-0">
-                      <h3
-                        className={`text-sm sm:text-base font-bold transition-colors truncate ${
-                          isDark
-                            ? 'text-white group-hover:text-neutral-200'
-                            : 'text-black group-hover:text-neutral-800'
-                        }`}
-                      >
-                        {localizedCategoryName}
-                      </h3>
-
-                      <span className="text-[10px] sm:text-xs font-mono font-bold tracking-widest text-neutral-400 uppercase block mt-0.5">
-                        {cat.slug}
+                  {localizedBadgeTop && (
+                    <div className="absolute top-5 end-5 pointer-events-none select-none">
+                      <span className="inline-block px-3 py-1 rounded-full bg-black/55 backdrop-blur-md border border-white/20 text-[11px] font-mono font-bold tracking-wider text-white">
+                        {localizedBadgeTop}
                       </span>
                     </div>
+                  )}
 
-                    <div
-                      className={`shrink-0 w-8 h-8 rounded-full flex items-center justify-center transition-transform group-hover:-translate-x-1 ${
-                        isDark
-                          ? 'bg-neutral-800 text-white group-hover:bg-white group-hover:text-black'
-                          : 'bg-neutral-200 text-black group-hover:bg-black group-hover:text-white'
+                  {localizedBadgeBottom && (
+                    <div className="absolute bottom-5 start-5 pointer-events-none select-none text-start">
+                      <span className="text-[11px] sm:text-xs font-mono font-bold uppercase tracking-[0.18em] text-white/95 drop-shadow">
+                        {localizedBadgeBottom}
+                      </span>
+                      <div className="w-8 h-[2px] bg-[var(--oz-accent-dark)] mt-1.5" />
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Sleek Accent Marquee */}
+      <ZoneMarquee />
+
+      <div className="space-y-20 sm:space-y-28 pt-12 sm:pt-16 pb-10">
+        {/* =====================================================================
+            2. TRUST FEATURES
+            ===================================================================== */}
+        <section className="max-w-7xl mx-auto px-4 sm:px-6">
+          <div
+            data-reveal
+            className={`grid grid-cols-2 md:grid-cols-4 gap-y-7 gap-x-4 border-y py-7 ${
+              isDark
+                ? 'border-white/10 text-white'
+                : 'border-black/10 text-[#111114]'
+            }`}
+          >
+            {trustFeatures.map((feat) => {
+              const Icon = feat.icon;
+              return (
+                <div
+                  key={feat.id}
+                  className="flex items-start gap-3 px-1 text-start"
+                >
+                  <Icon className="w-4 h-4 mt-0.5 shrink-0 text-[var(--oz-accent)] stroke-[1.6]" />
+                  <div className="min-w-0">
+                    <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] mb-1">
+                      {feat.title}
+                    </p>
+                    <p
+                      className={`text-[11px] leading-snug ${
+                        isDark ? 'text-neutral-400' : 'text-stone-500'
                       }`}
                     >
-                      <ArrowRight className="w-4 h-4" />
-                    </div>
+                      {feat.subtitle}
+                    </p>
                   </div>
                 </div>
               );
             })}
           </div>
-      </section>
+        </section>
 
-      {/* =====================================================================
-          4. EDITORIAL PROMO BANNER
-          ===================================================================== */}
-
-      <section className="oz-motion-section max-w-7xl mx-auto px-4 sm:px-6">
-        <div
-          className={`relative rounded-3xl overflow-hidden border p-6 sm:p-10 lg:p-12 transition-colors ${
-            isDark
-              ? 'bg-[#111115] border-neutral-800 text-white'
-              : 'bg-neutral-900 border-neutral-800 text-white'
-          }`}
-        >
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
-            <div className="md:col-span-7 space-y-4 text-right z-10">
-              <div className="flex items-center gap-2 text-xs font-bold tracking-widest uppercase text-neutral-200">
-                <span className="w-8 h-[1px] bg-neutral-500" />
-                <span>OUTFIT ZONE</span>
-              </div>
-
-              <div className="space-y-1">
-                <p className="text-sm sm:text-base text-neutral-300 font-medium">
-                  {language === 'en'
-                    ? content?.editorial_subtitle_en ||
-                      '...More Than Just Clothes'
-                    : content?.editorial_subtitle_ar ||
-                      '...أكثر من مجرد ملابس'}
-                </p>
-
-                <h3 className="text-3xl sm:text-5xl font-black tracking-tight leading-tight">
-                  {language === 'en'
-                    ? content?.editorial_title_en ||
-                      'It is a Presence'
-                    : content?.editorial_title_ar ||
-                      'إنه حضور'}
-                </h3>
-              </div>
-
-              <p className="text-xs sm:text-sm text-neutral-200 max-w-md leading-relaxed">
-                {language === 'en'
-                  ? content?.editorial_description_en ||
-                    'Designs that reflect your modern taste, with refined details and premium cotton fabrics made for every moment of your day.'
-                  : content?.editorial_description_ar ||
-                    'تصاميم تعكس ذوقك العصري، بتفاصيل راقية وخامات قطنية فاخرة تناسب كل لحظة في يومك.'}
-              </p>
-
-              <div className="pt-2">
-                <button
-                  onClick={() => onNavigate('/about')}
-                  className="oz-btn-press py-3 px-7 rounded-full bg-white text-black font-extrabold text-xs sm:text-sm transition-all hover:bg-neutral-200 flex items-center justify-center gap-2 cursor-pointer shadow-md"
-                >
-                  <span>
-                    {language === 'en'
-                      ? content?.editorial_button_text_en ||
-                        'Discover More'
-                      : content?.editorial_button_text_ar ||
-                        'اكتشف المزيد'}
-                  </span>
-
-                  <ArrowLeft className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            <div className="md:col-span-5 relative flex justify-center md:justify-end">
-              <div className="relative w-full max-w-sm aspect-[4/3] rounded-2xl overflow-hidden border border-neutral-800 shadow-xl bg-black">
-                <img
-                  src={resolveImageUrl(
-                    content?.editorial_image_url ||
-                      '/images/hero_streetwear_editorial_1790342899745.jpg'
-                  )}
-                  srcSet={getResponsiveImageSrcSet(content?.editorial_image_url || '/images/hero_streetwear_editorial_1790342899745.jpg')}
-                  sizes="(max-width: 415px) calc(100vw - 48px), 384px"
-                  alt={
-                    language === 'en'
-                      ? content?.editorial_title_en ||
-                        'Streetwear Detail'
-                      : content?.editorial_title_ar ||
-                        'تفاصيل ستايل'
-                  }
-                  className="w-full h-full object-cover object-bottom opacity-80"
-                  loading="lazy"
-                  decoding="async"
-                />
-
-                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rotate-[-12deg] bg-black/95 text-white border-2 border-neutral-700/80 px-4 py-2 rounded shadow-2xl font-syne font-black tracking-[0.2em] text-sm text-center">
-                  <div>OUTFIT</div>
-                  <div>ZONE</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Product grid appears once real products are active. */}
         {/* =====================================================================
-            5. FEATURED PRODUCTS
+            3. CATEGORIES GRID (Zero orphan cards, clean titles, RTL arrows)
             ===================================================================== */}
-  
-        <section className="oz-motion-section max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="flex items-end justify-between mb-8">
-            <div className="text-right">
-              <span className="text-xs font-bold text-neutral-400 uppercase tracking-wider block mb-1">
-                {t('home.latest_collection', 'Latest Collection')}
-              </span>
-  
-              <h2
-                className={`text-xl sm:text-2xl font-black ${
-                  isDark ? 'text-white' : 'text-black'
+        {activeCategories.length > 0 && (
+          <section className="oz-cv-section max-w-7xl mx-auto px-4 sm:px-6">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+              <div className="text-start">
+                <span className="oz-accent-text oz-eyebrow font-mono text-[11px] font-bold uppercase tracking-[0.18em] block mb-1.5">
+                  {language === 'en' ? 'EXPLORE' : 'تصفح الأقسام'}
+                </span>
+                <h2
+                  className={`text-[1.75rem] sm:text-[2.15rem] font-black tracking-[-0.025em] leading-[1.1] ${
+                    isDark ? 'text-white' : 'text-[#111114]'
+                  }`}
+                >
+                  {t('home.categories_title', 'تسوق حسب الفئة')}
+                </h2>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => onNavigate('/products')}
+                className={`text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer self-start sm:self-auto ${
+                  isDark
+                    ? 'text-neutral-300 hover:text-[var(--oz-accent)]'
+                    : 'text-stone-600 hover:text-[var(--oz-accent)]'
                 }`}
               >
-                {t(
-                  'home.most_requested',
-                  'Most Requested Styles'
-                )}
+                <span>{t('home.view_all_products', 'عرض جميع المنتجات')}</span>
+                <ForwardArrow className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5" data-reveal>
+              {activeCategories.map((cat, idx) => {
+                // A category row can exist without a photo of its own. Fall
+                // back to the bundled cover so the grid is never four empty
+                // boxes; the -1200/-640 pair feeds the srcset below.
+                const categoryImage = cat.image_url
+                  ? resolveImageUrl(cat.image_url)
+                  : CATEGORY_COVERS[cat.slug] ?? null;
+                const localizedCategoryName =
+                  language === 'en' ? cat.name_en || cat.name : cat.name;
+                const cleanSubtitle =
+                  language === 'en'
+                    ? t('home.browse_category', 'Browse')
+                    : formatCategorySubtitle(cat.name_en, cat.slug);
+                const isWideFeature = hasCategoryOrphanOnDesktop && idx === 0;
+
+                return (
+                  <div
+                    key={cat.id}
+                    data-tilt-surface
+                    data-tilt-max="6"
+                    onClick={() => handleCategoryNavigate(cat.id)}
+                    className={`oz-tilt group cursor-pointer oz-card-hover rounded-2xl overflow-hidden border flex flex-col ${
+                      isWideFeature ? 'lg:col-span-2' : ''
+                    } ${
+                      isDark
+                        ? 'bg-[#121216] border-white/10 hover:border-[var(--oz-accent-border)]'
+                        : 'bg-white border-black/8 hover:border-[var(--oz-accent-border)]'
+                    }`}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handleCategoryNavigate(cat.id);
+                      }
+                    }}
+                    aria-label={`${t('home.browse_category', 'تصفح الفئة')} ${localizedCategoryName}`}
+                  >
+                    <div
+                      className={`relative w-full overflow-hidden ${
+                        isWideFeature
+                          ? 'aspect-[3/4.1] sm:aspect-[4/4.8] lg:aspect-[16/9.6]'
+                          : 'aspect-[3/4.1] sm:aspect-[4/4.8]'
+                      } ${isDark ? 'bg-[#18181f]' : 'bg-[#efede7]'}`}
+                    >
+                      {categoryImage ? (
+                        <img
+                          src={categoryImage}
+                          srcSet={getResponsiveImageSrcSet(categoryImage)}
+                          sizes={
+                            isWideFeature
+                              ? '(max-width: 1023px) 100vw, 50vw'
+                              : '(max-width: 639px) 50vw, 25vw'
+                          }
+                          alt={localizedCategoryName}
+                          className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500 ease-out"
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      ) : (
+                        <div
+                          className={`w-full h-full ${
+                            isDark
+                              ? 'bg-gradient-to-br from-[#1b1b22] via-[#141419] to-[#0d0d11]'
+                              : 'bg-gradient-to-br from-[#eeece6] via-[#e6e3da] to-[#dcd8ce]'
+                          }`}
+                        />
+                      )}
+                      <div
+                        className="absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                        aria-hidden="true"
+                      />
+                    </div>
+
+                    <div className="p-3.5 sm:p-4 flex flex-col items-stretch gap-3">
+                      <div className="text-start min-w-0">
+                        <h3
+                          className={`text-[12.5px] sm:text-base font-extrabold leading-snug whitespace-nowrap overflow-hidden text-ellipsis transition-colors ${
+                            isDark
+                              ? 'text-white group-hover:text-[var(--oz-accent)]'
+                              : 'text-[#111114] group-hover:text-[var(--oz-accent)]'
+                          }`}
+                        >
+                          {localizedCategoryName}
+                        </h3>
+                        {/* The English subtitle is a desktop flourish; on a
+                            phone it only produced clipped Latin fragments. */}
+                        <span
+                          className={`hidden sm:block text-[11px] font-medium mt-0.5 line-clamp-1 ${
+                            isDark ? 'text-neutral-400' : 'text-stone-500'
+                          }`}
+                        >
+                          {cleanSubtitle}
+                        </span>
+                      </div>
+
+                      <div
+                        className={`self-end shrink-0 w-9 h-9 rounded-full flex items-center justify-center transition-all duration-200 ${
+                          isDark
+                            ? 'bg-white/6 text-white group-hover:bg-[var(--oz-accent)] group-hover:text-[#111114]'
+                            : 'bg-[#f3f1eb] text-[#111114] group-hover:bg-[#111114] group-hover:text-white'
+                        }`}
+                      >
+                        <ForwardArrow className="w-4 h-4" />
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* =====================================================================
+            4. FEATURED PRODUCTS (Balanced grid — zero empty half-row!)
+            ===================================================================== */}
+        <section className="oz-cv-section max-w-7xl mx-auto px-4 sm:px-6">
+          <div className="flex items-end justify-between gap-4 mb-8">
+            <div className="text-start">
+              <span className="oz-accent-text oz-eyebrow font-mono text-[11px] font-bold uppercase tracking-[0.18em] block mb-1.5">
+                {t('home.latest_collection', 'أحدث التشكيلات')}
+              </span>
+              <h2
+                className={`text-2xl sm:text-3xl font-black tracking-tight ${
+                  isDark ? 'text-white' : 'text-[#111114]'
+                }`}
+              >
+                {t('home.most_requested', 'الموديلات الأكثر طلباً')}
               </h2>
             </div>
-  
+
             <button
+              type="button"
               onClick={() => onNavigate('/products')}
-              className="text-xs font-bold text-neutral-400 hover:text-black dark:hover:text-white flex items-center gap-1 transition-colors cursor-pointer"
+              className={`text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 ${
+                isDark
+                  ? 'text-neutral-300 hover:text-[var(--oz-accent)]'
+                  : 'text-stone-600 hover:text-[var(--oz-accent)]'
+              }`}
             >
-              <span>
-                {t(
-                  'home.view_all_products',
-                  'View All Products'
-                )}
-              </span>
-              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>{t('home.view_all_products', 'عرض جميع المنتجات')}</span>
+              <ForwardArrow className="w-3.5 h-3.5" />
             </button>
           </div>
-  
+
           {isLoading ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5" data-reveal>
               {[1, 2, 3, 4].map((i) => (
                 <div
                   key={i}
-                  className="aspect-[3/4] bg-neutral-900/10 dark:bg-neutral-900/40 rounded-2xl animate-pulse"
+                  className={`aspect-[3/4] rounded-2xl animate-pulse ${
+                    isDark ? 'bg-white/6' : 'bg-black/6'
+                  }`}
                 />
               ))}
             </div>
           ) : error ? (
-            <div className="p-8 rounded-2xl border text-center space-y-3 bg-neutral-900/10 border-neutral-200 dark:bg-neutral-900/40 dark:border-neutral-800">
+            <div
+              className={`p-8 rounded-2xl border text-center space-y-3 ${
+                isDark ? 'bg-[#121216] border-white/10' : 'bg-white border-black/10'
+              }`}
+            >
               <AlertCircle className="w-8 h-8 text-neutral-400 mx-auto" />
-  
               <p className="text-sm text-neutral-400">{error}</p>
-  
               <button
+                type="button"
                 onClick={loadProducts}
-                className="inline-flex items-center gap-2 py-2 px-5 bg-neutral-800 hover:bg-neutral-700 text-white rounded-lg text-xs font-semibold transition-colors"
+                className="inline-flex items-center gap-2 py-2.5 px-5 oz-accent-bg rounded-full text-xs font-bold cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-  
-                <span>{t('home.retry', 'Try Again')}</span>
+                <span>{t('home.retry', 'إعادة المحاولة')}</span>
               </button>
             </div>
           ) : featuredProducts.length === 0 ? (
             <div
-              className={`p-8 rounded-2xl border text-center ${
+              className={`p-8 rounded-2xl border text-center text-sm ${
                 isDark
-                  ? 'bg-neutral-900/40 border-neutral-800 text-neutral-400'
-                  : 'bg-neutral-50 border-neutral-200 text-neutral-500'
+                  ? 'bg-[#121216] border-white/10 text-neutral-400'
+                  : 'bg-white border-black/10 text-stone-500'
               }`}
             >
-              {t(
-                'home.no_products',
-                'No products available right now.'
-              )}
+              {t('home.no_products', 'لا توجد منتجات متاحة حاليًا.')}
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
-              {featuredProducts.map((product) => (
+            // On a phone the featured shelf is one row of two: fewer pieces,
+            // each one bigger, instead of a four-up wall.
+            <div className={`grid gap-3.5 sm:gap-5 ${featuredGridClass} [&>*:nth-child(n+3)]:hidden sm:[&>*:nth-child(n+3)]:block`}>
+              {featuredProducts.map((product, idx) => (
                 <ProductCard
                   key={product.id}
                   product={product}
                   onSelect={(slug) => onSelectProduct(slug)}
+                  priority={idx < 2}
                 />
               ))}
             </div>
           )}
         </section>
 
-      {/* Reviews appear after real customer reviews are approved. */}
-      {!reviewsLoading && reviews.length > 0 && (
-        <>
+        {/* =====================================================================
+            5. EDITORIAL BRAND BANNER
+            ===================================================================== */}
+        <section className="oz-cv-section max-w-7xl mx-auto px-4 sm:px-6">
+          <div className="relative rounded-3xl overflow-hidden border border-white/10 bg-[#0d0d11] text-white p-6 sm:p-10 lg:p-14" data-reveal>
+            {/* Ambient 3D dust field keeps the editorial band from reading flat */}
+            <SilkField isDark variant="mesh" intensity={0.75} className="opacity-80" />
+            {/* Warm bronze ambient light corner */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-24 -end-24 w-96 h-96 rounded-full"
+              style={{
+                background:
+                  'radial-gradient(circle, rgba(216,174,115,0.22) 0%, transparent 65%)',
+              }}
+            />
+            <div className="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12 items-center">
+              <div className="md:col-span-5 space-y-4 text-start">
+                <div className="inline-flex items-center gap-2.5 text-[11px] font-mono font-bold tracking-[0.2em] uppercase text-[#d8ae73]">
+                  <span className="w-8 h-[1px] bg-[#d8ae73]" aria-hidden="true" />
+                  <span>OUTFIT ZONE</span>
+                </div>
+
+                <div className="space-y-1">
+                  <p className="text-sm sm:text-base text-neutral-300 font-medium">
+                    {language === 'en'
+                      ? content?.editorial_subtitle_en || '...More Than Just Clothes'
+                      : content?.editorial_subtitle_ar || '...مش مجرد لبس'}
+                  </p>
+                  <h3 className="text-3xl sm:text-5xl font-black tracking-tight leading-tight text-white">
+                    {language === 'en'
+                      ? content?.editorial_title_en || 'It is a Presence'
+                      : content?.editorial_title_ar || 'ده حضور'}
+                  </h3>
+                </div>
+
+                <p className="text-sm text-neutral-300 max-w-md leading-relaxed">
+                  {language === 'en'
+                    ? content?.editorial_description_en ||
+                      'Designs that reflect your modern taste, with refined details and premium cotton fabrics made for every moment.'
+                    : content?.editorial_description_ar ||
+                      'تصاميم تعكس ذوقك العصري، بتفاصيل راقية وخامات قطنية فاخرة تناسب كل لحظة في يومك.'}
+                </p>
+
+                <div className="pt-2">
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('/about')}
+                    className="oz-btn-press py-3 px-7 rounded-full bg-[#d8ae73] text-[#111114] font-extrabold text-sm hover:brightness-110 inline-flex items-center gap-2 cursor-pointer shadow-lg shadow-black/40"
+                  >
+                    <span>
+                      {language === 'en'
+                        ? content?.editorial_button_text_en || 'Discover More'
+                        : content?.editorial_button_text_ar || 'اكتشف المزيد'}
+                    </span>
+                    <ForwardArrow className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="md:col-span-7 relative flex justify-center md:justify-stretch">
+                <div className="relative w-full max-w-sm md:max-w-none aspect-[4/5] rounded-2xl overflow-hidden border border-white/20 shadow-2xl bg-black ring-1 ring-inset ring-white/10">
+                  <img
+                    src={resolveImageUrl(
+                      content?.editorial_image_url ||
+                        '/images/editorial/brand-banner-1200.webp'
+                    )}
+                    srcSet={getResponsiveImageSrcSet(
+                      content?.editorial_image_url ||
+                        '/images/editorial/brand-banner-1200.webp'
+                    )}
+                    sizes="(max-width: 415px) calc(100vw - 48px), 384px"
+                    alt={
+                      language === 'en'
+                        ? content?.editorial_title_en || 'Streetwear Detail'
+                        : content?.editorial_title_ar || 'تفاصيل ستايل'
+                    }
+                    className="w-full h-full object-cover object-center opacity-95"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <div className="absolute bottom-4 start-4 px-3 py-1.5 rounded-lg bg-black/75 backdrop-blur-md border border-[#d8ae73]/40 font-syne font-black tracking-[0.2em] text-xs text-white">
+                    OUTFIT ZONE
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
         {/* =====================================================================
             6. CUSTOMER REVIEWS
             ===================================================================== */}
-  
-        <section className="oz-motion-section max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-5 mb-8">
-            <div className="text-right">
-              <span className="text-xs font-bold text-neutral-400 uppercase tracking-wider block mb-1">
-                {t('home.reviews_title', 'Customer Reviews')}
-              </span>
-  
-              <h2
-                className={`text-xl sm:text-2xl font-black ${
-                  isDark ? 'text-white' : 'text-black'
-                }`}
-              >
-                {t(
-                  'home.reviews_subtitle',
-                  'Real Experiences from Our Customers'
-                )}
-              </h2>
-            </div>
-  
-            {!showReviewForm && (
-              <button
-                type="button"
-                onClick={openReviewForm}
-                className={`oz-btn-press inline-flex items-center justify-center gap-2 py-3 px-6 rounded-full font-bold text-sm cursor-pointer ${
-                  isDark
-                    ? 'bg-white text-black hover:bg-neutral-200 shadow-white/10'
-                    : 'bg-black text-white hover:bg-neutral-800 shadow-black/20'
-                }`}
-              >
-                <Star className="w-4 h-4" />
-                <span>
-                  {t(
-                    'home.share_review',
-                    'Share Your Review'
-                  )}
+        {!reviewsLoading && reviews.length > 0 && (
+          <section className="oz-cv-section max-w-7xl mx-auto px-4 sm:px-6">
+            <div data-reveal className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8">
+              <div className="text-start">
+                <span className="oz-accent-text oz-eyebrow font-mono text-[11px] font-bold uppercase tracking-[0.18em] block mb-1.5">
+                  {t('home.reviews_title', 'آراء عملائنا')}
                 </span>
-              </button>
-            )}
-          </div>
-  
-          {reviewMessage && (
-            <div
-              className={`mb-6 rounded-2xl border p-4 text-sm text-right ${
-                isDark
-                  ? 'bg-neutral-900 border-neutral-800 text-neutral-200'
-                  : 'bg-neutral-50 border-neutral-200 text-neutral-700'
-              }`}
-            >
-              {reviewMessage}
-            </div>
-          )}
-  
-          {showReviewForm && (
-            <div
-              className={`mb-8 rounded-3xl border p-5 sm:p-7 ${
-                isDark
-                  ? 'bg-[#111115] border-neutral-800'
-                  : 'bg-white border-neutral-200 shadow-sm'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-4 mb-6">
-                <div className="text-right">
-                  <h3
-                    className={`text-lg font-black ${
-                      isDark ? 'text-white' : 'text-black'
-                    }`}
-                  >
-                    {t(
-                      'home.review_form_title',
-                      'Share Your Experience'
-                    )}
-                  </h3>
-  
-                  <p className="text-xs text-neutral-400 mt-1">
-                    {t(
-                      'home.review_form_desc',
-                      'Your feedback matters and helps our customers know what to expect.'
-                    )}
-                  </p>
-                </div>
-  
-                <button
-                  type="button"
-                  onClick={closeReviewForm}
-                  disabled={reviewSubmitting}
-                  aria-label={t(
-                    'home.close_review',
-                    'Close review form'
-                  )}
-                  className={`w-9 h-9 rounded-full flex items-center justify-center border transition-colors cursor-pointer ${
-                    isDark
-                      ? 'border-neutral-800 text-neutral-300 hover:bg-neutral-800'
-                      : 'border-neutral-200 text-neutral-500 hover:bg-neutral-100'
+                <h2
+                  className={`text-[1.75rem] sm:text-[2.15rem] font-black tracking-[-0.025em] leading-[1.1] ${
+                    isDark ? 'text-white' : 'text-[#111114]'
                   }`}
                 >
-                  <X className="w-4 h-4" />
-                </button>
+                  {t('home.reviews_subtitle', 'تجارب حقيقية من عملائنا')}
+                </h2>
               </div>
-  
-              <form
-                onSubmit={handleSubmitReview}
-                className="space-y-5"
-                dir="rtl"
+
+              {!showReviewForm && (
+                <button
+                  type="button"
+                  onClick={openReviewForm}
+                  className="oz-btn-press inline-flex items-center justify-center gap-2 py-2.5 px-6 rounded-full oz-accent-bg font-bold text-sm cursor-pointer self-start sm:self-auto"
+                >
+                  <Star className="w-4 h-4" />
+                  <span>{t('home.share_review', 'شاركنا رأيك')}</span>
+                </button>
+              )}
+            </div>
+
+            {reviewMessage && (
+              <div
+                className={`mb-6 rounded-2xl border p-4 text-sm text-start ${
+                  isDark
+                    ? 'bg-[#121216] border-[var(--oz-accent-border)] text-neutral-100'
+                    : 'bg-white border-[var(--oz-accent-border)] text-stone-800'
+                }`}
               >
-                <div>
-                  <label
-                    className={`block text-sm font-bold mb-2 ${
-                      isDark ? 'text-white' : 'text-black'
-                    }`}
-                  >
-                    {t('home.name', 'Name')}
-                  </label>
-  
-                  <input
-                    type="text"
-                    value={reviewName}
-                    onChange={(e) => setReviewName(e.target.value)}
-                    placeholder={t(
-                      'home.name_placeholder',
-                      'Enter your name'
-                    )}
-                    maxLength={100}
+                {reviewMessage}
+              </div>
+            )}
+
+            {showReviewForm && (
+              <div
+                className={`mb-8 rounded-3xl border p-5 sm:p-7 ${
+                  isDark ? 'bg-[#121216] border-white/10' : 'bg-white border-black/10 shadow-sm'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-4 mb-6">
+                  <div className="text-start">
+                    <h3 className={`text-lg font-black ${isDark ? 'text-white' : 'text-[#111114]'}`}>
+                      {t('home.review_form_title', 'شاركنا تجربتك')}
+                    </h3>
+                    <p className={`text-xs mt-1 ${isDark ? 'text-neutral-400' : 'text-stone-500'}`}>
+                      {t('home.review_form_desc', 'رأيك يهمنا ويساعد عملاءنا يعرفوا تجربتك.')}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={closeReviewForm}
                     disabled={reviewSubmitting}
-                    className={`w-full rounded-xl border px-4 py-3 text-sm outline-none transition-colors ${
+                    aria-label={t('home.close_review', 'إغلاق نموذج الرأي')}
+                    className={`w-9 h-9 rounded-full flex items-center justify-center border cursor-pointer ${
                       isDark
-                        ? 'bg-neutral-950 border-neutral-800 text-white placeholder:text-neutral-600 focus:border-neutral-500'
-                        : 'bg-white border-neutral-200 text-black placeholder:text-neutral-400 focus:border-neutral-500'
-                    }`}
-                  />
-                </div>
-  
-                <div>
-                  <label
-                    className={`block text-sm font-bold mb-3 ${
-                      isDark ? 'text-white' : 'text-black'
+                        ? 'border-white/12 text-neutral-300 hover:bg-white/10'
+                        : 'border-black/12 text-stone-600 hover:bg-black/5'
                     }`}
                   >
-                    {t('home.rating', 'Your Rating')}
-                  </label>
-  
-                  <div className="flex items-center gap-1" dir="ltr">
-                    {[1, 2, 3, 4, 5].map((star) => {
-                      const selected = star <= reviewRating;
-  
-                      return (
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <form onSubmit={handleSubmitReview} className="space-y-5">
+                  <div>
+                    <label className={`block text-sm font-bold mb-2 ${isDark ? 'text-white' : 'text-[#111114]'}`}>
+                      {t('home.name', 'الاسم')}
+                    </label>
+                    <input
+                      type="text"
+                      value={reviewName}
+                      onChange={(e) => setReviewName(e.target.value)}
+                      placeholder={t('home.name_placeholder', 'اكتب اسمك')}
+                      maxLength={100}
+                      disabled={reviewSubmitting}
+                      className={`w-full rounded-xl border px-4 py-3 text-sm outline-none transition-colors ${
+                        isDark
+                          ? 'bg-black/40 border-white/12 text-white placeholder:text-neutral-500 focus:border-[var(--oz-accent)]'
+                          : 'bg-[#f7f6f2] border-black/12 text-[#111114] placeholder:text-stone-500 focus:border-[var(--oz-accent)]'
+                      }`}
+                    />
+                  </div>
+
+                  <div>
+                    <label className={`block text-sm font-bold mb-2 ${isDark ? 'text-white' : 'text-[#111114]'}`}>
+                      {t('home.rating', 'تقييمك')}
+                    </label>
+                    <div className="flex items-center gap-1" dir="ltr">
+                      {[1, 2, 3, 4, 5].map((star) => (
                         <button
                           key={star}
                           type="button"
                           onClick={() => setReviewRating(star)}
                           disabled={reviewSubmitting}
-                          aria-label={t(
-                            'home.rating_aria',
-                            'Rating {star} out of 5'
-                          ).replace('{star}', String(star))}
-                          className="p-1 cursor-pointer transition-transform hover:scale-110 disabled:cursor-not-allowed"
+                          aria-label={t('home.rating_aria', 'تقييم {star} من 5').replace('{star}', String(star))}
+                          className="p-1 cursor-pointer transition-transform hover:scale-110"
                         >
                           <Star
-                            className={`w-7 h-7 transition-colors ${
-                              selected
-                                ? 'fill-yellow-400 text-yellow-400'
+                            className={`w-7 h-7 ${
+                              star <= reviewRating
+                                ? 'fill-[var(--oz-accent)] text-[var(--oz-accent)]'
                                 : isDark
-                                  ? 'text-neutral-700'
-                                  : 'text-neutral-300'
+                                ? 'text-neutral-700'
+                                : 'text-stone-300'
                             }`}
                           />
                         </button>
-                      );
-                    })}
+                      ))}
+                    </div>
                   </div>
-                </div>
-  
-                <div>
-                  <label
-                    className={`block text-sm font-bold mb-2 ${
-                      isDark ? 'text-white' : 'text-black'
-                    }`}
-                  >
-                    {t('home.review', 'Your Review')}
-                  </label>
-  
-                  <textarea
-                    value={reviewText}
-                    onChange={(e) => setReviewText(e.target.value)}
-                    placeholder={t(
-                      'home.review_placeholder',
-                      'Share your experience with Outfit Zone...'
-                    )}
-                    maxLength={1000}
-                    rows={5}
-                    disabled={reviewSubmitting}
-                    className={`w-full rounded-xl border px-4 py-3 text-sm outline-none resize-none transition-colors ${
-                      isDark
-                        ? 'bg-neutral-950 border-neutral-800 text-white placeholder:text-neutral-600 focus:border-neutral-500'
-                        : 'bg-white border-neutral-200 text-black placeholder:text-neutral-400 focus:border-neutral-500'
-                    }`}
-                  />
-  
-                  <div className="text-[10px] text-neutral-400 mt-1 text-left">
-                    {reviewText.length}/1000
+
+                  <div>
+                    <label className={`block text-sm font-bold mb-2 ${isDark ? 'text-white' : 'text-[#111114]'}`}>
+                      {t('home.review', 'رأيك')}
+                    </label>
+                    <textarea
+                      value={reviewText}
+                      onChange={(e) => setReviewText(e.target.value)}
+                      placeholder={t('home.review_placeholder', 'اكتب تجربتك مع Outfit Zone...')}
+                      maxLength={1000}
+                      rows={4}
+                      disabled={reviewSubmitting}
+                      className={`w-full rounded-xl border px-4 py-3 text-sm outline-none resize-none transition-colors ${
+                        isDark
+                          ? 'bg-black/40 border-white/12 text-white placeholder:text-neutral-500 focus:border-[var(--oz-accent)]'
+                          : 'bg-[#f7f6f2] border-black/12 text-[#111114] placeholder:text-stone-500 focus:border-[var(--oz-accent)]'
+                      }`}
+                    />
+                    <div className="text-[10px] text-neutral-400 mt-1 text-end">
+                      {reviewText.length}/1000
+                    </div>
                   </div>
-                </div>
-  
-                {reviewError && (
-                  <div
-                    className={`rounded-xl border px-4 py-3 text-sm ${
-                      isDark
-                        ? 'bg-red-950/20 border-red-900/50 text-red-300'
-                        : 'bg-red-50 border-red-200 text-red-600'
-                    }`}
-                  >
-                    {reviewError}
+
+                  {reviewError && (
+                    <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-500 dark:text-red-300">
+                      {reviewError}
+                    </div>
+                  )}
+
+                  <div className="flex flex-col sm:flex-row gap-3 sm:justify-end">
+                    <button
+                      type="button"
+                      onClick={closeReviewForm}
+                      disabled={reviewSubmitting}
+                      className={`py-2.5 px-6 rounded-full border font-bold text-sm cursor-pointer ${
+                        isDark
+                          ? 'border-white/15 text-neutral-300 hover:bg-white/6'
+                          : 'border-black/15 text-stone-700 hover:bg-black/5'
+                      }`}
+                    >
+                      {t('home.cancel', 'إلغاء')}
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={reviewSubmitting}
+                      className="py-2.5 px-7 rounded-full oz-accent-bg font-bold text-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                    >
+                      <Send className="w-4 h-4" />
+                      <span>
+                        {reviewSubmitting
+                          ? t('home.submitting', 'جاري الإرسال...')
+                          : t('home.submit_review', 'إرسال رأيي')}
+                      </span>
+                    </button>
                   </div>
-                )}
-  
-                <div className="flex flex-col sm:flex-row gap-3 sm:justify-end">
-                  <button
-                    type="button"
-                    onClick={closeReviewForm}
-                    disabled={reviewSubmitting}
-                    className={`py-3 px-6 rounded-xl border font-bold text-sm transition-colors cursor-pointer ${
-                      isDark
-                        ? 'border-neutral-800 text-neutral-300 hover:bg-neutral-900'
-                        : 'border-neutral-200 text-neutral-600 hover:bg-neutral-50'
-                    }`}
-                  >
-                    {t('home.cancel', 'Cancel')}
-                  </button>
-  
-                  <button
-                    type="submit"
-                    disabled={reviewSubmitting}
-                    className={`py-3 px-7 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
-                      isDark
-                        ? 'bg-white text-black hover:bg-neutral-200'
-                        : 'bg-black text-white hover:bg-neutral-800'
-                    }`}
-                  >
-                    <Send className="w-4 h-4" />
-  
-                    <span>
-                      {reviewSubmitting
-                        ? t('home.submitting', 'Submitting...')
-                        : t(
-                            'home.submit_review',
-                            'Submit Review'
-                          )}
-                    </span>
-                  </button>
-                </div>
-              </form>
-            </div>
-          )}
-  
-          {reviewsLoading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {[1, 2, 3].map((i) => (
-                <div
-                  key={i}
-                  className={`h-44 rounded-2xl animate-pulse ${
-                    isDark ? 'bg-neutral-900/60' : 'bg-neutral-100'
-                  }`}
-                />
-              ))}
-            </div>
-          ) : reviews.length === 0 ? (
-            <div
-              className={`rounded-2xl border p-8 text-center ${
-                isDark
-                  ? 'bg-[#111115] border-neutral-800 text-neutral-400'
-                  : 'bg-white border-neutral-200 text-neutral-500'
-              }`}
-            >
-              <Star className="w-8 h-8 mx-auto mb-4 text-neutral-400" />
-  
-              <h3
-                className={`text-base font-black ${
-                  isDark ? 'text-white' : 'text-black'
-                }`}
-              >
-                {t(
-                  'home.first_review_title',
-                  'Be the First to Share Your Experience'
-                )}
-              </h3>
-  
-              <p className="text-xs mt-2 text-neutral-400">
-                {t(
-                  'home.first_review_desc',
-                  'Tried Outfit Zone? Share your review and rating. Your review may appear here after approval.'
-                )}
-              </p>
-  
-              {!showReviewForm && (
-                <button
-                  type="button"
-                  onClick={openReviewForm}
-                  className={`mt-5 inline-flex items-center justify-center gap-2 py-3 px-6 rounded-full font-bold text-sm transition-all hover:scale-[1.02] cursor-pointer ${
-                    isDark
-                      ? 'bg-white text-black hover:bg-neutral-200'
-                      : 'bg-black text-white hover:bg-neutral-800'
-                  }`}
-                >
-                  <Star className="w-4 h-4" />
-                  <span>
-                    {t(
-                      'home.share_review',
-                      'Share Your Review'
-                    )}
-                  </span>
-                </button>
-              )}
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                </form>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5" data-reveal>
               {reviews.map((review) => {
                 const productSlug = review.product?.slug;
-  
                 return (
                   <article
                     key={review.id}
-                    onClick={() =>
-                      handleReviewProduct(productSlug)
-                    }
-                    className={`group oz-card-hover rounded-2xl border p-5 ${
+                    onClick={() => handleReviewProduct(productSlug)}
+                    className={`group oz-card-hover rounded-2xl border p-5 flex flex-col justify-between ${
                       productSlug ? 'cursor-pointer' : ''
                     } ${
                       isDark
-                        ? 'bg-[#111115] border-neutral-800 hover:border-neutral-600'
-                        : 'bg-white border-neutral-200 hover:border-neutral-400 hover:shadow-lg'
+                        ? 'bg-[#121216] border-white/10 hover:border-[var(--oz-accent-border)]'
+                        : 'bg-white border-black/8 hover:border-[var(--oz-accent-border)]'
                     }`}
                   >
-                    <div
-                      className="flex items-center gap-0.5 mb-4"
-                      dir="ltr"
-                    >
-                      {[1, 2, 3, 4, 5].map((star) => (
-                        <Star
-                          key={star}
-                          className={`w-4 h-4 ${
-                            star <= Number(review.rating)
-                              ? 'fill-yellow-400 text-yellow-400'
-                              : isDark
+                    <div>
+                      <div className="flex items-center gap-0.5 mb-3.5" dir="ltr">
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <Star
+                            key={star}
+                            className={`w-4 h-4 ${
+                              star <= Number(review.rating)
+                                ? 'fill-[var(--oz-accent)] text-[var(--oz-accent)]'
+                                : isDark
                                 ? 'text-neutral-700'
-                                : 'text-neutral-300'
-                          }`}
-                        />
-                      ))}
+                                : 'text-stone-300'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                      <p
+                        className={`text-sm leading-7 ${
+                          isDark ? 'text-neutral-200' : 'text-stone-700'
+                        }`}
+                      >
+                        "{review.review_text}"
+                      </p>
                     </div>
-  
-                    <p
-                      className={`text-sm leading-7 min-h-[84px] ${
-                        isDark
-                          ? 'text-neutral-200'
-                          : 'text-neutral-700'
-                      }`}
-                    >
-                      "{review.review_text}"
-                    </p>
-  
+
                     <div
                       className={`mt-5 pt-4 border-t flex items-center justify-between gap-3 ${
-                        isDark
-                          ? 'border-neutral-800'
-                          : 'border-neutral-200'
+                        isDark ? 'border-white/8' : 'border-black/6'
                       }`}
                     >
-                      <div className="text-right min-w-0">
-                        <p
-                          className={`text-sm font-bold truncate ${
-                            isDark ? 'text-white' : 'text-black'
-                          }`}
-                        >
+                      <div className="text-start min-w-0">
+                        <p className={`text-sm font-bold truncate ${isDark ? 'text-white' : 'text-[#111114]'}`}>
                           {review.customer_name}
                         </p>
-  
                         {review.product?.name && (
-                          <p className="text-[10px] text-neutral-400 truncate mt-0.5">
+                          <p className="text-[11px] text-neutral-400 truncate mt-0.5">
                             {review.product.name}
                           </p>
                         )}
                       </div>
-  
                       {productSlug && (
                         <div
-                          className={`shrink-0 w-8 h-8 rounded-full flex items-center justify-center transition-transform group-hover:-translate-x-1 ${
+                          className={`shrink-0 w-8 h-8 rounded-full flex items-center justify-center transition-colors ${
                             isDark
-                              ? 'bg-neutral-800 text-white group-hover:bg-white group-hover:text-black'
-                              : 'bg-neutral-100 text-black group-hover:bg-black group-hover:text-white'
+                              ? 'bg-white/6 text-white group-hover:bg-[var(--oz-accent)] group-hover:text-[#111114]'
+                              : 'bg-[#f3f1eb] text-[#111114] group-hover:bg-[#111114] group-hover:text-white'
                           }`}
                         >
-                          <ArrowLeft className="w-3.5 h-3.5" />
+                          <ForwardArrow className="w-3.5 h-3.5" />
                         </div>
                       )}
                     </div>
@@ -1651,10 +1488,9 @@ export const HomePage: React.FC<HomePageProps> = ({
                 );
               })}
             </div>
-          )}
-        </section>
-        </>
-      )}
+          </section>
+        )}
+      </div>
     </div>
   );
 };

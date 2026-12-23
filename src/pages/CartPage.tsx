@@ -31,7 +31,13 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
   const { t, language } = useLanguage();
   const { isDark } = useTheme();
 
-  const shippingFee = settings?.shipping_fee || 65;
+  // The store's shipping fee comes from the admin settings row. `??` and not
+  // `||`: a deliberate 0 (free shipping) is a real value, not a missing one.
+  const shippingFee = settings?.shipping_fee ?? 80;
+  // Only show a delivery price the store actually set. If the settings call
+  // failed we hide the shipping line and the total rather than show a guess
+  // that the order would not match.
+  const shippingKnown = settings?.shipping_fee_confirmed !== false;
   const grandTotal = subtotal - pairsOffer.discount + shippingFee;
   const totalRef = React.useRef<HTMLSpanElement>(null);
   const previousTotalRef = React.useRef<number | null>(null);
@@ -187,7 +193,9 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
             return (
               <div
                 key={item.variantId}
-                data-oz-cart-row className={`p-4 sm:p-5 rounded-2xl border flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between transition-colors ${
+                data-oz-cart-row
+                data-reveal
+                className={`p-4 sm:p-5 rounded-2xl border flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between transition-colors ${
                   isDark
                     ? 'bg-[#121216] border-neutral-800/80'
                     : 'bg-white border-neutral-200 shadow-sm'
@@ -213,7 +221,7 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
                           `/products/${item.product.slug}`
                         )
                       }
-                      className={`font-bold text-sm transition-colors text-right line-clamp-1 cursor-pointer ${
+                      className={`font-bold text-sm transition-colors text-right line-clamp-2 cursor-pointer ${
                         isDark
                           ? 'text-white hover:text-neutral-300'
                           : 'text-neutral-900 hover:text-neutral-600'
@@ -430,6 +438,7 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
 
         {/* Order Summary Sidebar */}
         <div
+          data-reveal
           className={`lg:col-span-4 p-5 sm:p-6 rounded-2xl border space-y-6 sticky top-24 ${
             isDark
               ? 'bg-[#121216] border-neutral-800'
@@ -479,25 +488,28 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
               </div>
             )}
 
-            <div className="flex items-center justify-between">
-              <span>
-                {t(
-                  'cart.shipping',
-                  'Shipping & Delivery:'
-                )}
-              </span>
+            {shippingKnown && (
+              <div className="flex items-center justify-between">
+                <span>
+                  {t(
+                    'cart.shipping',
+                    'Shipping & Delivery:'
+                  )}
+                </span>
 
-              <span
-                className={`font-mono-numbers ${
-                  isDark
-                    ? 'text-neutral-200'
-                    : 'text-neutral-700'
-                }`}
-              >
-                {formatPrice(shippingFee, language)}
-              </span>
-            </div>
+                <span
+                  className={`font-mono-numbers ${
+                    isDark
+                      ? 'text-neutral-200'
+                      : 'text-neutral-700'
+                  }`}
+                >
+                  {formatPrice(shippingFee, language)}
+                </span>
+              </div>
+            )}
 
+            {shippingKnown ? (
             <div
               className={`pt-3 border-t flex items-baseline justify-between text-base ${
                 isDark
@@ -535,6 +547,21 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
                 </span>
               </div>
             </div>
+            ) : (
+              <div
+                className={`pt-3 border-t text-[11px] leading-relaxed ${
+                  isDark
+                    ? 'border-neutral-800 text-neutral-400'
+                    : 'border-neutral-100 text-neutral-500'
+                }`}
+                style={{ paddingRight: '4.75rem' }}
+              >
+                {t(
+                  'cart.total_pending',
+                  'Shipping and the total appear once the store data loads.'
+                )}
+              </div>
+            )}
           </div>
 
           <div className="space-y-3 pt-2">

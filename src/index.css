@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Bind Tailwind v4 dark: utilities to the explicit .dark class toggled by ThemeContext. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @layer base {
   *,
   ::before,
@@ -9,88 +12,127 @@
 
   :root {
     font-family: 'Cairo', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    --bg-main: #f9f9fb;
-    --text-main: #09090b;
+    color-scheme: light dark;
+
+    /* Layout spacing vars for mobile bottom nav and floating controls */
     --bottom-nav-height: 0px;
     --social-bar-height: 0px;
-    --social-bar-bottom: 24px;
-    --whatsapp-btn-bottom: calc(
-      var(--social-bar-bottom) +
-      var(--social-bar-height, 0px) +
-      12px
-    );
+    --social-bar-bottom: 20px;
+    --whatsapp-btn-bottom: 20px;
+
+    /* Brand accent — Burnished Bronze (light) / Brushed Champagne Sand (dark) */
+    --oz-accent-light: #8c6227;
+    --oz-accent-dark: #d8ae73;
+    --oz-accent: var(--oz-accent-light);
+    --oz-accent-soft: rgba(140, 98, 39, 0.11);
+    --oz-accent-border: rgba(140, 98, 39, 0.3);
+    --oz-accent-ink: #fdfcfa;
+
+    /* Surfaces & typography (light default fallback) */
+    --bg-main: #f7f6f2;
+    --bg-elevated: #ffffff;
+    --bg-subtle: #efede7;
+    --text-main: #111114;
+    --text-muted: #57534e;
+    --border-main: rgba(17, 17, 20, 0.09);
+    --border-strong: rgba(17, 17, 20, 0.18);
+    --scrollbar-track: #efede7;
+    --scrollbar-thumb: #9e9990;
   }
 
   @media (max-width: 767px) {
     :root {
-      --bottom-nav-height: calc(
-        56px + max(env(safe-area-inset-bottom, 0px), 8px)
-      );
-      --social-bar-bottom: calc(var(--bottom-nav-height) + 10px);
-      --whatsapp-btn-bottom: calc(
-        var(--social-bar-bottom) +
-        var(--social-bar-height, 0px) +
-        12px
-      );
+      --bottom-nav-height: calc(56px + max(env(safe-area-inset-bottom, 0px), 8px));
+      --social-bar-bottom: calc(var(--bottom-nav-height) + 12px);
+      --whatsapp-btn-bottom: calc(var(--bottom-nav-height) + 12px);
     }
   }
 
   html.light {
-    --bg-main: #f9f9fb;
-    --text-main: #09090b;
+    color-scheme: light;
+    --bg-main: #f7f6f2;
+    --bg-elevated: #ffffff;
+    --bg-subtle: #efede7;
+    --text-main: #111114;
+    --text-muted: #57534e;
+    --border-main: rgba(17, 17, 20, 0.09);
+    --border-strong: rgba(17, 17, 20, 0.2);
+    --oz-accent: var(--oz-accent-light);
+    --oz-accent-soft: rgba(140, 98, 39, 0.1);
+    --oz-accent-border: rgba(140, 98, 39, 0.32);
+    --oz-accent-ink: #fdfcfa;
+    --scrollbar-track: #efede7;
+    --scrollbar-thumb: #8f8a82;
   }
 
   html.dark {
+    color-scheme: dark;
     --bg-main: #09090b;
-    --text-main: #f4f4f5;
+    --bg-elevated: #121216;
+    --bg-subtle: #18181d;
+    --text-main: #f4f3ef;
+    --text-muted: #a1a1aa;
+    --border-main: rgba(255, 255, 255, 0.09);
+    --border-strong: rgba(255, 255, 255, 0.2);
+    --oz-accent: var(--oz-accent-dark);
+    --oz-accent-soft: rgba(216, 174, 115, 0.13);
+    --oz-accent-border: rgba(216, 174, 115, 0.35);
+    --oz-accent-ink: #111114;
+    --scrollbar-track: #0f0f13;
+    --scrollbar-thumb: #52525b;
   }
 
   html {
-    overflow-x: hidden;
+    overflow-x: clip;
     max-width: 100vw;
     width: 100%;
     -webkit-text-size-adjust: 100%;
+    accent-color: var(--oz-accent);
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+    scrollbar-width: thin;
+  }
+
+  @supports not (scrollbar-color: auto) {
+    html {
+      scrollbar-width: auto;
+    }
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--scrollbar-track);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--scrollbar-thumb);
+      border-radius: 4px;
+    }
   }
 
   body {
     background-color: var(--bg-main);
     color: var(--text-main);
-    overflow-x: hidden;
+    overflow-x: clip;
     max-width: 100vw;
     width: 100%;
     position: relative;
-    transition:
-      background-color 0.2s ease,
-      color 0.2s ease;
+    transition: background-color 0.2s ease, color 0.2s ease;
   }
 
   #root {
-    overflow-x: hidden;
+    overflow-x: clip;
     max-width: 100%;
     width: 100%;
     min-height: 100vh;
   }
 
-  /* Custom scrollbar */
-  ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-  }
-
-  ::-webkit-scrollbar-track {
-    background: var(--bg-main);
-  }
-
-  ::-webkit-scrollbar-thumb {
-    background: rgba(120, 120, 120, 0.3);
-    border-radius: 3px;
-  }
-
-  ::-webkit-scrollbar-thumb:hover {
-    background: rgba(120, 120, 120, 0.5);
+  ::selection {
+    background-color: var(--oz-accent);
+    color: var(--oz-accent-ink);
   }
 }
 
+/* Brand typography utilities */
 .font-syne {
   font-family: 'Syne', sans-serif;
 }
@@ -100,58 +142,32 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ==============================================================================
-   Outfit Zone Modern Premium Animations & Micro-Interactions
-   ============================================================================== */
+.oz-accent-text {
+  color: var(--oz-accent);
+}
+
+.oz-accent-bg {
+  background-color: var(--oz-accent);
+  color: var(--oz-accent-ink);
+}
+
+.oz-accent-pill {
+  background-color: var(--oz-accent-soft);
+  border: 1px solid var(--oz-accent-border);
+  color: var(--oz-accent);
+}
+
+/* ============================================================================
+   Clean, Compositor-Only Motion System
+   - Strictly animates transform & opacity (no blur/filter animation jank)
+   - Never hides LCP hero image or headline behind opacity: 0 on first paint
+   - Opts into motion via prefers-reduced-motion: no-preference
+   ============================================================================ */
 
 @keyframes ozFadeIn {
   from {
     opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes ozScaleIn {
-  from {
-    opacity: 0;
-    transform: scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes ozPulseGlow {
-  0%, 100% {
-    box-shadow: 0 0 0 0 rgba(37, 211, 102, 0.4);
-  }
-  50% {
-    box-shadow: 0 0 0 6px rgba(37, 211, 102, 0);
-  }
-}
-
-.animate-fade-in {
-  animation: ozFadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-.animate-scale-in {
-  animation: ozScaleIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-.pulse-glow {
-  animation: ozPulseGlow 2.5s infinite ease-in-out;
-}
-
-/* Small, one-time entrance motion for the hero only (not every product card). */
-@keyframes ozHeroReveal {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 12px, 0);
+    transform: translate3d(0, 8px, 0);
   }
   to {
     opacity: 1;
@@ -159,1117 +175,294 @@
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .oz-hero-copy {
-    animation: ozHeroReveal 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
-  }
-
-  .oz-hero-visual {
-    animation: ozHeroReveal 0.48s cubic-bezier(0.16, 1, 0.3, 1) 0.06s both;
-  }
-}
-
-/* Touch devices should not trigger hover lifts that can feel sticky. */
-@media (hover: none) {
-  .oz-card-hover:hover,
-  .oz-btn-press:hover {
-    transform: none;
-  }
-}
-
-/* Card subtle lift on hover */
-.oz-card-hover {
-  /* Avoid reserving a GPU layer for every card on mobile. */
-  transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease;
-}
-.oz-card-hover:hover {
-  transform: translateY(-4px);
-}
-.oz-card-hover:active {
-  transform: scale(0.98);
-}
-
-/* Button smooth haptic-like press */
-.oz-btn-press {
-  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.15s ease;
-}
-.oz-btn-press:hover {
-  transform: translateY(-1.5px);
-}
-.oz-btn-press:active {
-  transform: scale(0.96);
-}
-
-/* Respect user's motion preferences */
-@media (prefers-reduced-motion: reduce) {
-  *, ::before, ::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-  .animate-fade-in,
-  .animate-scale-in,
-  .pulse-glow,
-  .oz-card-hover,
-  .oz-btn-press {
-    animation: none !important;
-    transform: none !important;
-    transition: none !important;
-  }
-}
-
-/* Outfit Zone cinematic streetwear hero motion — isolated from page scrolling. */
-@keyframes ozHeroAtmosphere {
-  0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: .32; }
-  50% { transform: translate3d(1.5%, -1%, 0) scale(1.08); opacity: .58; }
-}
-@keyframes ozHeroSweep {
-  0% { transform: translateX(-140%) skewX(-18deg); opacity: 0; }
-  18% { opacity: .32; }
-  55%, 100% { transform: translateX(220%) skewX(-18deg); opacity: 0; }
-}
-@keyframes ozHeroTitleIn {
-  from { opacity: 0; transform: translate3d(0, 26px, 0); filter: blur(7px); }
-  to { opacity: 1; transform: translate3d(0, 0, 0); filter: blur(0); }
-}
-@keyframes ozHeroAccentIn {
-  from { opacity: 0; transform: translate3d(0, 14px, 0); }
-  to { opacity: 1; transform: translate3d(0, 0, 0); }
-}
-@keyframes ozHeroFloat {
-  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
-  50% { transform: translate3d(0, -9px, 0) rotate(.35deg); }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .oz-hero-stage::before {
-    content: "";
-    position: absolute;
-    z-index: 0;
-    pointer-events: none;
-    width: min(76vw, 760px);
-    aspect-ratio: 1;
-    border-radius: 50%;
-    inset-inline-start: -24%;
-    top: -38%;
-    background: radial-gradient(circle, rgba(160,160,160,.17) 0%, rgba(120,120,120,.07) 38%, transparent 70%);
-    animation: ozHeroAtmosphere 9s ease-in-out infinite;
-  }
-  .oz-hero-stage::after {
-    content: "";
-    position: absolute;
-    z-index: 1;
-    pointer-events: none;
-    width: 24%;
-    height: 150%;
-    top: -20%;
-    inset-inline-start: 0;
-    background: linear-gradient(90deg, transparent, rgba(255,255,255,.11), transparent);
-    animation: ozHeroSweep 8s ease-in-out 1.2s infinite;
-  }
-  .oz-hero-stage > div {
-    position: relative;
-    z-index: 2;
-  }
-  .oz-hero-copy > div:nth-child(1) { animation: ozHeroAccentIn .65s cubic-bezier(.2,.75,.2,1) both; }
-  .oz-hero-copy h1 span:first-child { animation: ozHeroTitleIn .8s cubic-bezier(.2,.75,.2,1) .08s both; }
-  .oz-hero-copy h1 span:last-child { animation: ozHeroTitleIn .8s cubic-bezier(.2,.75,.2,1) .2s both; }
-  .oz-hero-copy h2 { animation: ozHeroAccentIn .75s cubic-bezier(.2,.75,.2,1) .3s both; }
-  .oz-hero-copy > p { animation: ozHeroAccentIn .75s cubic-bezier(.2,.75,.2,1) .4s both; }
-  .oz-hero-copy > div:last-child { animation: ozHeroAccentIn .75s cubic-bezier(.2,.75,.2,1) .5s both; }
-  .oz-hero-visual { animation: ozHeroFloat 6s ease-in-out 1s infinite; }
-  .oz-card-hover { transition: transform .32s cubic-bezier(.2,.75,.2,1), border-color .25s ease, box-shadow .3s ease; }
-  .oz-card-hover:hover { box-shadow: 0 16px 36px rgba(0,0,0,.12); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .oz-hero-stage::before, .oz-hero-stage::after { display: none; }
-}
-
-
-/* Viewport-gated cinematic motion: no continuous effects off-screen. */
-@keyframes ozSectionEnergy {
-  0% { opacity: 0; transform: translate3d(0, 24px, 0) scale(.985); filter: saturate(.75); }
-  65% { opacity: 1; transform: translate3d(0, -2px, 0) scale(1.003); filter: saturate(1.12); }
-  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: saturate(1); }
-}
-@keyframes ozHeroLightSweep {
-  0% { transform: translate3d(-160%,0,0) skewX(-20deg); opacity: 0; }
-  18% { opacity: .42; }
-  55%,100% { transform: translate3d(240%,0,0) skewX(-20deg); opacity: 0; }
-}
-@keyframes ozHeroOrbit {
-  0%,100% { transform: rotate(0deg) scale(1); }
-  50% { transform: rotate(7deg) scale(1.08); }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .oz-motion-section > .oz-motion-content {
+@keyframes ozScaleIn {
+  from {
     opacity: 0;
-    transform: translate3d(0, 22px, 0);
+    transform: scale(0.97);
   }
-  .oz-motion-section.oz-in-view > .oz-motion-content {
-    animation: ozSectionEnergy .85s cubic-bezier(.16,1,.3,1) both;
-  }
-  .oz-hero-stage::after {
-    animation: none;
-    opacity: 0;
-  }
-  .oz-hero-stage.oz-in-view::after {
-    animation: ozHeroLightSweep 2.8s cubic-bezier(.2,.7,.2,1) .25s both;
-  }
-  .oz-hero-stage::before {
-    animation: none;
-    transform: scale(.94);
-  }
-  .oz-hero-stage.oz-in-view::before {
-    animation: ozHeroOrbit 7s ease-in-out infinite;
-  }
-  /* Never let a paused entrance animation leave hero content transparent. */
-  .oz-hero-stage:not(.oz-in-view) .oz-hero-copy {
-    animation: none !important;
-    opacity: 1 !important;
-    transform: none !important;
-    filter: none !important;
-  }
-  .oz-hero-stage:not(.oz-in-view) .oz-hero-visual {
-    animation-play-state: paused !important;
-  }
-  .oz-hero-stage.oz-in-view .oz-hero-copy {
-    animation: ozHeroReveal 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .oz-motion-section > .oz-motion-content { opacity: 1; transform: none; }
-}
-
-
-/* ==============================================================================
-   OUTFIT ZONE MOTION SYSTEM — viewport-aware, GPU-friendly, reduced-motion safe
-   ============================================================================== */
-@keyframes ozPageEnter {
-  from { opacity: .7; translate: 0 12px; }
-  to { opacity: 1; translate: 0 0; }
-}
-@keyframes ozSectionEnter {
-  0% { opacity: .45; translate: 0 24px; scale: .99; }
-  72% { opacity: 1; translate: 0 -2px; scale: 1.002; }
-  100% { opacity: 1; translate: 0 0; scale: 1; }
-}
-@keyframes ozCardEnter {
-  from { opacity: .35; translate: 0 18px; scale: .985; }
-  to { opacity: 1; translate: 0 0; scale: 1; }
-}
-@keyframes ozHeroCardReveal {
-  from { opacity: .75; scale: .975; translate: 0 10px; }
-  to { opacity: 1; scale: 1; translate: 0 0; }
-}
-@keyframes ozHeroImageFade {
-  from { opacity: .55; }
-  to { opacity: 1; }
-}
-@keyframes ozHeroImageSweep {
-  0% { translate: -180% 0; opacity: 0; }
-  12% { opacity: .72; }
-  42%, 100% { translate: 420% 0; opacity: 0; }
-}
-@keyframes ozHeroFrame {
-  0%, 100% { opacity: .28; scale: .985; rotate: -1deg; }
-  50% { opacity: .78; scale: 1.015; rotate: 1deg; }
-}
-@keyframes ozHeroGlow {
-  0%, 100% { opacity: .38; scale: .94; }
-  50% { opacity: .8; scale: 1.08; }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  /* Route entrances are driven by GSAP on the keyed route root.
-     Avoid animating every direct child of main (including the scroll-progress element). */
-  .oz-route-motion-root {
-    will-change: transform, opacity;
-  }
-
-  /* The content stays visible by default; motion only starts after observation. */
-  .oz-home-page > .oz-motion-section > div:first-child {
+  to {
     opacity: 1;
-    translate: 0 0;
-    scale: 1;
+    transform: scale(1);
   }
-  .oz-home-page > .oz-motion-section:not(.oz-hero-stage).oz-in-view > div:first-child {
-    animation: ozSectionEnter .72s cubic-bezier(.16, 1, .3, 1) both;
-  }
+}
 
-  /* The hero has its own keyed per-slide animation; do not animate its entire
-     layout wrapper at the same time, which can cause visual ghosting on desktop. */
-  .oz-home-page > .oz-hero-stage > div:first-child,
-  .oz-home-page > .oz-hero-stage.oz-in-view > div:first-child {
-    animation: none !important;
+@keyframes ozScrollProgress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes ozMarqueeSlide {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes ozHeroSlideSwap {
+  from {
+    opacity: 0.72;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
     opacity: 1;
-    translate: none;
-    scale: none;
-    transform: none;
-  }
-
-  /* Cards animate individually only while actually visible, across every product grid. */
-  .oz-card-motion-in-view {
-    animation: ozCardEnter .58s cubic-bezier(.16, 1, .3, 1) both;
-  }
-  .oz-card-motion-in-view:nth-child(1) { animation-delay: .03s; }
-  .oz-card-motion-in-view:nth-child(2) { animation-delay: .08s; }
-  .oz-card-motion-in-view:nth-child(3) { animation-delay: .13s; }
-  .oz-card-motion-in-view:nth-child(4) { animation-delay: .18s; }
-  .oz-card-motion-in-view:nth-child(5) { animation-delay: .23s; }
-  .oz-card-motion-in-view:nth-child(6) { animation-delay: .28s; }
-  .oz-card-motion-in-view:nth-child(7) { animation-delay: .33s; }
-  .oz-card-motion-in-view:nth-child(8) { animation-delay: .38s; }
-
-  /* Make the hero artwork itself visibly cinematic, not just its background. */
-  .oz-hero-stage::before {
-    background: radial-gradient(circle, rgba(255,255,255,.24) 0%, rgba(150,150,150,.11) 38%, transparent 72%);
-  }
-  .oz-hero-stage:not(.oz-in-view)::before,
-  .oz-hero-stage:not(.oz-in-view)::after {
-    animation: none !important;
-  }
-  .oz-hero-stage.oz-in-view .oz-hero-visual > div {
-    animation: ozHeroCardReveal .78s cubic-bezier(.16, 1, .3, 1) both;
-  }
-  .oz-hero-stage.oz-in-view .oz-hero-image {
-    animation: ozHeroImageFade .7s ease-out both;
-  }
-  .oz-hero-visual {
-    isolation: isolate;
-  }
-  .oz-hero-visual::before {
-    content: "";
-    position: absolute;
-    z-index: 0;
-    pointer-events: none;
-    inset: 10% 5%;
-    border-radius: 35%;
-    background: radial-gradient(ellipse, rgba(255,255,255,.24), rgba(130,130,130,.1) 42%, transparent 72%);
-    opacity: .38;
-  }
-  .oz-hero-visual::after {
-    content: "";
-    position: absolute;
-    z-index: 2;
-    pointer-events: none;
-    inset: 5% -3%;
-    border: 1px solid rgba(170,170,170,.48);
-    border-radius: 2rem;
-    opacity: 0;
-    transform-origin: center;
-  }
-  .oz-hero-stage.oz-in-view .oz-hero-visual::before {
-    animation: ozHeroGlow 5.2s ease-in-out infinite;
-  }
-  .oz-hero-stage.oz-in-view .oz-hero-visual::after {
-    animation: ozHeroFrame 6.4s ease-in-out infinite;
-  }
-  .oz-hero-stage:not(.oz-in-view) .oz-hero-visual::before {
-    animation: none;
-  }
-  .oz-hero-stage:not(.oz-in-view) .oz-hero-visual::after {
-    animation: none;
-    opacity: 0;
-  }
-  .oz-hero-visual > div::after {
-    content: "";
-    position: absolute;
-    z-index: 4;
-    pointer-events: none;
-    top: -18%;
-    bottom: -18%;
-    left: -45%;
-    width: 34%;
-    opacity: 0;
-    background: linear-gradient(90deg, transparent, rgba(255,255,255,.08), rgba(255,255,255,.48), rgba(255,255,255,.08), transparent);
-    transform: skewX(-18deg);
-  }
-  .oz-hero-stage.oz-in-view .oz-hero-visual > div::after {
-    animation: ozHeroImageSweep 4.8s cubic-bezier(.2, .7, .2, 1) .45s infinite;
-  }
-  .oz-hero-stage:not(.oz-in-view) .oz-hero-visual > div::after {
-    animation: none;
-    opacity: 0;
-  }
-
-  /* If the observer hasn't attached yet, text remains readable rather than hidden. */
-  .oz-hero-stage:not(.oz-in-view) .oz-hero-copy > div:first-child,
-  .oz-hero-stage:not(.oz-in-view) .oz-hero-copy h1 span,
-  .oz-hero-stage:not(.oz-in-view) .oz-hero-copy h2,
-  .oz-hero-stage:not(.oz-in-view) .oz-hero-copy > p,
-  .oz-hero-stage:not(.oz-in-view) .oz-hero-copy > div:last-child {
-    animation: none !important;
-    opacity: 1 !important;
-    translate: 0 0 !important;
-    transform: none !important;
-    filter: none !important;
+    transform: translate3d(0, 0, 0);
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  /* Keep the decorative layers, but don't animate them or hide any content. */
-  main > div,
-  .oz-home-page > .oz-motion-section > div:first-child,
-  .oz-home-page > .oz-motion-section.oz-in-view > div:first-child,
-  .oz-card-motion-in-view,
-  .oz-hero-stage.oz-in-view .oz-hero-visual > div,
-  .oz-hero-stage.oz-in-view .oz-hero-image,
-  .oz-hero-stage.oz-in-view .oz-hero-visual::before,
-  .oz-hero-stage.oz-in-view .oz-hero-visual::after,
-  .oz-hero-stage.oz-in-view .oz-hero-visual > div::after {
-    animation: none !important;
+@keyframes ozHeroImgSettle {
+  from {
+    opacity: 0.85;
+    transform: scale(1.03);
+  }
+  to {
     opacity: 1;
-    translate: none;
-    scale: none;
-    rotate: none;
+    transform: scale(1);
   }
 }
 
-
-/* Navigation motion and light-theme contrast fixes */
-@keyframes ozMenuPanelEnter {
-  from { opacity: 0; transform: translate3d(0, -12px, 0) scale(.985); }
-  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
-}
-@keyframes ozMenuLinkEnter {
-  from { opacity: 0; transform: translate3d(12px, 0, 0); }
-  to { opacity: 1; transform: translate3d(0, 0, 0); }
-}
-@keyframes ozMenuIconPop {
-  from { opacity: .55; transform: rotate(-35deg) scale(.75); }
-  to { opacity: 1; transform: rotate(0) scale(1); }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .oz-menu-panel {
-    transform-origin: top right;
-    animation: ozMenuPanelEnter .28s cubic-bezier(.16, 1, .3, 1) both;
-  }
-  .oz-menu-link {
-    animation: ozMenuLinkEnter .3s cubic-bezier(.16, 1, .3, 1) both;
-  }
-  header button[aria-controls="oz-navigation-menu"] svg {
-    animation: ozMenuIconPop .22s cubic-bezier(.16, 1, .3, 1) both;
-  }
-  .oz-menu-link:hover {
-    transform: translateX(-3px);
-  }
-  .oz-menu-link svg {
-    transition: transform .2s ease, color .2s ease;
-  }
-  .oz-menu-link:hover svg {
-    transform: translateX(-3px);
-  }
-
-  /* In light mode, use dark ink for cinematic lighting so it remains visible. */
-  html.light .oz-hero-stage::before {
-    background: radial-gradient(circle, rgba(15, 23, 42, .16) 0%, rgba(71, 85, 105, .09) 38%, transparent 72%);
-  }
-  html.light .oz-hero-stage::after {
-    background: linear-gradient(90deg, transparent, rgba(15, 23, 42, .2), rgba(255, 255, 255, .65), rgba(15, 23, 42, .12), transparent);
-  }
-  html.light .oz-hero-visual::before {
-    background: radial-gradient(ellipse, rgba(15, 23, 42, .17), rgba(100, 116, 139, .1) 42%, transparent 72%);
-  }
-  html.light .oz-hero-visual::after {
-    border-color: rgba(15, 23, 42, .35);
-  }
-  html.light .oz-hero-visual > div::after {
-    background: linear-gradient(90deg, transparent, rgba(15, 23, 42, .1), rgba(255, 255, 255, .85), rgba(15, 23, 42, .1), transparent);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .oz-menu-panel,
-  .oz-menu-link,
-  header button[aria-controls="oz-navigation-menu"] svg {
-    animation: none !important;
-    transform: none !important;
-  }
-  .oz-menu-link {
-    opacity: 1 !important;
-  }
-}
-
-
-/* Per-slide hero motion: replays on manual, autoplay, swipe, and keyboard changes. */
-@keyframes ozHeroSlideCopyEnter {
-  0% { opacity: 0; transform: translate3d(0, 24px, 0) scale(.975); filter: blur(5px); }
-  70% { opacity: 1; transform: translate3d(0, -2px, 0) scale(1.005); filter: blur(0); }
-  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: none; }
-}
-@keyframes ozHeroSlideItemEnter {
-  from { opacity: 0; transform: translate3d(0, 18px, 0); filter: blur(3px); }
-  to { opacity: 1; transform: translate3d(0, 0, 0); filter: blur(0); }
-}
-@keyframes ozHeroSlideImageEnter {
-  0% { opacity: .35; transform: scale(1.055); filter: saturate(.75) contrast(.94); }
-  65% { opacity: 1; filter: saturate(1.12) contrast(1.02); }
-  100% { opacity: 1; transform: scale(1); filter: saturate(1) contrast(1); }
-}
-@media (prefers-reduced-motion: no-preference) {
-  /* These elements are keyed by slide ID, so the entrance replays on every slide change. */
-  .oz-hero-stage .oz-hero-slide-copy {
-    animation: ozHeroSlideCopyEnter .68s cubic-bezier(.16, 1, .3, 1) both !important;
-    will-change: opacity, transform, filter;
-  }
-  .oz-hero-stage .oz-hero-slide-copy > div:first-child {
-    animation: ozHeroSlideItemEnter .46s cubic-bezier(.16, 1, .3, 1) .03s both !important;
-  }
-  .oz-hero-stage .oz-hero-slide-copy h1 span:first-child {
-    animation: ozHeroSlideItemEnter .56s cubic-bezier(.16, 1, .3, 1) .07s both !important;
-  }
-  .oz-hero-stage .oz-hero-slide-copy h1 span:last-child {
-    animation: ozHeroSlideItemEnter .56s cubic-bezier(.16, 1, .3, 1) .15s both !important;
-  }
-  .oz-hero-stage .oz-hero-slide-copy h2 {
-    animation: ozHeroSlideItemEnter .54s cubic-bezier(.16, 1, .3, 1) .21s both !important;
-  }
-  .oz-hero-stage .oz-hero-slide-copy > p {
-    animation: ozHeroSlideItemEnter .54s cubic-bezier(.16, 1, .3, 1) .27s both !important;
-  }
-  .oz-hero-stage .oz-hero-slide-copy > div:last-child {
-    animation: ozHeroSlideItemEnter .54s cubic-bezier(.16, 1, .3, 1) .33s both !important;
-  }
-  .oz-hero-stage .oz-hero-slide-visual .oz-hero-image {
-    animation: ozHeroSlideImageEnter .82s cubic-bezier(.16, 1, .3, 1) both !important;
-    will-change: opacity, transform, filter;
-  }
-  /* Keep the visual treatment noticeable on touchscreens without expensive perpetual effects. */
-  @media (max-width: 767px) {
-    .oz-hero-stage .oz-hero-slide-copy {
-      animation-duration: .62s !important;
-    }
-    .oz-hero-stage .oz-hero-slide-visual .oz-hero-image {
-      animation-duration: .76s !important;
-    }
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .oz-hero-stage .oz-hero-slide-copy,
-  .oz-hero-stage .oz-hero-slide-copy > div:first-child,
-  .oz-hero-stage .oz-hero-slide-copy h1 span,
-  .oz-hero-stage .oz-hero-slide-copy h2,
-  .oz-hero-stage .oz-hero-slide-copy > p,
-  .oz-hero-stage .oz-hero-slide-copy > div:last-child,
-  .oz-hero-stage .oz-hero-slide-visual .oz-hero-image {
-    animation: none !important;
-    filter: none !important;
-    transform: none !important;
-    opacity: 1 !important;
-    will-change: auto !important;
-  }
-}
-
-
-/* Stronger per-slide motion graphics and title glow, replayed by the keyed slide wrappers. */
-@keyframes ozHeroTextGlow {
-  0% {
-    text-shadow: 0 0 0 rgba(255,255,255,0), 0 0 0 rgba(255,255,255,0);
-  }
-  42% {
-    text-shadow: 0 0 12px rgba(255,255,255,.78), 0 0 30px rgba(255,255,255,.34);
-  }
-  100% {
-    text-shadow: 0 0 3px rgba(255,255,255,.18), 0 0 10px rgba(255,255,255,.08);
-  }
-}
-@keyframes ozHeroSubtitleGlow {
-  0%, 100% { text-shadow: 0 0 0 rgba(255,255,255,0); }
-  45% { text-shadow: 0 0 9px rgba(255,255,255,.42), 0 0 22px rgba(255,255,255,.18); }
-}
-@keyframes ozHeroTextGlowLight {
-  0% { text-shadow: 0 0 0 rgba(15,23,42,0); }
-  42% { text-shadow: 0 0 11px rgba(15,23,42,.36), 0 0 27px rgba(71,85,105,.2); }
-  100% { text-shadow: 0 0 3px rgba(15,23,42,.1), 0 0 9px rgba(71,85,105,.06); }
-}
-@keyframes ozHeroSubtitleGlowLight {
-  0%, 100% { text-shadow: 0 0 0 rgba(15,23,42,0); }
-  45% { text-shadow: 0 0 8px rgba(15,23,42,.25), 0 0 18px rgba(71,85,105,.12); }
-}
-@keyframes ozHeroCopyAura {
-  0% { opacity: 0; transform: scale(.88) translate3d(2%, 5%, 0); }
-  45% { opacity: .9; transform: scale(1.04) translate3d(0, 0, 0); }
-  100% { opacity: .42; transform: scale(1) translate3d(0, 0, 0); }
-}
-@keyframes ozHeroCardEnergy {
-  0% { box-shadow: 0 0 0 rgba(255,255,255,0), 0 0 0 rgba(255,255,255,0); }
-  45% { box-shadow: 0 0 24px rgba(255,255,255,.2), 0 0 58px rgba(255,255,255,.09); }
-  100% { box-shadow: 0 0 12px rgba(255,255,255,.08), 0 0 30px rgba(255,255,255,.035); }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .oz-hero-stage .oz-hero-slide-copy {
-    isolation: isolate;
-  }
-  .oz-hero-stage .oz-hero-slide-copy::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    pointer-events: none;
-    width: min(82%, 480px);
-    height: 65%;
-    top: 12%;
-    inset-inline-end: 0;
-    border-radius: 50%;
-    background: radial-gradient(ellipse, rgba(255,255,255,.14) 0%, rgba(160,160,160,.07) 36%, transparent 72%);
-    filter: blur(14px);
+@keyframes ozMenuIn {
+  from {
     opacity: 0;
-    animation: ozHeroCopyAura .9s cubic-bezier(.16,1,.3,1) .04s both;
+    transform: translate3d(0, -8px, 0);
   }
-  .oz-hero-stage .oz-hero-slide-copy h1 span:first-child,
-  .oz-hero-stage .oz-hero-slide-copy h1 span:last-child {
-    animation-name: ozHeroSlideItemEnter, ozHeroTextGlowLight !important;
-    animation-duration: .56s, 1.15s !important;
-    animation-timing-function: cubic-bezier(.16,1,.3,1), ease-out !important;
-    animation-delay: .07s, .04s !important;
-    animation-fill-mode: both, both !important;
-  }
-  .oz-hero-stage .oz-hero-slide-copy h1 span:last-child {
-    animation-delay: .15s, .13s !important;
-  }
-  .oz-hero-stage .oz-hero-slide-copy h2 {
-    animation-name: ozHeroSlideItemEnter, ozHeroSubtitleGlow !important;
-    animation-duration: .54s, 1.05s !important;
-    animation-timing-function: cubic-bezier(.16,1,.3,1), ease-out !important;
-    animation-delay: .21s, .18s !important;
-    animation-fill-mode: both, both !important;
-  }
-  .oz-hero-stage .oz-hero-slide-visual > div:first-child {
-    animation-name: ozHeroCardReveal, ozHeroCardEnergy !important;
-    animation-duration: .78s, 1.15s !important;
-    animation-timing-function: cubic-bezier(.16,1,.3,1), ease-out !important;
-    animation-delay: 0s, .08s !important;
-    animation-fill-mode: both, both !important;
-  }
-  .oz-hero-stage .oz-hero-slide-visual .oz-hero-image {
-    filter: saturate(1.04);
-  }
-  html.light .oz-hero-stage .oz-hero-slide-copy h1 span:first-child,
-  html.light .oz-hero-stage .oz-hero-slide-copy h1 span:last-child {
-    animation-name: ozHeroSlideItemEnter, ozHeroTextGlowLight !important;
-  }
-  html.light .oz-hero-stage .oz-hero-slide-copy h1 span:first-child,
-  html.light .oz-hero-stage .oz-hero-slide-copy h1 span:last-child,
-  html.light .oz-hero-stage .oz-hero-slide-copy h2 {
-    --oz-glow-ink: rgba(15,23,42,.45);
-  }
-  html.light .oz-hero-stage .oz-hero-slide-copy h1 span:first-child,
-  html.light .oz-hero-stage .oz-hero-slide-copy h1 span:last-child {
-    animation-name: ozHeroSlideItemEnter, ozHeroTextGlowLight !important;
-  }
-  html.light .oz-hero-stage .oz-hero-slide-copy h2 {
-    animation-name: ozHeroSlideItemEnter, ozHeroSubtitleGlowLight !important;
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .oz-hero-stage .oz-hero-slide-copy::before {
-    animation: none !important;
-    opacity: 0 !important;
+.animate-fade-in {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: ozFadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 }
 
-
-/* Ensure the dark theme uses the bright white glow; light theme is overridden above. */
-@media (prefers-reduced-motion: no-preference) {
-  html:not(.light) .oz-hero-stage .oz-hero-slide-copy h1 span:first-child,
-  html:not(.light) .oz-hero-stage .oz-hero-slide-copy h1 span:last-child {
-    animation-name: ozHeroSlideItemEnter, ozHeroTextGlow !important;
+.animate-scale-in {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: ozScaleIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 }
 
-
-/* Premium page transitions for customer pages only. The homepage hero is intentionally excluded. */
-@keyframes ozStorePageEnter {
-  0% { opacity: 0; transform: translate3d(0, 12px, 0); filter: blur(2px); }
-  100% { opacity: 1; transform: translate3d(0, 0, 0); filter: blur(0); }
-}
-@keyframes ozStoreSectionEnter {
-  0% { opacity: 0; transform: translate3d(0, 24px, 0) scale(.985); filter: blur(4px); }
-  68% { opacity: 1; transform: translate3d(0, -2px, 0) scale(1.002); filter: blur(0); }
-  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: none; }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .oz-page-motion {
-    animation: ozStorePageEnter .42s cubic-bezier(.16,1,.3,1) both;
-    transform-origin: top center;
-  }
-  .oz-page-motion > div > * {
-    animation: ozStoreSectionEnter .72s cubic-bezier(.16,1,.3,1) both;
-  }
-  .oz-page-motion > div > *:nth-child(1) { animation-delay: .025s; }
-  .oz-page-motion > div > *:nth-child(2) { animation-delay: .075s; }
-  .oz-page-motion > div > *:nth-child(3) { animation-delay: .125s; }
-  .oz-page-motion > div > *:nth-child(4) { animation-delay: .175s; }
-  .oz-page-motion > div > *:nth-child(5) { animation-delay: .225s; }
-  .oz-page-motion > div > *:nth-child(6) { animation-delay: .275s; }
-  .oz-page-motion [data-oz-motion-card] {
-    transition:
-      transform .38s cubic-bezier(.16,1,.3,1),
-      box-shadow .38s ease,
-      border-color .25s ease;
-  }
-  .oz-page-motion [data-oz-motion-card]:hover {
-    transform: translate3d(0,-6px,0) scale(1.008);
-    box-shadow: 0 18px 42px rgba(0,0,0,.16);
-  }
-  .oz-page-motion button:not(:disabled),
-  .oz-page-motion a {
-    transition:
-      transform .22s cubic-bezier(.16,1,.3,1),
-      box-shadow .25s ease,
-      border-color .25s ease,
-      background-color .2s ease;
-  }
-  .oz-page-motion button:not(:disabled):active {
-    transform: scale(.965);
-  }
-}
-@media (hover: none) {
-  .oz-page-motion [data-oz-motion-card]:hover {
-    transform: none;
-    box-shadow: none;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .oz-page-motion,
-  .oz-page-motion > div > * {
-    animation: none !important;
-    opacity: 1 !important;
-    filter: none !important;
-    transform: none !important;
-  }
-}
-
-
-/* Interactive scroll and pointer effects for non-home storefront pages only. */
+/* Native CSS Scroll-Driven progress bar (zero JS scroll listener overhead) */
 .oz-scroll-progress {
   position: fixed;
-  inset: 0 auto auto 0;
-  z-index: 120;
-  width: 100%;
-  height: 3px;
-  background: linear-gradient(90deg, #737373 0%, #f5f5f5 48%, #a3a3a3 100%);
-  transform: scaleX(0);
+  inset: 0 0 auto 0;
+  z-index: 100;
+  height: 2px;
+  background: linear-gradient(90deg, var(--oz-accent), #f4e4c1, var(--oz-accent));
   transform-origin: left center;
+  transform: scaleX(0);
   pointer-events: none;
-  will-change: transform;
-  box-shadow: 0 0 12px rgba(255,255,255,.28);
 }
-html[dir="rtl"] .oz-scroll-progress {
+
+html[dir='rtl'] .oz-scroll-progress {
   transform-origin: right center;
 }
-.oz-page-motion section.oz-scroll-reveal,
-.oz-page-motion [data-oz-scroll-scene].oz-scroll-reveal {
-  opacity: 0;
-  transform: translate3d(0, 34px, 0) scale(.99);
-  filter: blur(3px);
-  transition:
-    opacity .72s cubic-bezier(.16,1,.3,1),
-    transform .82s cubic-bezier(.16,1,.3,1),
-    filter .72s ease;
+
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .oz-scroll-progress {
+      animation: ozScrollProgress linear both;
+      animation-timeline: scroll(root);
+    }
+  }
 }
-.oz-page-motion section.oz-scroll-reveal.oz-scroll-visible,
-.oz-page-motion [data-oz-scroll-scene].oz-scroll-reveal.oz-scroll-visible {
-  opacity: 1;
-  transform: translate3d(0,0,0) scale(1);
-  filter: blur(0);
+
+/* Subtle interactive lifts (disabled automatically on touch devices) */
+.oz-card-hover {
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.22s ease,
+    box-shadow 0.28s ease;
 }
-.oz-page-motion [data-oz-motion-card] {
+
+@media (hover: hover) and (pointer: fine) {
+  .oz-card-hover:hover {
+    transform: translate3d(0, -4px, 0);
+    box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.16);
+  }
+  html.dark .oz-card-hover:hover {
+    box-shadow: 0 22px 48px -14px rgba(0, 0, 0, 0.65);
+  }
+}
+
+.oz-card-hover:active {
+  transform: scale(0.985);
+}
+
+.oz-btn-press {
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease;
+}
+
+.oz-btn-press:active {
+  transform: scale(0.97);
+}
+
+/* Hero stage & subtle slide swap (never hides LCP image) */
+.oz-hero-stage {
   position: relative;
   isolation: isolate;
-  --oz-pointer-x: 50%;
-  --oz-pointer-y: 50%;
+  overflow: clip;
 }
-.oz-page-motion [data-oz-motion-card]::after {
-  content: "";
+
+/* ---- Hero slide choreography --------------------------------------------
+   The outgoing composition leaves as one unit, then the incoming copy arrives
+   in a short stagger while the visual card settles from a slight overshoot.
+   Direction comes from --oz-slide-sign (+1 next, -1 previous, mirrored RTL). */
+@media (prefers-reduced-motion: no-preference) {
+  .oz-hero-stage[data-slide-phase='out'] .oz-hero-slide-copy,
+  .oz-hero-stage[data-slide-phase='out'] .oz-hero-slide-visual {
+    animation: ozHeroSlideOut 250ms cubic-bezier(0.4, 0, 1, 1) both;
+  }
+
+  .oz-hero-stage[data-slide-phase='in'] .oz-hero-slide-copy > * {
+    animation: ozHeroChildIn 640ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .oz-hero-stage[data-slide-phase='in'] .oz-hero-slide-copy > *:nth-child(1) { animation-delay: 20ms; }
+  .oz-hero-stage[data-slide-phase='in'] .oz-hero-slide-copy > *:nth-child(2) { animation-delay: 80ms; }
+  .oz-hero-stage[data-slide-phase='in'] .oz-hero-slide-copy > *:nth-child(3) { animation-delay: 140ms; }
+  .oz-hero-stage[data-slide-phase='in'] .oz-hero-slide-copy > *:nth-child(4) { animation-delay: 200ms; }
+  .oz-hero-stage[data-slide-phase='in'] .oz-hero-slide-copy > *:nth-child(5) { animation-delay: 260ms; }
+
+  .oz-hero-stage[data-slide-phase='in'] .oz-hero-slide-visual {
+    animation: ozHeroVisualIn 780ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .oz-hero-stage[data-slide-phase='in'] .oz-hero-slide-visual .oz-hero-image {
+    animation: ozHeroImageIn 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+
+@keyframes ozHeroSlideOut {
+  to {
+    opacity: 0;
+    transform: translate3d(calc(var(--oz-slide-sign, 1) * -34px), 0, 0) scale(0.986);
+  }
+}
+
+@keyframes ozHeroChildIn {
+  from {
+    opacity: 0;
+    transform: translate3d(calc(var(--oz-slide-sign, 1) * 40px), 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ozHeroVisualIn {
+  from {
+    opacity: 0;
+    transform: translate3d(calc(var(--oz-slide-sign, 1) * 48px), 0, 0) scale(0.955);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ozHeroImageIn {
+  from { transform: scale(1.07); }
+  to { transform: scale(1); }
+}
+
+/* Autoplay progress fills the active indicator over the 6s tick */
+.oz-hero-dot-progress {
   position: absolute;
   inset: 0;
-  z-index: 3;
-  border-radius: inherit;
-  pointer-events: none;
-  opacity: 0;
-  background: radial-gradient(
-    240px circle at var(--oz-pointer-x) var(--oz-pointer-y),
-    rgba(255,255,255,.13),
-    rgba(255,255,255,.035) 35%,
-    transparent 72%
-  );
-  transition: opacity .28s ease;
+  background: rgba(17, 17, 20, 0.55);
+  transform-origin: left center;
+  animation: ozHeroDotFill 6s linear both;
 }
-.oz-page-motion [data-oz-motion-card].oz-pointer-active::after {
-  opacity: 1;
+
+html[dir='rtl'] .oz-hero-dot-progress {
+  transform-origin: right center;
 }
-@media (hover: none) {
-  .oz-page-motion [data-oz-motion-card]::after {
+
+@keyframes ozHeroDotFill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oz-hero-stage[data-slide-phase='in'] .oz-hero-slide-copy,
+  .oz-hero-stage[data-slide-phase='in'] .oz-hero-slide-visual {
+    animation: ozHeroCrossFade 180ms linear both;
+  }
+  .oz-hero-dot-progress {
     display: none;
   }
-  .oz-page-motion [data-oz-motion-card]:active {
-    transform: scale(.985);
-    transition-duration: .12s;
-  }
 }
-@media (prefers-reduced-motion: reduce) {
-  .oz-scroll-progress {
-    display: none;
-  }
-  .oz-page-motion section.oz-scroll-reveal,
-  .oz-page-motion [data-oz-scroll-scene].oz-scroll-reveal {
-    opacity: 1 !important;
-    transform: none !important;
-    filter: none !important;
-    transition: none !important;
+
+@keyframes ozHeroCrossFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.oz-hero-3d-frame {
+  transform-style: preserve-3d;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease, box-shadow 0.35s ease;
+}
+
+/* Below-the-fold rendering optimization */
+.oz-cv-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 520px;
+}
+
+/* Menu panel transition */
+.oz-menu-panel {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: ozMenuIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 }
 
-
-/* OUTFIT ZONE CINEMATIC UPGRADE — stronger camera movement and layered interactions. */
-@keyframes ozCinematicCamera {
-  0% {
-    opacity: .72;
-    transform: scale(1.13) translate3d(1.2%, 0, 0);
-    filter: saturate(.82) contrast(.94) blur(2px);
-  }
-  24% {
-    opacity: 1;
-    filter: saturate(1.14) contrast(1.04) blur(0);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1.045) translate3d(-.6%, 0, 0);
-    filter: saturate(1.04) contrast(1.02) blur(0);
-  }
-}
-@keyframes ozCinematicScan {
-  0% { transform: translate3d(-170%, 0, 0) skewX(-20deg); opacity: 0; }
-  14% { opacity: .7; }
-  48%, 100% { transform: translate3d(360%, 0, 0) skewX(-20deg); opacity: 0; }
-}
-@keyframes ozCinematicRing {
-  0%, 100% { transform: scale(.94) rotate(-5deg); opacity: .18; }
-  50% { transform: scale(1.05) rotate(3deg); opacity: .62; }
-}
-@keyframes ozCinematicSection {
-  0% { opacity: 0; transform: translate3d(0, 42px, 0) scale(.975); filter: blur(5px); }
-  72% { opacity: 1; transform: translate3d(0, -3px, 0) scale(1.006); filter: blur(0); }
-  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: none; }
-}
-@keyframes ozCinematicTitleGlow {
-  0%, 100% { text-shadow: 0 0 0 rgba(255,255,255,0); }
-  45% { text-shadow: 0 0 18px rgba(255,255,255,.42), 0 0 42px rgba(255,255,255,.16); }
-}
-@media (prefers-reduced-motion: no-preference) {
-  /* A stronger camera move makes each hero slide feel like a fashion campaign. */
-  .oz-hero-stage.oz-in-view .oz-hero-slide-visual .oz-hero-image {
-    animation: ozCinematicCamera 5.15s cubic-bezier(.16, 1, .3, 1) both !important;
-    will-change: transform, opacity, filter;
-  }
-  .oz-hero-stage .oz-hero-visual::after {
-    border-radius: 2rem;
-    animation: ozCinematicRing 6s ease-in-out infinite;
-  }
-  .oz-hero-stage.oz-in-view .oz-hero-visual > div::after {
-    animation: ozCinematicScan 4.6s cubic-bezier(.2, .7, .2, 1) .25s infinite;
-  }
-  html:not(.light) .oz-hero-stage .oz-hero-slide-copy h1 span {
-    animation: ozHeroSlideItemEnter .56s cubic-bezier(.16,1,.3,1) both, ozCinematicTitleGlow 1.25s ease-out both !important;
-  }
-  html:not(.light) .oz-hero-stage .oz-hero-slide-copy h1 span:last-child {
-    animation-delay: .15s, .12s !important;
-  }
-
-  /* More tactile depth on category and product tiles without affecting touch scrolling. */
-  .oz-home-page [data-oz-motion-card],
-  .oz-home-page .oz-card-hover {
-    transform-style: preserve-3d;
-    backface-visibility: hidden;
-  }
-  .oz-home-page [data-oz-motion-card]:hover,
-  .oz-home-page .oz-card-hover:hover {
-    transform: perspective(1000px) translate3d(0, -8px, 0) rotateX(1.2deg) scale(1.012);
-    box-shadow: 0 24px 54px rgba(0, 0, 0, .22);
-  }
-  .oz-home-page [data-oz-motion-card] img,
-  .oz-home-page .oz-card-hover img {
-    transition: transform .8s cubic-bezier(.16,1,.3,1), filter .6s ease;
-  }
-  .oz-home-page [data-oz-motion-card]:hover img,
-  .oz-home-page .oz-card-hover:hover img {
-    transform: scale(1.09);
-    filter: saturate(1.12) contrast(1.025);
-  }
-
-  /* Distinct cinematic entrances as each homepage scene enters the viewport. */
-  .oz-home-page > .oz-motion-section:not(.oz-hero-stage).oz-in-view > div:first-child {
-    animation: ozCinematicSection .9s cubic-bezier(.16,1,.3,1) both;
-  }
-  .oz-page-motion > div > * {
-    animation-duration: .82s;
-  }
-}
-@media (hover: none) {
-  .oz-home-page [data-oz-motion-card]:hover,
-  .oz-home-page .oz-card-hover:hover {
-    transform: none;
-    box-shadow: none;
-  }
-  .oz-home-page [data-oz-motion-card]:hover img,
-  .oz-home-page .oz-card-hover:hover img {
-    transform: none;
-    filter: none;
-  }
-}
-@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
-  /* Keep the stronger effects on phones, but shorten their workload. */
-  .oz-hero-stage.oz-in-view .oz-hero-slide-visual .oz-hero-image {
-    animation-duration: 4.4s !important;
-  }
-  .oz-hero-stage .oz-hero-visual::after {
-    animation-duration: 7.5s;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .oz-hero-stage.oz-in-view .oz-hero-slide-visual .oz-hero-image,
-  .oz-hero-stage .oz-hero-visual::after,
-  .oz-hero-stage.oz-in-view .oz-hero-visual > div::after {
-    animation: none !important;
-    transform: none !important;
-    filter: none !important;
-  }
+/* Marquee Band (lean & compositor-only) */
+.oz-marquee-band {
+  position: relative;
+  width: 100%;
+  overflow: clip;
+  border-block: 1px solid var(--border-main);
+  background: var(--bg-elevated);
+  contain: layout paint;
 }
 
-
-/* OUTFIT ZONE GLOBAL STREET-CINEMA MOTION PASS — no extra animation dependencies. */
-@keyframes ozStreetPageImpact {
-  0% { opacity: 0; transform: translate3d(0, 22px, 0) scale(.988); filter: blur(4px); }
-  70% { opacity: 1; transform: translate3d(0, -2px, 0) scale(1.003); filter: blur(0); }
-  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: none; }
-}
-@keyframes ozStreetHeadingImpact {
-  0% { opacity: 0; transform: translate3d(0, 20px, 0); clip-path: inset(0 0 18% 0); }
-  72% { opacity: 1; transform: translate3d(0, -2px, 0); clip-path: inset(0); }
-  100% { opacity: 1; transform: translate3d(0, 0, 0); clip-path: inset(0); }
-}
-@keyframes ozStreetRuleReveal {
-  from { transform: scaleX(0); opacity: .2; }
-  to { transform: scaleX(1); opacity: 1; }
-}
-@keyframes ozStreetImageReveal {
-  0% { opacity: .25; transform: scale(1.045); filter: saturate(.78) contrast(.96); }
-  68% { opacity: 1; filter: saturate(1.12) contrast(1.035); }
-  100% { opacity: 1; transform: scale(1); filter: saturate(1.02) contrast(1.01); }
-}
-@keyframes ozStreetButtonPulse {
-  0% { box-shadow: 0 0 0 0 rgba(255,255,255,0); }
-  45% { box-shadow: 0 0 0 5px rgba(255,255,255,.08); }
-  100% { box-shadow: 0 0 0 0 rgba(255,255,255,0); }
+.oz-marquee-track {
+  display: flex;
+  width: max-content;
+  align-items: center;
+  white-space: nowrap;
+  padding-block: 0.7rem;
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(0.72rem, 1.15vw, 0.85rem);
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-muted);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  /* Strong but short route transitions for every customer-facing page. */
-  main > .oz-page-motion {
-    animation: ozStreetPageImpact .58s cubic-bezier(.16, 1, .3, 1) both;
-    transform-origin: top center;
-  }
-  .oz-page-motion h1 {
-    animation: ozStreetHeadingImpact .68s cubic-bezier(.16, 1, .3, 1) .04s both;
-  }
-  .oz-page-motion h2 {
-    animation: ozStreetHeadingImpact .62s cubic-bezier(.16, 1, .3, 1) .09s both;
-  }
-  .oz-page-motion section.oz-scroll-reveal,
-  .oz-page-motion [data-oz-scroll-scene].oz-scroll-reveal {
-    transition:
-      opacity .68s cubic-bezier(.16,1,.3,1),
-      transform .78s cubic-bezier(.16,1,.3,1),
-      filter .68s ease;
-  }
-  .oz-page-motion [data-oz-motion-card] {
-    transform-origin: center bottom;
-    transition:
-      transform .42s cubic-bezier(.16,1,.3,1),
-      box-shadow .42s ease,
-      border-color .28s ease;
-  }
-  .oz-page-motion [data-oz-motion-card]:hover {
-    transform: perspective(1100px) translate3d(0,-7px,0) rotateX(1.1deg) scale(1.012);
-    box-shadow: 0 22px 48px rgba(0,0,0,.19);
-  }
-  .oz-page-motion [data-oz-motion-card] img {
-    transition: transform .72s cubic-bezier(.16,1,.3,1), filter .55s ease;
-  }
-  .oz-page-motion [data-oz-motion-card]:hover img {
-    transform: scale(1.075);
-    filter: saturate(1.1) contrast(1.025);
-  }
-  .oz-page-motion button:not(:disabled),
-  .oz-page-motion a {
-    transition:
-      transform .24s cubic-bezier(.16,1,.3,1),
-      box-shadow .28s ease,
-      filter .28s ease,
-      background-color .2s ease;
-  }
-  .oz-page-motion button:not(:disabled):hover,
-  .oz-page-motion a:hover {
-    filter: brightness(1.045);
-  }
-  .oz-page-motion button:not(:disabled):active,
-  .oz-page-motion a:active {
-    transform: scale(.975);
-  }
-  .oz-page-motion button[type="submit"]:not(:disabled) {
-    animation: ozStreetButtonPulse 3.6s ease-out 1.1s 1;
-  }
-  /* Main product/detail imagery gets a single reveal, never a perpetual zoom. */
-  .oz-page-motion > div > img,
-  .oz-page-motion [data-oz-product-main-image] {
-    animation: ozStreetImageReveal .82s cubic-bezier(.16,1,.3,1) both;
-  }
-  /* Home page scene entries remain visible until the observer confirms entry. */
-  .oz-home-page > .oz-motion-section:not(.oz-hero-stage).oz-in-view > div:first-child {
-    animation: ozCinematicSection .9s cubic-bezier(.16,1,.3,1) both;
-  }
-}
-
-@media (hover: none) {
-  .oz-page-motion [data-oz-motion-card]:hover {
-    transform: none;
-    box-shadow: none;
-  }
-  .oz-page-motion [data-oz-motion-card]:hover img {
-    transform: none;
-    filter: none;
-  }
-  .oz-page-motion button[type="submit"]:not(:disabled) {
-    animation: none;
-  }
-}
-
-@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
-  /* Keep the streetwear energy on phones without long entrance delays. */
-  main > .oz-page-motion { animation-duration: .44s; }
-  .oz-page-motion h1 { animation-duration: .5s; }
-  .oz-page-motion h2 { animation-duration: .46s; }
-  .oz-page-motion section.oz-scroll-reveal,
-  .oz-page-motion [data-oz-scroll-scene].oz-scroll-reveal {
-    transform: translate3d(0, 20px, 0) scale(.995);
-    filter: blur(1px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  main > .oz-page-motion,
-  .oz-page-motion h1,
-  .oz-page-motion h2,
-  .oz-page-motion button[type="submit"]:not(:disabled),
-  .oz-page-motion > div > img,
-  .oz-page-motion [data-oz-product-main-image] {
-    animation: none !important;
-    clip-path: none !important;
-    opacity: 1 !important;
-    filter: none !important;
-    transform: none !important;
-  }
-  .oz-page-motion [data-oz-motion-card],
-  .oz-page-motion [data-oz-motion-card] img {
-    transition: none !important;
-  }
-}
-
-/* Keep the homepage's major sections from shifting during cinematic entrance effects. */
-@media (prefers-reduced-motion: no-preference) {
-  .oz-home-page > .oz-motion-section:not(.oz-hero-stage).oz-in-view > div:first-child {
-    animation: none !important;
-    opacity: 1 !important;
-    translate: none !important;
-    scale: none !important;
-    transform: none !important;
-    filter: none !important;
-  }
-
-  /* Reserve a stable text column so autoplay slides cannot move the sections below the hero. */
-  .oz-home-page .oz-hero-copy {
-    min-height: 300px;
-  }
-
-  .oz-home-page .oz-hero-zone-word {
-    pointer-events: none;
-  }
-}
-
-@media (min-width: 768px) {
-  .oz-home-page .oz-hero-copy {
-    min-height: 410px;
-  }
-}
-
-/* Slider tabs remain visually slim while meeting the 44px minimum touch target. */
-.oz-home-page .oz-hero-stage [role="tablist"] > [role="tab"] {
-  min-width: 44px;
-  min-height: 44px;
-  padding: 10px;
+.oz-marquee-track span {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
+  gap: 1.5rem;
+  padding-inline-end: 1.5rem;
 }
 
-/* Reserve the hero's layout while storefront content is loading to prevent CLS. */
-.oz-home-page .oz-hero-loading-reserve {
-  min-height: 600px;
-  background: linear-gradient(to bottom, #f3f4f6, #ffffff);
-}
-html.dark .oz-home-page .oz-hero-loading-reserve {
-  background: linear-gradient(to bottom, #111115, #000000);
-}
-.oz-home-page .oz-hero-layout-reserved {
-  min-height: 600px;
-}
-@media (min-width: 640px) {
-  .oz-home-page .oz-hero-loading-reserve,
-  .oz-home-page .oz-hero-layout-reserved {
-    min-height: 680px;
+@media (prefers-reduced-motion: no-preference) {
+  .oz-marquee-stack.oz-marquee-visible .oz-marquee-track {
+    animation: ozMarqueeSlide 28s linear infinite;
   }
-}
-@media (min-width: 1024px) {
-  .oz-home-page .oz-hero-loading-reserve,
-  .oz-home-page .oz-hero-layout-reserved {
-    min-height: 520px;
+  .oz-marquee-band:hover .oz-marquee-track {
+    animation-play-state: paused;
   }
 }
 
-
-/* Improve WCAG text contrast on the light storefront without changing layout or typography. */
-html.light .oz-home-page .text-neutral-400,
-html.light .oz-home-page .text-neutral-500,
-html.light header .text-neutral-400,
-html.light header .text-neutral-500,
-html.light footer .text-neutral-400,
-html.light footer .text-neutral-500 {
-  color: #595959 !important;
-}
-
-/* ==============================================================================
-   CHEAP MOTION — CSS-only 3D tilt on product cards (no JS, no layout work)
-   ============================================================================== */
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .oz-card-hover[data-oz-motion-card] {
-    transform-style: preserve-3d;
-    backface-visibility: hidden;
-    transition: transform .45s cubic-bezier(.16, 1, .3, 1), box-shadow .45s ease;
-  }
-  .oz-card-hover[data-oz-motion-card]:hover {
-    transform: perspective(900px) rotateX(1.8deg) rotateY(-1.8deg) translate3d(0, -6px, 0) scale(1.012);
-  }
-  html[dir='rtl'] .oz-card-hover[data-oz-motion-card]:hover {
-    transform: perspective(900px) rotateX(1.8deg) rotateY(1.8deg) translate3d(0, -6px, 0) scale(1.012);
-  }
-}
-
-/* Product card gallery: a native horizontal scroller, no visible scrollbar. */
+/* Product card horizontal gallery */
 .oz-card-gallery {
   -ms-overflow-style: none;
   scrollbar-width: none;
@@ -1277,4 +470,280 @@ html.light footer .text-neutral-500 {
 
 .oz-card-gallery::-webkit-scrollbar {
   display: none;
+}
+
+/* Focus-visible polish */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--oz-accent);
+  outline-offset: 2px;
+}
+
+/* Forced Colors fallback */
+@media (forced-colors: active) {
+  .oz-accent-pill,
+  .oz-scroll-progress {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* Non-home subtle page entrance */
+.oz-page-motion {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: ozFadeIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+
+/* Respect light-mode neutral-400 contrast inside storefronts */
+html.light .oz-home-page .text-neutral-400,
+html.light header .text-neutral-400,
+html.light footer .text-neutral-400 {
+  color: #57534e;
+}
+
+/* Respect reduced motion cleanly without breaking color transitions */
+@media (prefers-reduced-motion: reduce) {
+  .oz-card-hover,
+  .oz-btn-press,
+  .oz-hero-3d-frame {
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+  .oz-card-hover:hover,
+  .oz-card-hover:active,
+  .oz-btn-press:active {
+    transform: none;
+  }
+  .oz-marquee-track {
+    animation: none;
+    transform: none;
+  }
+  .oz-scroll-progress {
+    display: none;
+  }
+}
+
+/* ============================================================================
+   Depth layer: 3D tilt surfaces, specular sheen, scroll reveal, dual marquee
+   ============================================================================ */
+
+/* ---- 3D tilt surface ------------------------------------------------------ */
+.oz-tilt {
+  position: relative;
+  transform-style: preserve-3d;
+  transform: perspective(950px) rotateX(var(--oz-tilt-x, 0deg)) rotateY(var(--oz-tilt-y, 0deg))
+    scale(var(--oz-tilt-scale, 1));
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  touch-action: pan-y;
+}
+
+.oz-tilt[data-tilt='on'] {
+  transition: transform 0.09s linear;
+}
+
+/* Stacked-layer shadow reads as depth even in a still frame. */
+.oz-hero-3d-frame {
+  box-shadow:
+    0 34px 80px -24px rgba(0, 0, 0, 0.62),
+    0 0 0 1px rgba(216, 174, 115, 0.16),
+    18px 18px 0 -10px rgba(216, 174, 115, 0.09);
+}
+
+.oz-tilt__sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    220px circle at var(--oz-sheen-x, 50%) var(--oz-sheen-y, 50%),
+    color-mix(in srgb, var(--oz-accent) 42%, transparent),
+    transparent 70%
+  );
+  mix-blend-mode: soft-light;
+  transition: opacity 0.35s ease;
+}
+
+.oz-tilt[data-tilt='on'] .oz-tilt__sheen {
+  opacity: 0.85;
+}
+
+/* Children that should read as floating above the surface. */
+.oz-tilt__raise {
+  transform: translateZ(38px);
+  transform-style: preserve-3d;
+}
+
+/* ---- Scroll reveal ------------------------------------------------------- */
+html.oz-reveal-ready [data-reveal]:not(.is-revealed) {
+  opacity: 0;
+  transform: translate3d(0, 30px, 0) scale(0.985);
+}
+
+html.oz-reveal-ready [data-reveal] {
+  transition:
+    opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: calc(var(--oz-reveal-i, 0) * 70ms);
+}
+
+/* ---- Dual marquee -------------------------------------------------------- */
+.oz-marquee-stack {
+  display: grid;
+}
+
+.oz-marquee-track--reverse {
+  animation-direction: reverse;
+  opacity: 0.5;
+}
+
+.oz-marquee-stack .oz-marquee-band + .oz-marquee-band {
+  border-top: none;
+}
+
+.oz-marquee-band:hover .oz-marquee-track,
+.oz-marquee-band:focus-within .oz-marquee-track {
+  animation-play-state: paused;
+}
+
+/* ---- Section band shell -------------------------------------------------- */
+.oz-band-shell {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.oz-band-shell > * {
+  position: relative;
+  z-index: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oz-tilt,
+  .oz-tilt[data-tilt='on'] {
+    transform: none !important;
+    transition: none !important;
+  }
+  .oz-tilt__sheen {
+    display: none;
+  }
+  html.oz-reveal-ready [data-reveal],
+  html.oz-reveal-ready [data-reveal]:not(.is-revealed) {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .oz-marquee-track--reverse {
+    animation: none;
+  }
+}
+
+/* Slow gold light sweep across the hero stage: pure compositor work, no JS. */
+@media (prefers-reduced-motion: no-preference) {
+  .oz-hero-stage::after {
+    content: '';
+    position: absolute;
+    inset: -25% -10%;
+    z-index: 2;
+    pointer-events: none;
+    background: linear-gradient(
+      104deg,
+      transparent 38%,
+      rgba(216, 174, 115, 0.09) 49%,
+      rgba(255, 255, 255, 0.05) 52%,
+      transparent 63%
+    );
+    animation: ozHeroSweep 11s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+    will-change: transform;
+  }
+}
+
+@keyframes ozHeroSweep {
+  0% { transform: translate3d(-38%, 0, 0); }
+  55%, 100% { transform: translate3d(38%, 0, 0); }
+}
+
+/* ---- Editorial reference layer -------------------------------------------
+   Borrowed from the reference board: one enormous headline that the product
+   card overlaps, an outlined second line, a hairline grain, and a slow
+   showroom turntable on the visual so the product reads as an object. */
+
+.oz-hero-stage {
+  perspective: 1400px;
+}
+
+.oz-hero-outline {
+  color: var(--oz-accent);
+}
+
+@media (min-width: 1024px) {
+  .oz-hero-outline {
+    color: transparent;
+    -webkit-text-stroke: 1.6px var(--oz-accent);
+    text-shadow: 0 0 30px color-mix(in srgb, var(--oz-accent) 20%, transparent);
+  }
+}
+
+@supports not (-webkit-text-stroke: 1px black) {
+  .oz-hero-outline {
+    color: var(--oz-accent);
+  }
+}
+
+.oz-grain::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .oz-hero-stage[data-slide-phase='idle'] .oz-hero-slide-visual {
+    animation: ozHeroTurntable 17s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+    transform-style: preserve-3d;
+  }
+}
+
+@keyframes ozHeroTurntable {
+  0% { transform: rotateY(-6.5deg) rotateX(1.5deg) translate3d(0, 0, 0); }
+  50% { transform: rotateY(0deg) rotateX(0deg) translate3d(0, -6px, 0); }
+  100% { transform: rotateY(6.5deg) rotateX(-1.5deg) translate3d(0, 0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oz-hero-stage[data-slide-phase='idle'] .oz-hero-slide-visual {
+    animation: none;
+    transform: none;
+  }
+}
+
+/* A very slow editorial push-in on the product still. Long enough to read as a
+   living photograph rather than a zoom, and off entirely for reduced motion. */
+@keyframes oz-slow-push {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.055);
+  }
+}
+
+.oz-pdp-push {
+  animation: oz-slow-push 26s ease-in-out infinite alternate;
+  transform-origin: 50% 45%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oz-pdp-push {
+    animation: none;
+  }
+}
+
+/* Arabic in a monospace face with wide tracking loses its joins, so an Arabic
+   eyebrow falls back to the normal Arabic face with no letter-spacing. */
+[dir='rtl'] .oz-eyebrow {
+  font-family: inherit;
+  letter-spacing: 0;
+  text-transform: none;
 }
