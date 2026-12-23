@@ -508,3 +508,4 @@ existing services.
 and the desktop card is 1.85:1, so a portrait slide crops to a face and shoulders. At 360 the card is 0.63:1
 and the crop is right. This needs a landscape hero image from the owner, or his decision on a different crop
 rule; it is not something to change silently.
+
