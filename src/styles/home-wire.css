@@ -360,13 +360,17 @@ body:has(.ozwire){background:#EFF3F6}
 /* ---- 2. hero in his landscape frame; his own photo inside it, untouched ---- */
 .ozwire .hero{aspect-ratio:1.74;border-radius:10px}
 .ozwire .hero::before{
-  content:"";position:absolute;inset:0;z-index:0;
-  background-image:var(--slide-img);background-size:cover;background-position:center;
-  filter:blur(80px) brightness(1.05) saturate(1.05);transform:scale(1.35);opacity:.45;
+  content:none;
 }
 .ozwire .hero>img.photo{
   position:absolute;inset:0;margin:auto;width:auto;height:100%;max-width:none;
   object-fit:contain;object-position:center;border-radius:0;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 72px,#000 calc(100% - 72px),transparent 100%),
+    linear-gradient(180deg,transparent 0,#000 18px,#000 calc(100% - 18px),transparent 100%);
+  -webkit-mask-composite:source-in;
+  mask-image:linear-gradient(90deg,transparent 0,#000 72px,#000 calc(100% - 72px),transparent 100%),
+    linear-gradient(180deg,transparent 0,#000 18px,#000 calc(100% - 18px),transparent 100%);
+  mask-composite:intersect;
 }
 
 
