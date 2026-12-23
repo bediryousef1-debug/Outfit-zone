@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Product, Category } from '../../types';
 import { useLanguage } from '../../context/LanguageContext';
 import { formatPrice, getLocalizedProductName } from '../../utils/constants';
@@ -89,47 +89,6 @@ export const WireHome: React.FC<WireHomeProps> = ({
 
   const heroPhoto = slide?.image_url ? resolveImageUrl(slide.image_url) : '';
 
-  // The hero frame is landscape and his photos are portrait, so the frame is filled
-  // with the photo's OWN studio backdrop: the left and right edge colours are read
-  // straight off the photo and stretched behind it. The photo itself is never
-  // cropped, stretched or recoloured.
-  const [edgeFill, setEdgeFill] = useState('');
-  useEffect(() => {
-    if (!heroPhoto) {
-      setEdgeFill('');
-      return;
-    }
-    let alive = true;
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
-      try {
-        const canvas = document.createElement('canvas');
-        canvas.width = img.naturalWidth;
-        canvas.height = img.naturalHeight;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return;
-        ctx.drawImage(img, 0, 0);
-        const at = (x: number, y: number) => {
-          const d = ctx.getImageData(x, y, 1, 1).data;
-          return `rgb(${d[0]}, ${d[1]}, ${d[2]})`;
-        };
-        const mix = (a: number[], b: number[]) =>
-          `rgb(${Math.round((a[0] + b[0]) / 2)}, ${Math.round((a[1] + b[1]) / 2)}, ${Math.round((a[2] + b[2]) / 2)})`;
-        const raw = (x: number, y: number) => Array.from(ctx.getImageData(x, y, 1, 1).data);
-        const top = mix(raw(2, 2), raw(canvas.width - 3, 2));
-        const bottom = mix(raw(2, canvas.height - 3), raw(canvas.width - 3, canvas.height - 3));
-        if (alive) {
-          setEdgeFill(`linear-gradient(180deg, ${top} 0%, ${bottom} 100%)`);
-        }
-      } catch {
-        if (alive) setEdgeFill('');
-      }
-    };
-    img.onerror = () => { if (alive) setEdgeFill(''); };
-    img.src = heroPhoto;
-    return () => { alive = false; };
-  }, [heroPhoto]);
   const galleryPhoto = primaryImage(pieces[0]);
   const previewPhoto = nextSlide?.image_url
     ? resolveImageUrl(nextSlide.image_url)
@@ -185,7 +144,7 @@ export const WireHome: React.FC<WireHomeProps> = ({
         </div>
       </header>
 
-      <section className={"hero" + (edgeFill ? " has-fill" : "")} dir="ltr" style={{ ["--slide-img" as any]: heroPhoto ? `url("${heroPhoto}")` : undefined, background: edgeFill || undefined } as any}>
+      <section className="hero" dir="ltr" style={{ ["--slide-img" as any]: heroPhoto ? `url("${heroPhoto}")` : undefined } as any}>
         {heroPhoto && (
           <img
             className="photo"
@@ -280,17 +239,19 @@ export const WireHome: React.FC<WireHomeProps> = ({
           <h2>
             Made for
             <br />
-            <em>your space</em>
+            your space
           </h2>
-          <svg viewBox="0 0 80 60" aria-hidden="true">
-            <path d="M6 10c14 2 30 8 40 22 5 7 7 14 6 20" />
-            <path d="M44 50l8 4 3-9" />
-          </svg>
-          <p dir={isRtl ? 'rtl' : 'ltr'}>
-            {isRtl
-              ? 'قطع مختارة بعناية بتجمع بين التصميم الخالد والراحة اليومية والشخصية المميزة.'
-              : 'Discover thoughtfully crafted menswear that brings together timeless design, everyday comfort and distinctive character.'}
-          </p>
+          <div className="headSide">
+            <svg viewBox="0 0 80 60" aria-hidden="true">
+              <path d="M6 10c14 2 30 8 40 22 5 7 7 14 6 20" />
+              <path d="M44 50l8 4 3-9" />
+            </svg>
+            <p dir={isRtl ? 'rtl' : 'ltr'}>
+              {isRtl
+                ? 'قطع مختارة بعناية بتجمع بين التصميم الخالد والراحة اليومية والشخصية المميزة.'
+                : 'Discover thoughtfully crafted menswear that brings together timeless design, everyday comfort and distinctive character.'}
+            </p>
+          </div>
         </div>
 
         <div className="grid">
@@ -333,6 +294,12 @@ export const WireHome: React.FC<WireHomeProps> = ({
           ))}
         </div>
 
+        <div className="foot">
+          <span>OUTFIT ZONE — CAIRO</span>
+          <button type="button" className="langFoot" onClick={toggleLanguage}>
+            {language === 'en' ? 'العربية' : 'English'}
+          </button>
+        </div>
       </section>
     </div>
   );
