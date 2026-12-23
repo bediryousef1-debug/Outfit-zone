@@ -6,9 +6,17 @@ import { useLanguage } from '../../context/LanguageContext';
 
 interface WhatsAppFloatingButtonProps {
   customMessage?: string;
+  // On a phone the button lands on the product title and the price at the
+  // first view. The product page carries its own WhatsApp help link under the
+  // add-to-cart, so the floating one steps aside there and stays on every
+  // other page and on desktop.
+  hideOnMobile?: boolean;
 }
 
-export const WhatsAppFloatingButton: React.FC<WhatsAppFloatingButtonProps> = ({ customMessage }) => {
+export const WhatsAppFloatingButton: React.FC<WhatsAppFloatingButtonProps> = ({
+  customMessage,
+  hideOnMobile = false,
+}) => {
   const { getWhatsAppUrl } = useStore();
   const { isDark } = useTheme();
   const { t } = useLanguage();
@@ -39,6 +47,8 @@ export const WhatsAppFloatingButton: React.FC<WhatsAppFloatingButtonProps> = ({ 
     <aside
       aria-label="تواصل معنا عبر واتساب"
       className={`fixed start-3 sm:start-5 z-40 print:hidden transition-[transform,opacity] duration-300 ${
+        hideOnMobile ? 'hidden sm:block' : ''
+      } ${
         isScrollVisible
           ? 'translate-y-0 opacity-100'
           : 'translate-y-4 opacity-0 pointer-events-none md:translate-y-0 md:opacity-100 md:pointer-events-auto'
