@@ -285,7 +285,9 @@ export const WireHome: React.FC<WireHomeProps> = ({
 
         <div className="foot">
           <span>OUTFIT ZONE — CAIRO</span>
-          <span>{language === 'en' ? 'FREE SHIPPING OVER 1500 EGP' : 'شحن مجاني فوق ١٥٠٠ جنيه'}</span>
+          {/* No shipping threshold exists in the store's own settings, so the line
+              states what the store actually does rather than an invented one. */}
+          <span>{language === 'en' ? 'CASH ON DELIVERY ACROSS EGYPT' : 'الدفع عند الاستلام داخل جميع المحافظات'}</span>
         </div>
       </section>
     </div>
