@@ -159,6 +159,15 @@ its supplier floor).
 
 ### Coupons during the sale
 
+**Deploy status:** the code for this is merged in `ee3fdf0` (PR #75) but Vercel refused to build it
+(`build-rate-limit`, the Hobby plan's 100 deployments a day, used up by today's admin work). Production is
+still on `54cf462`, which has no coupon block. Until that deploy goes out, coupons are switched off at the
+data level instead: `supabase/migrations/018_temporary_coupons_view.sql` creates a `coupons` view that reports
+both live coupons as inactive for the whole of any live sale window and active again outside it. Verified on
+production: with a live window both coupons answer inactive and `/api/coupons/validate` refuses OZ10, and
+they return to active once the window closes. Drop that view once the coupon block is deployed; while it
+exists, creating or editing a coupon in the admin writes to the `coupons` table and will fail.
+
 Coupons do not apply while the sale runs. `POST /api/coupons/validate` answers with a clear message and
 `create_guest_order`'s caller ignores any coupon in the request, both keyed off the same live sale window, so
 the block lifts by itself when the sale ends and no coupon can take a sale-priced order below the supplier
