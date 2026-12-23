@@ -362,10 +362,25 @@ body:has(.ozwire){background:#EFF3F6}
 .ozwire .hero::before{
   content:"";position:absolute;inset:0;z-index:0;
   background-image:var(--slide-img);background-size:cover;background-position:center;
-  filter:blur(44px) brightness(1.03) saturate(1.03);transform:scale(1.15);
+  filter:blur(58px) brightness(.9) saturate(1.02);transform:scale(1.25);
 }
 .ozwire .hero>img.photo{
   position:absolute;inset:0;margin:auto;width:auto;height:100%;max-width:none;
   object-fit:contain;object-position:center;border-radius:0;
 }
-.ozwire .hero.has-fill::before{display:none}
+
+
+/* ---- 4. Made for / your space: his face, weight, size and positions ---- */
+.ozwire .head{display:grid;grid-template-columns:auto 1fr;gap:clamp(8px,1.4vw,20px);align-items:start;padding-inline-start:26%;position:relative}
+.ozwire .head h2{
+  margin:0;font-family:var(--serif);font-weight:700;font-style:normal;
+  font-size:5.1vw;line-height:.95;letter-spacing:0;color:var(--ink);text-align:left;
+}
+.ozwire .head h2 em{font-style:normal;font-weight:700}
+.ozwire .headSide{display:flex;align-items:flex-start;gap:clamp(6px,1vw,14px);padding-top:clamp(2px,.5vw,6px)}
+.ozwire .headSide svg{width:clamp(26px,4.2vw,58px);height:auto;flex:0 0 auto;stroke:var(--ink);fill:none;stroke-width:1.6;stroke-linecap:round;opacity:.85;margin-top:-2px}
+.ozwire .headSide p{margin:0;max-width:19ch;font-size:clamp(8px,1.15vw,12px);line-height:1.5;color:#5C5A54}
+
+/* footer carries the language switch so the bar stays clean */
+.ozwire .foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:clamp(20px,3vw,44px);font-size:clamp(8px,1vw,11px);color:#5C5A54}
+.ozwire .langFoot{font:inherit;font-weight:800;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
