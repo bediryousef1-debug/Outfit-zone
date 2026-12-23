@@ -795,7 +795,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         id="oz-collection"
         data-oz-motion="collection"
         aria-labelledby="oz-collection-heading"
-        className="relative w-full overflow-hidden bg-[#f2ede3] text-[#14140f]"
+        className={`relative w-full overflow-hidden ${isDark ? 'bg-[#09090b] text-white' : 'bg-[#f2ede3] text-[#14140f]'}`}
       >
         <div
           aria-hidden="true"
@@ -813,7 +813,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             </span>
             <h2
               id="oz-collection-heading"
-              className="text-[2rem] leading-[1.05] sm:text-[3rem] lg:text-[3.5rem] font-light tracking-[-0.03em] text-[#14140f]"
+              className={`text-[2rem] leading-[1.05] sm:text-[3rem] lg:text-[3.5rem] font-light tracking-[-0.03em] ${isDark ? 'text-white' : 'text-[#14140f]'}`}
             >
               <span className="block">
                 {language === 'en' ? 'Everyday pieces,' : 'قطع تُلبس'}
@@ -822,7 +822,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 {language === 'en' ? 'made to be worn.' : 'كل يوم.'}
               </span>
             </h2>
-            <p className="mt-3 sm:mt-5 text-[13.5px] sm:text-[15px] leading-relaxed text-[#4b463b]">
+            <p className={`mt-3 sm:mt-5 text-[13.5px] sm:text-[15px] leading-relaxed ${isDark ? 'text-neutral-300' : 'text-[#4b463b]'}`}>
               {language === 'en'
                 ? 'Heavy cotton and wide cuts, built for daily wear. Pick your size — cash on delivery across Egypt.'
                 : 'قطن ثقيل وقصّات واسعة، معمولة للّبس اليومي. اختار مقاسك، والدفع عند الاستلام داخل مصر.'}
