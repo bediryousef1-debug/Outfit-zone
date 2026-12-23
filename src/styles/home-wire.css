@@ -259,3 +259,58 @@
   .ozwire .lang{width:28px;height:28px;flex-basis:28px;font-size:9px}
   .ozwire .cart{width:34px;height:34px;flex-basis:34px;margin-inline-start:4px}
 }
+
+/* ---- corrections after the owner compared the live page to his render ---- */
+
+/* The bar is its own strip at every width, with the page ground showing between
+   it and the card so the card's own rounded top corners read. */
+.ozwire .bar{margin-bottom:0}
+.ozwire .hero{margin-top:16px}
+@media (min-width:900px){
+  .ozwire .hero{margin-top:22px}
+}
+
+/* The four nav links sit in the middle of the bar at every width. */
+.ozwire .nav{display:flex;gap:14px;margin-inline:auto;font-size:10.5px}
+@media (min-width:900px){
+  .ozwire .nav{gap:22px;font-size:12.5px}
+}
+
+/* Mid-left: two small lines of copy where the placeholder bars were. */
+.ozwire .para{
+  position:absolute;z-index:3;left:16px;bottom:38%;width:46%;max-width:260px;
+  margin:0;font-size:9.5px;line-height:1.7;color:rgba(242,238,227,.78);
+}
+@media (min-width:900px){
+  .ozwire .para{left:44px;bottom:42%;width:32%;max-width:360px;font-size:12px}
+}
+
+/* Right of the hero: one line of the store's own copy with its rule. */
+.ozwire .hero-meta{
+  position:absolute;z-index:3;right:14px;top:52%;display:flex;align-items:center;gap:8px;
+  max-width:44%;color:rgba(242,238,227,.8);
+}
+.ozwire .hero-meta span{display:block;width:26px;height:1px;background:rgba(242,238,227,.45);flex:0 0 26px}
+.ozwire .hero-meta p{margin:0;font-size:8.5px;line-height:1.4;text-align:end}
+@media (min-width:900px){
+  .ozwire .hero-meta{right:40px;top:50%;max-width:30%;gap:12px}
+  .ozwire .hero-meta span{width:46px;flex-basis:46px}
+  .ozwire .hero-meta p{font-size:11px}
+}
+
+/* Phone: the bar carries the four links, the shop pill, the language and the cart,
+   so the wordmark steps aside and everything else tightens to fit. */
+@media (max-width:420px){
+  .ozwire .wordmark{display:none}
+  .ozwire .nav{gap:6px;font-size:8.5px}
+  .ozwire .shop{height:32px;padding:0 3px 0 8px;font-size:9px;gap:5px}
+  .ozwire .shop i{width:24px;height:24px}
+  .ozwire .lang{width:26px;height:26px;flex-basis:26px;font-size:8px;margin-inline-start:2px}
+  .ozwire .cart{width:30px;height:30px;flex-basis:30px;margin-inline-start:2px}
+  .ozwire .bar{gap:3px;padding:0 3px 0 6px}
+  /* the two hero texts sit in their own columns so they cannot run together */
+  .ozwire .para{width:42%;left:12px;bottom:34%;font-size:9px}
+  .ozwire .hero-meta{top:38%;right:12px;max-width:40%;gap:6px}
+  .ozwire .hero-meta span{width:18px;flex-basis:18px}
+  .ozwire .hero-meta p{font-size:7.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+}
