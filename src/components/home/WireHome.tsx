@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   ArrowUpRight,
+  ArrowUpLeft,
   ArrowDownRight,
   ArrowDownLeft,
   ArrowLeft,
@@ -247,12 +248,196 @@ export const WireHome: React.FC<WireHomeProps> = ({
     );
   };
 
-  const evenCategories = activeCategories
+  const primaryCategories = activeCategories.slice(0, 4);
+  const extraCategories = activeCategories.slice(4);
+
+  const evenCategories = primaryCategories
     .map((category, index) => ({ category, index }))
     .filter(({ index }) => index % 2 === 0);
-  const oddCategories = activeCategories
+  const oddCategories = primaryCategories
     .map((category, index) => ({ category, index }))
     .filter(({ index }) => index % 2 === 1);
+
+  const OpenCatArrow = isRtl ? ArrowUpLeft : ArrowUpRight;
+
+  const CategoryThumb: React.FC<{ src: string; alt: string }> = ({ src, alt }) => {
+    const [failed, setFailed] = useState(false);
+    if (!src || failed) {
+      return (
+        <div className="oz-wire-cat-fallback" aria-hidden="true">
+          <Layers className="w-6 h-6" />
+        </div>
+      );
+    }
+    return (
+      <img
+        src={src}
+        alt={alt}
+        loading="lazy"
+        decoding="async"
+        referrerPolicy="no-referrer"
+        onError={() => setFailed(true)}
+      />
+    );
+  };
+
+  const renderWideBannerCard = (category: Category, panoramic = false) => {
+    const name = isAr ? category.name : category.name_en || category.name;
+    const imgSrc = resolveCategoryCover(category);
+    return (
+      <article
+        key={category.id || category.slug}
+        className={`oz-wire-bento-banner ${panoramic ? 'is-panoramic' : ''}`.trim()}
+        onClick={() => onNavigate(`/category/${category.slug}`)}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onNavigate(`/category/${category.slug}`);
+          }
+        }}
+        aria-label={isAr ? `تصفح قسم ${name}` : `Browse ${name}`}
+      >
+        <CategoryThumb src={imgSrc} alt={name} />
+        <div className="oz-wire-bento-scrim" aria-hidden="true" />
+        <div className="oz-wire-bento-body">
+          <div className="oz-wire-bento-copy">
+            <span className="oz-wire-bento-kicker">
+              {isAr ? 'قسم مميز' : 'Featured category'}
+            </span>
+            <h3 className={`oz-wire-bento-title ${isAr ? 'is-ar' : ''}`}>{name}</h3>
+          </div>
+          <span className="oz-wire-bento-cta" aria-hidden="true">
+            <span>{isAr ? 'تصفح القسم' : 'Explore'}</span>
+            <span className="oz-wire-bento-circle">
+              <OpenCatArrow className="w-3.5 h-3.5 stroke-[2]" />
+            </span>
+          </span>
+        </div>
+      </article>
+    );
+  };
+
+  const renderHorizontalCatCard = (category: Category, tone: 'dark' | 'stone') => {
+    const name = isAr ? category.name : category.name_en || category.name;
+    const imgSrc = resolveCategoryCover(category);
+    return (
+      <article
+        key={category.id || category.slug}
+        className={`oz-wire-bento-rowcard ${tone === 'dark' ? 'is-dark' : 'is-stone'}`}
+        onClick={() => onNavigate(`/category/${category.slug}`)}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onNavigate(`/category/${category.slug}`);
+          }
+        }}
+        aria-label={isAr ? `تصفح قسم ${name}` : `Browse ${name}`}
+      >
+        <div className="oz-wire-bento-row-thumb">
+          <CategoryThumb src={imgSrc} alt={name} />
+        </div>
+        <div className="oz-wire-bento-row-meta">
+          <h3 className="oz-wire-bento-row-name">{name}</h3>
+          <span className="oz-wire-bento-row-sub">
+            {isAr ? 'تصفح الموديلات' : 'Browse pieces'}
+          </span>
+        </div>
+        <span className="oz-wire-bento-row-arrow" aria-hidden="true">
+          <OpenCatArrow className="w-3.5 h-3.5 stroke-[2]" />
+        </span>
+      </article>
+    );
+  };
+
+  const renderCompactNotchCard = (category: Category) => {
+    const name = isAr ? category.name : category.name_en || category.name;
+    const imgSrc = resolveCategoryCover(category);
+    return (
+      <article
+        key={category.id || category.slug}
+        className="oz-wire-bento-notch"
+        onClick={() => onNavigate(`/category/${category.slug}`)}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onNavigate(`/category/${category.slug}`);
+          }
+        }}
+        aria-label={isAr ? `تصفح قسم ${name}` : `Browse ${name}`}
+      >
+        <div className="oz-wire-bento-notch-panel">
+          <div className="oz-wire-bento-notch-shot">
+            <CategoryThumb src={imgSrc} alt={name} />
+          </div>
+          <div className="oz-wire-card-meta">
+            <span className="oz-wire-card-name">{name}</span>
+            <span className="oz-wire-card-price">{isAr ? 'تصفح' : 'Explore'}</span>
+          </div>
+        </div>
+        <span className="oz-wire-bento-notch-btn" aria-hidden="true">
+          <ArrowUpRight className="w-4 h-4 stroke-[1.8]" />
+        </span>
+      </article>
+    );
+  };
+
+  // Partition extra categories into alternating non-repetitive editorial bento rows
+  const extraBentoRows = React.useMemo(() => {
+    const rows: Array<{
+      kind: 'wide-start' | 'strip' | 'wide-end' | 'panoramic';
+      items: Category[];
+      key: string;
+    }> = [];
+    let i = 0;
+    let step = 0;
+    while (i < extraCategories.length) {
+      const remaining = extraCategories.length - i;
+      if (remaining === 1) {
+        rows.push({
+          kind: 'panoramic',
+          items: [extraCategories[i]],
+          key: `row-pano-${i}`,
+        });
+        i += 1;
+      } else if (step % 3 === 0) {
+        rows.push({
+          kind: 'wide-start',
+          items: extraCategories.slice(i, i + 2),
+          key: `row-ws-${i}`,
+        });
+        i += 2;
+      } else if (step % 3 === 1 && remaining >= 3) {
+        rows.push({
+          kind: 'strip',
+          items: extraCategories.slice(i, i + 3),
+          key: `row-st-${i}`,
+        });
+        i += 3;
+      } else if (step % 3 === 1 && remaining === 2) {
+        rows.push({
+          kind: 'strip',
+          items: extraCategories.slice(i, i + 2),
+          key: `row-st-${i}`,
+        });
+        i += 2;
+      } else {
+        rows.push({
+          kind: 'wide-end',
+          items: extraCategories.slice(i, i + 2),
+          key: `row-we-${i}`,
+        });
+        i += 2;
+      }
+      step += 1;
+    }
+    return rows;
+  }, [extraCategories]);
 
   return (
     <div className="oz-wire" dir={isRtl ? 'rtl' : 'ltr'}>
@@ -606,19 +791,75 @@ export const WireHome: React.FC<WireHomeProps> = ({
           </div>
         </div>
 
-        {activeCategories.length > 0 ? (
-          <div className="oz-wire-grid">
-            <div className="oz-wire-col is-a">
-              {evenCategories.map(({ category, index }) =>
-                renderCategoryCard(category, index)
-              )}
+        {primaryCategories.length > 0 ? (
+          <>
+            {/* First 4 categories — exact original staggered notched layout */}
+            <div className="oz-wire-grid">
+              <div className="oz-wire-col is-a">
+                {evenCategories.map(({ category, index }) =>
+                  renderCategoryCard(category, index)
+                )}
+              </div>
+              <div className="oz-wire-col is-b">
+                {oddCategories.map(({ category, index }) =>
+                  renderCategoryCard(category, index)
+                )}
+              </div>
             </div>
-            <div className="oz-wire-col is-b">
-              {oddCategories.map(({ category, index }) =>
-                renderCategoryCard(category, index)
-              )}
-            </div>
-          </div>
+
+            {/* Extra categories (5+) — varied editorial bento rhythm */}
+            {extraBentoRows.length > 0 && (
+              <div className="oz-wire-more-cats" aria-label={isAr ? 'المزيد من الأقسام' : 'More categories'}>
+                <div className="oz-wire-more-cats-head">
+                  <h3 className={`oz-wire-more-cats-title ${isAr ? 'is-ar' : ''}`}>
+                    {isAr ? 'أقسام أكثر لاكتشافها' : 'More to explore'}
+                  </h3>
+                  <span className="oz-wire-more-cats-count tabular-nums">
+                    {extraCategories.length}{' '}
+                    {isAr ? (extraCategories.length <= 10 ? 'أقسام' : 'قسم') : 'categories'}
+                  </span>
+                </div>
+
+                <div className="oz-wire-bento-stack">
+                  {extraBentoRows.map((row) => {
+                    if (row.kind === 'panoramic') {
+                      return (
+                        <div key={row.key} className="oz-wire-bento-row">
+                          {renderWideBannerCard(row.items[0], true)}
+                        </div>
+                      );
+                    }
+                    if (row.kind === 'wide-start') {
+                      return (
+                        <div key={row.key} className="oz-wire-bento-row is-wide-start">
+                          {renderWideBannerCard(row.items[0])}
+                          {row.items[1] && renderCompactNotchCard(row.items[1])}
+                        </div>
+                      );
+                    }
+                    if (row.kind === 'wide-end') {
+                      return (
+                        <div key={row.key} className="oz-wire-bento-row is-wide-end">
+                          {renderCompactNotchCard(row.items[0])}
+                          {row.items[1] && renderWideBannerCard(row.items[1])}
+                        </div>
+                      );
+                    }
+                    return (
+                      <div
+                        key={row.key}
+                        className={`oz-wire-bento-row is-strip ${row.items.length === 2 ? 'is-two' : ''}`.trim()}
+                      >
+                        {row.items.map((cat, idx) =>
+                          renderHorizontalCatCard(cat, idx % 2 === 0 ? 'dark' : 'stone')
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </>
         ) : (
           <div className="oz-wire-grid" aria-busy="true">
             <div className="oz-wire-col is-a">

@@ -1384,6 +1384,429 @@ html.dark .oz-wire-cat-pill {
   color: var(--oz-w-pill-ink);
 }
 
+/* ---------- 3B. EXTRA CATEGORIES (5+) — VARIED EDITORIAL BENTO RHYTHM ---------- */
+.oz-wire-more-cats {
+  margin-top: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+@media (min-width: 900px) {
+  .oz-wire-more-cats {
+    margin-top: 54px;
+    gap: 20px;
+  }
+}
+
+.oz-wire-more-cats-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--oz-w-line);
+}
+
+.oz-wire-more-cats-title {
+  margin: 0;
+  font-family: var(--oz-w-serif);
+  font-weight: 400;
+  font-size: clamp(22px, 4.8vw, 32px);
+  line-height: 1.05;
+  color: var(--oz-w-ink);
+}
+
+.oz-wire-more-cats-title.is-ar {
+  font-family: var(--oz-w-ar-display);
+  font-weight: 700;
+  font-size: clamp(20px, 4.2vw, 28px);
+}
+
+.oz-wire-more-cats-count {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--oz-w-muted);
+  white-space: nowrap;
+}
+
+.oz-wire-bento-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+@media (min-width: 900px) {
+  .oz-wire-bento-stack {
+    gap: 18px;
+  }
+}
+
+.oz-wire-bento-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  align-items: stretch;
+}
+
+@media (min-width: 900px) {
+  .oz-wire-bento-row {
+    gap: 18px;
+  }
+  .oz-wire-bento-row.is-wide-start {
+    grid-template-columns: minmax(0, 1.72fr) minmax(0, 1fr);
+  }
+  .oz-wire-bento-row.is-wide-end {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.72fr);
+  }
+  .oz-wire-bento-row.is-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .oz-wire-bento-row.is-strip.is-two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.oz-wire-cat-fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #1d1d24 0%, #0d0d10 100%);
+  color: rgba(246, 244, 239, 0.34);
+}
+
+/* Wide / Panoramic Dark Editorial Banner Card */
+.oz-wire-bento-banner {
+  position: relative;
+  border-radius: 22px;
+  overflow: hidden;
+  background: var(--oz-w-hero);
+  color: #f6f4ef;
+  isolation: isolate;
+  cursor: pointer;
+  min-height: 176px;
+  aspect-ratio: 16 / 8.8;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  transition: transform 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html.dark .oz-wire-bento-banner {
+  border: 1px solid rgba(245, 242, 235, 0.08);
+}
+
+@media (min-width: 900px) {
+  .oz-wire-bento-banner {
+    border-radius: 26px;
+    aspect-ratio: auto;
+    min-height: 280px;
+    height: 100%;
+  }
+  .oz-wire-bento-banner.is-panoramic {
+    min-height: 210px;
+  }
+}
+
+.oz-wire-bento-banner:hover {
+  transform: translateY(-3px);
+}
+
+.oz-wire-bento-banner img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 24%;
+  z-index: 0;
+  transition: transform 0.58s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.oz-wire-bento-banner:hover img {
+  transform: scale(1.045);
+}
+
+.oz-wire-bento-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(10, 10, 13, 0.12) 0%, rgba(10, 10, 13, 0.34) 48%, rgba(10, 10, 13, 0.88) 100%);
+}
+
+.oz-wire-bento-body {
+  position: relative;
+  z-index: 3;
+  padding: 16px 18px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+@media (min-width: 900px) {
+  .oz-wire-bento-body {
+    padding: 24px 26px;
+  }
+}
+
+.oz-wire-bento-copy {
+  min-width: 0;
+}
+
+.oz-wire-bento-kicker {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #d8ae73;
+  margin-bottom: 3px;
+}
+
+.oz-wire-bento-title {
+  margin: 0;
+  font-family: var(--oz-w-serif);
+  font-weight: 400;
+  font-size: clamp(24px, 3vw, 38px);
+  line-height: 1.02;
+  color: #ffffff;
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.55);
+}
+
+.oz-wire-bento-title.is-ar {
+  font-family: var(--oz-w-ar-display);
+  font-weight: 700;
+  font-size: clamp(22px, 2.5vw, 32px);
+  line-height: 1.18;
+}
+
+.oz-wire-bento-cta {
+  flex-shrink: 0;
+  height: 36px;
+  padding-inline-start: 14px;
+  padding-inline-end: 4px;
+  border-radius: 9999px;
+  background: #f6f4ef;
+  color: #0d0d10;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.oz-wire-bento-circle {
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  background: #0d0d10;
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+}
+
+/* Compact Horizontal Alternating Dark / Stone Strip Cards */
+.oz-wire-bento-rowcard {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 20px;
+  cursor: pointer;
+  min-width: 0;
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.oz-wire-bento-rowcard:hover {
+  transform: translateY(-2px);
+}
+
+.oz-wire-bento-rowcard.is-dark {
+  background: var(--oz-w-hero);
+  color: #f6f4ef;
+}
+
+html.dark .oz-wire-bento-rowcard.is-dark {
+  border: 1px solid rgba(245, 242, 235, 0.09);
+}
+
+.oz-wire-bento-rowcard.is-stone {
+  background: var(--oz-w-card);
+  color: var(--oz-w-card-text);
+}
+
+.oz-wire-bento-row-thumb {
+  position: relative;
+  width: 70px;
+  height: 70px;
+  border-radius: 14px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: #1c1c22;
+}
+
+@media (min-width: 900px) {
+  .oz-wire-bento-row-thumb {
+    width: 82px;
+    height: 82px;
+    border-radius: 15px;
+  }
+}
+
+.oz-wire-bento-row-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 20%;
+  transition: transform 0.45s ease;
+}
+
+.oz-wire-bento-rowcard:hover .oz-wire-bento-row-thumb img {
+  transform: scale(1.06);
+}
+
+.oz-wire-bento-row-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.oz-wire-bento-row-name {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 800;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.oz-wire-bento-row-sub {
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.65;
+}
+
+.oz-wire-bento-row-arrow {
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  transition: transform 0.2s ease;
+}
+
+.oz-wire-bento-rowcard.is-dark .oz-wire-bento-row-arrow {
+  background: #f6f4ef;
+  color: #0d0d10;
+}
+
+.oz-wire-bento-rowcard.is-stone .oz-wire-bento-row-arrow {
+  background: var(--oz-w-pill-bg);
+  color: var(--oz-w-pill-ink);
+}
+
+.oz-wire-bento-rowcard:hover .oz-wire-bento-row-arrow {
+  transform: scale(1.08);
+}
+
+/* Companion Notched Stone Card paired beside Wide Banners */
+.oz-wire-bento-notch {
+  position: relative;
+  min-width: 0;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+}
+
+.oz-wire-bento-notch-panel {
+  position: relative;
+  border-radius: 22px;
+  background: var(--oz-w-card);
+  overflow: hidden;
+  padding: 10px 10px 14px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  --oz-bn-cx: calc(100% - 23px);
+  --oz-bn-cy: 23px;
+  --oz-bn-cut: 31px;
+  -webkit-mask-image:
+    radial-gradient(circle var(--oz-bn-cut) at var(--oz-bn-cx) var(--oz-bn-cy), transparent calc(var(--oz-bn-cut) - 0.5px), #000 var(--oz-bn-cut)),
+    linear-gradient(#000, #000);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    radial-gradient(circle var(--oz-bn-cut) at var(--oz-bn-cx) var(--oz-bn-cy), transparent calc(var(--oz-bn-cut) - 0.5px), #000 var(--oz-bn-cut)),
+    linear-gradient(#000, #000);
+  mask-composite: intersect;
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.oz-wire-bento-notch:hover .oz-wire-bento-notch-panel {
+  transform: translateY(-3px);
+}
+
+.oz-wire-bento-notch-shot {
+  position: relative;
+  width: 100%;
+  flex: 1 1 auto;
+  aspect-ratio: 16 / 9.5;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #1c1c22;
+}
+
+@media (min-width: 900px) {
+  .oz-wire-bento-notch-shot {
+    aspect-ratio: auto;
+    min-height: 205px;
+  }
+}
+
+.oz-wire-bento-notch-shot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 20%;
+  display: block;
+  transition: transform 0.5s ease;
+}
+
+.oz-wire-bento-notch:hover .oz-wire-bento-notch-shot img {
+  transform: scale(1.05);
+}
+
+.oz-wire-bento-notch-btn {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 6;
+  width: 46px;
+  height: 46px;
+  border-radius: 9999px;
+  background: var(--oz-w-notch-btn);
+  color: var(--oz-w-notch-ink);
+  border: 1px solid var(--oz-w-line);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+  transition: transform 0.22s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.oz-wire-bento-notch:hover .oz-wire-bento-notch-btn {
+  transform: translate(2px, -2px) scale(1.05);
+  background: var(--oz-w-pill-bg);
+  color: var(--oz-w-pill-ink);
+}
+
 /* Clean collection footer divider */
 .oz-wire-collection-foot {
   margin-top: 48px;
