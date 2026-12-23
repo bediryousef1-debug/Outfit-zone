@@ -1,4 +1,5 @@
 import React from 'react';
+import { isChunkLoadError, recoverFromStaleChunk } from '../../utils/chunkRecovery';
 
 interface ErrorBoundaryProps {
   children: React.ReactNode;
@@ -32,6 +33,12 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
 
   componentDidCatch(error: unknown, info: React.ErrorInfo) {
     console.error('[Outfit Zone] Unhandled UI error:', error, info.componentStack);
+
+    // A route chunk that no longer exists after a deploy is not a broken app:
+    // reload once to pick up the current build. The guard inside stops a loop.
+    if (isChunkLoadError(error)) {
+      recoverFromStaleChunk();
+    }
   }
 
   componentDidUpdate(prevProps: ErrorBoundaryProps) {
@@ -48,12 +55,12 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
     return (
       <div className="max-w-md mx-auto px-4 py-20 text-center">
         <h2 className="text-xl font-bold mb-2">
-          {isAr ? 'حصلت مشكلة غير متوقعة' : 'Something went wrong'}
+          {isAr ? 'الصفحة محتاجة تحديث' : 'This page needs a refresh'}
         </h2>
         <p className="text-xs text-neutral-400 mb-6">
           {isAr
-            ? 'حاول تحديث الصفحة. لو المشكلة استمرت ارجع للصفحة الرئيسية.'
-            : 'Please try reloading the page. If the problem continues, go back to the home page.'}
+            ? 'نزلنا تحديث للموقع وانت فاتح الصفحة. اضغط تحديث وهتكمل زي ما انت.'
+            : 'The site was updated while this page was open. Refresh and carry on where you were.'}
         </p>
         <div className="flex items-center justify-center gap-3">
           <button

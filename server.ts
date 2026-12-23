@@ -45,6 +45,30 @@ const SUPPLIER_SOURCES: Record<string, { slug: string; url: string }> = (() => {
 
 const app = express();
 
+// The HTML shell is never cached.
+//
+// Every build names its chunks with a content hash, so an index.html that comes
+// back from a cache after a deploy points at files that no longer exist: the tab
+// then fails to import its route chunk and the page never finishes drawing until
+// the visitor reloads. Assets stay cacheable because their names change with
+// their content; the shell that names them must not be.
+app.use((req, res, next) => {
+  const originalEnd = res.end.bind(res);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  (res as any).end = (...args: any[]) => {
+    try {
+      const contentType = String(res.getHeader('Content-Type') || '');
+      if (contentType.includes('text/html')) {
+        res.setHeader('Cache-Control', 'no-store, must-revalidate');
+        res.setHeader('Pragma', 'no-cache');
+      }
+    } catch {}
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return (originalEnd as any)(...args);
+  };
+  next();
+});
+
 app.get(
   '/api/admin/products/:id/supplier-source',
   requireAdmin,
