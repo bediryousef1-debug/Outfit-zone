@@ -554,8 +554,8 @@ export const AdminOrdersPage: React.FC<AdminOrdersPageProps> = ({ onSelectOrder 
 
       {/* Single Delete Confirmation Modal */}
       {orderToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-[#121216] border border-neutral-800 rounded-2xl max-w-md w-full p-6 space-y-5 text-right shadow-2xl">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="bg-[#121216] border border-neutral-800 rounded-2xl max-w-md w-full max-h-[min(90vh,calc(100dvh-2rem))] overflow-y-auto overscroll-contain p-6 space-y-5 text-right shadow-2xl">
             <div className="flex items-start gap-3">
               <div className="p-3 rounded-full bg-red-950/60 border border-red-800/50 text-red-400 shrink-0">
                 <AlertTriangle className="w-6 h-6" />
@@ -642,8 +642,8 @@ export const AdminOrdersPage: React.FC<AdminOrdersPageProps> = ({ onSelectOrder 
 
       {/* Bulk Delete Confirmation Modal */}
       {showBulkDeleteModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
-          <div role="alertdialog" aria-modal="true" aria-label="تأكيد حذف الطلبات المحددة" className="bg-[#121216] border border-neutral-800 rounded-2xl max-w-md w-full p-6 space-y-5 text-right shadow-2xl">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
+          <div role="alertdialog" aria-modal="true" aria-label="تأكيد حذف الطلبات المحددة" className="bg-[#121216] border border-neutral-800 rounded-2xl max-w-md w-full max-h-[min(90vh,calc(100dvh-2rem))] overflow-y-auto overscroll-contain p-6 space-y-5 text-right shadow-2xl">
             <div className="flex items-start gap-3">
               <div className="p-3 rounded-full bg-red-950/60 border border-red-800/50 text-red-400 shrink-0">
                 <AlertTriangle className="w-6 h-6" />

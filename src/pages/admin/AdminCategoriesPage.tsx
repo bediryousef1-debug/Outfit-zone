@@ -377,8 +377,8 @@ export const AdminCategoriesPage: React.FC = () => {
 
       {/* Create / Edit Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-md max-h-[90vh] overflow-y-auto bg-[#111116] border border-neutral-800 rounded-2xl p-6 shadow-2xl space-y-5 text-right">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
+          <div className="w-full max-w-md max-h-[min(90vh,calc(100dvh-2rem))] overflow-y-auto overscroll-contain bg-[#111116] border border-neutral-800 rounded-2xl p-6 shadow-2xl space-y-5 text-right">
             <div className="border-b border-neutral-800 pb-3">
               <h3 className="text-base font-bold text-white">
                 {editingCategory ? 'تعديل بيانات القسم' : 'إضافة قسم جديد'}

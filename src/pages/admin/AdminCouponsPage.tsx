@@ -394,8 +394,8 @@ export const AdminCouponsPage: React.FC = () => {
 
       {/* Create / Edit Coupon Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs">
-          <div className="bg-[#121216] border border-neutral-800 rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto p-6 shadow-2xl relative animate-in fade-in zoom-in-95 duration-200">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs">
+          <div className="bg-[#121216] border border-neutral-800 rounded-2xl w-full max-w-md max-h-[min(90vh,calc(100dvh-2rem))] overflow-y-auto overscroll-contain p-6 shadow-2xl relative animate-in fade-in zoom-in-95 duration-200">
             <button
               type="button"
               onClick={() => setIsModalOpen(false)}

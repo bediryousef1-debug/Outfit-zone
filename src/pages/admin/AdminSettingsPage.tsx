@@ -1600,7 +1600,7 @@ export const AdminSettingsPage: React.FC = () => {
           ========================================================================= */}
       {reviewModalOpen && (
         <div className="fixed inset-0 z-[100] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[#121216] border border-neutral-800 shadow-2xl">
+          <div className="w-full max-w-xl max-h-[min(90vh,calc(100dvh-2rem))] overflow-y-auto overscroll-contain rounded-2xl bg-[#121216] border border-neutral-800 shadow-2xl">
             <div className="flex items-center justify-between gap-4 p-5 border-b border-neutral-800">
               <div>
                 <h3 className="text-base font-bold text-white">
@@ -1806,7 +1806,7 @@ export const AdminSettingsPage: React.FC = () => {
           ========================================================================= */}
       {commentModalOpen && (
         <div className="fixed inset-0 z-[100] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[#121216] border border-neutral-800 shadow-2xl">
+          <div className="w-full max-w-xl max-h-[min(90vh,calc(100dvh-2rem))] overflow-y-auto overscroll-contain rounded-2xl bg-[#121216] border border-neutral-800 shadow-2xl">
             <div className="flex items-center justify-between gap-4 p-5 border-b border-neutral-800">
               <div>
                 <h3 className="text-base font-bold text-white">
