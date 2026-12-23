@@ -7,6 +7,9 @@ settings: StoreSettings | null;
 content: StoreContent | null;
 contactSocial: ContactSocialSettings | null;
 categories: Category[];
+categoriesLoading: boolean;
+categoriesError: string | null;
+refreshCategories: () => Promise<void>;
 heroSlides: HeroSlide[];
 isLoading: boolean;
 error: string | null;
@@ -22,18 +25,97 @@ messenger?: string;
 
 const StoreContext = createContext<StoreContextType | undefined>(undefined);
 
+// The last good category list, kept on the device.
+//
+// A phone on a flaky connection can lose one request and get an empty shop.
+// This is the answer we already know, so the screen has something real to show
+// while the request is retried instead of an empty state that looks like the
+// store has nothing in it.
+const CATEGORIES_CACHE_KEY = 'oz_categories_cache_v1';
+const CATEGORIES_FRESH_MS = 5 * 60_000;
+
+type CategoriesCache = { at: number; list: Category[] };
+
+function readCategoriesCache(): CategoriesCache | null {
+  try {
+    const raw = localStorage.getItem(CATEGORIES_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CategoriesCache;
+    if (!parsed || !Array.isArray(parsed.list) || parsed.list.length === 0) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writeCategoriesCache(list: Category[]) {
+  try {
+    localStorage.setItem(
+      CATEGORIES_CACHE_KEY,
+      JSON.stringify({ at: Date.now(), list })
+    );
+  } catch {
+    // storage unavailable: the in-memory copy still holds for this session
+  }
+}
+
 export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 const [settings, setSettings] = useState<StoreSettings | null>(null);
 const [content, setContent] = useState<StoreContent | null>(null);
 const [contactSocial, setContactSocial] = useState<ContactSocialSettings | null>(null);
-const [categories, setCategories] = useState<Category[]>([]);
+const [categories, setCategories] = useState<Category[]>(
+  () => readCategoriesCache()?.list ?? []
+);
+const [categoriesAt, setCategoriesAt] = useState<number>(
+  () => readCategoriesCache()?.at ?? 0
+);
+const [categoriesLoading, setCategoriesLoading] = useState(true);
+const [categoriesError, setCategoriesError] = useState<string | null>(null);
 const [heroSlides, setHeroSlides] = useState<HeroSlide[]>([]);
 const [isLoading, setIsLoading] = useState(true);
 const [error, setError] = useState<string | null>(null);
 
+// Three tries with a short backoff, then keep the last good list on screen.
+const loadCategories = async (attempt = 0): Promise<void> => {
+setCategoriesLoading(true);
+setCategoriesError(null);
+
+try {
+  const list = await api.getCategories({ fresh: attempt > 0 });
+
+  if (!Array.isArray(list)) throw new Error('بيانات الأقسام وصلت بشكل غير متوقع');
+
+  setCategories(list);
+  setCategoriesAt(Date.now());
+  writeCategoriesCache(list);
+  setCategoriesLoading(false);
+  return;
+} catch (err) {
+  if (attempt < 2) {
+    await new Promise((resolve) => setTimeout(resolve, 600 * Math.pow(2, attempt)));
+    await loadCategories(attempt + 1);
+    return;
+  }
+
+  const cached = readCategoriesCache();
+
+  if (cached) {
+    setCategories(cached.list);
+    setCategoriesAt(cached.at);
+  }
+
+  setCategoriesError(
+    err instanceof Error ? err.message : 'تعذر تحميل الأقسام'
+  );
+  setCategoriesLoading(false);
+}
+};
+
 const loadData = async () => {
 setIsLoading(true);
 setError(null);
+
+void loadCategories();
 
 // Fetch hero slides independently so slower non-critical metadata cannot delay the first viewport.
 void api.getHeroSlides()
@@ -47,7 +129,7 @@ void api.getHeroSlides()
   });
 
 try {
-  const [settingsData, categoriesData, contentData, socialData] = await Promise.all([
+  const [settingsData, contentData, socialData] = await Promise.all([
     api.getStoreSettings().catch(() => ({
       id: 'default',
       store_name: 'Outfit Zone',
@@ -60,8 +142,6 @@ try {
       return_policy: 'إرجاع المنتج متاح خلال 3 أيام في حالته الأصلية وبطاقة المنتج.',
       cod_message: 'الدفع عند الاستلام فقط لجميع المحافظات داخل مصر.',
     })),
-
-    api.getCategories().catch(() => []),
 
     api.getStoreContent().catch(() => ({
       id: 'default',
@@ -109,7 +189,6 @@ try {
   ]);
 
   setSettings(settingsData);
-  setCategories(categoriesData);
   setContent(contentData);
   setContactSocial(socialData);
 } catch (err: any) {
@@ -124,6 +203,29 @@ try {
 useEffect(() => {
 loadData();
 }, []);
+
+// Coming back to the app, or getting signal back, is the moment a failed
+// categories request can be repaired without a reload.
+useEffect(() => {
+const refreshIfNeeded = () => {
+  const stale = Date.now() - categoriesAt > CATEGORIES_FRESH_MS;
+  if (categories.length > 0 && !stale) return;
+  void loadCategories();
+};
+
+const onVisibility = () => {
+  if (document.visibilityState === 'visible') refreshIfNeeded();
+};
+const onOnline = () => refreshIfNeeded();
+
+document.addEventListener('visibilitychange', onVisibility);
+window.addEventListener('online', onOnline);
+
+return () => {
+  document.removeEventListener('visibilitychange', onVisibility);
+  window.removeEventListener('online', onOnline);
+};
+}, [categories.length, categoriesAt]);
 
 const getWhatsAppUrl = (contextualMessage?: string): string => {
 const rawNumber = contactSocial?.whatsapp_number || settings?.whatsapp_number || '201271061218';
@@ -147,6 +249,9 @@ settings,
 content,
 contactSocial,
 categories,
+categoriesLoading,
+categoriesError,
+refreshCategories: () => loadCategories(),
 heroSlides,
 isLoading,
 error,
