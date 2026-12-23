@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Product, Category } from '../../types';
 import { useLanguage } from '../../context/LanguageContext';
 import { formatPrice, getLocalizedProductName } from '../../utils/constants';
@@ -89,36 +89,12 @@ export const WireHome: React.FC<WireHomeProps> = ({
 
   const heroPhoto = slide?.image_url ? resolveImageUrl(slide.image_url) : '';
 
-  // The frame is landscape and his photos are portrait, so the empty sides are filled
-  // with the photo's own studio backdrop: its corner colours as a base, plus a heavily
-  // blurred copy of the same photo for texture. The sharp photo is never cropped,
-  // stretched or recoloured, and nothing is generated.
-  const [edgeFill, setEdgeFill] = useState('');
-  useEffect(() => {
-    if (!heroPhoto) { setEdgeFill(''); return; }
-    let alive = true;
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
-      try {
-        const canvas = document.createElement('canvas');
-        canvas.width = img.naturalWidth;
-        canvas.height = img.naturalHeight;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return;
-        ctx.drawImage(img, 0, 0);
-        const raw = (x: number, y: number) => Array.from(ctx.getImageData(x, y, 1, 1).data);
-        // average of the photo's two top corners: its own studio backdrop colour
-        const a = raw(2, 2);
-        const b = raw(canvas.width - 3, 2);
-        const fill = `rgb(${Math.round((a[0] + b[0]) / 2)}, ${Math.round((a[1] + b[1]) / 2)}, ${Math.round((a[2] + b[2]) / 2)})`;
-        if (alive) setEdgeFill(fill);
-      } catch { if (alive) setEdgeFill(''); }
-    };
-    img.onerror = () => { if (alive) setEdgeFill(''); };
-    img.src = heroPhoto;
-    return () => { alive = false; };
-  }, [heroPhoto]);
+  // The card is landscape and his photos are portrait, so the photo fills it and is
+  // cropped at the edges. Each slide gets its own focal point, read off the photo:
+  // the two model shots keep the head and torso, the two product stills stay centred.
+  const FOCUS = ['50% 28%', '50% 26%', '50% 50%', '50% 50%'];
+  const photoPosition = FOCUS[activeSlide] || '50% 34%';
+
 
   const galleryPhoto = primaryImage(pieces[0]);
   const previewPhoto = nextSlide?.image_url
@@ -175,12 +151,13 @@ export const WireHome: React.FC<WireHomeProps> = ({
         </div>
       </header>
 
-      <section className="hero" dir="ltr" style={{ ["--slide-img" as any]: heroPhoto ? `url("${heroPhoto}")` : undefined, background: edgeFill || undefined } as any}>
+      <section className="hero" dir="ltr">
         {heroPhoto && (
           <img
             className="photo"
             src={heroPhoto}
             alt={slide?.subtitle_ar || titleLine1}
+            style={{ objectPosition: photoPosition }}
           />
         )}
 
