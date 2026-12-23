@@ -3,6 +3,58 @@
 /* Bind Tailwind v4 dark: utilities to the explicit .dark class toggled by ThemeContext. */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Amiri (SIL Open Font License 1.1, https://scripts.sil.org/OFL), self hosted.
+   Arabic has no true serif, so the editorial headline face is a high-contrast
+   naskh display: thick-and-thin strokes, the closest Arabic has to the
+   reference's serif. Headline use only; Cairo stays the body face. */
+@font-face {
+  font-family: 'Amiri';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/amiri-arabic-400.woff2') format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}
+@font-face {
+  font-family: 'Amiri';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/amiri-arabic-700.woff2') format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}
+@font-face {
+  font-family: 'Amiri';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/amiri-latin-400.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+2000-206F, U+20AC;
+}
+
+/* Instrument Serif (SIL Open Font License 1.1), self hosted, latin subset only.
+   The store's slides carry Latin headlines as well as Arabic ones, and a naskh
+   cannot set "WEAR IN THE ZONE". This is the same headline voice in Latin: a
+   high-contrast display serif that sits at the same optical weight as Amiri. */
+@font-face {
+  font-family: 'Instrument Serif';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/instrument-serif-latin-400.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Editorial display face for the two-line statements. Quiet and large, not
+   large and loud: no tight tracking, no heavy weight. One stack, per-glyph
+   fallback: Latin is set in Instrument Serif, Arabic in Amiri, so a mixed line
+   reads as one headline voice instead of two. */
+.oz-display {
+  font-family: 'Instrument Serif', 'Amiri', 'Cairo', serif;
+  letter-spacing: 0;
+  font-weight: 400;
+}
+
 @layer base {
   *,
   ::before,
@@ -11,6 +63,8 @@
   }
 
   :root {
+
+
     font-family: 'Cairo', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     color-scheme: light dark;
 
