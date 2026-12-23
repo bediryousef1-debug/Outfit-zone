@@ -399,3 +399,14 @@ body:has(.ozwire){background:#EFF3F6}
 .ozwire .c2{--h:24.3vw;margin-top:2.3vw}
 .ozwire .c3{--h:25.7vw;margin-top:1.7vw}
 .ozwire .c4{--h:30vw;margin-top:2.9vw}
+
+/* ---- 5. hero headline: his size, upright, inside the 1px rule box ---- */
+.ozwire .copy{left:7%;right:auto;bottom:30px;max-width:none}
+.ozwire h1{
+  font-size:6.3vw;line-height:.92;letter-spacing:0;font-weight:400;font-style:normal;
+  color:#fff;text-shadow:none;
+  border:1px solid rgba(255,255,255,.55);padding:clamp(6px,.9vw,12px) clamp(8px,1.1vw,14px);
+  display:inline-block;
+}
+.ozwire h1 em{font-style:normal}
+.ozwire .dots{display:none}
