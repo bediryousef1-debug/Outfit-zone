@@ -231,22 +231,8 @@ export const WireHome: React.FC<WireHomeProps> = ({
           <h1>
             {titleLine1}
             <br />
-            <em>{titleLine2}</em>
+            {titleLine2}
           </h1>
-          {slides.length > 1 && (
-            <div className="dots">
-              {slides.map((s, idx) => (
-                <i
-                  key={s.id}
-                  className={idx === activeSlide ? 'on' : undefined}
-                  onClick={() => onGoToSlide(idx)}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={`${language === 'en' ? 'Slide' : 'الشريحة'} ${idx + 1}`}
-                />
-              ))}
-            </div>
-          )}
         </div>
 
         <a
