@@ -869,7 +869,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 {t('home.no_products', 'لا توجد منتجات متاحة حاليًا.')}
               </div>
             ) : (
-              <div className="grid grid-cols-2 items-start gap-x-3 gap-y-4 sm:gap-x-5 lg:grid-cols-12 lg:gap-x-6">
+              <div className="oz-product-grid grid grid-cols-2 items-start gap-x-3 gap-y-4 sm:gap-x-5 lg:grid-cols-12 lg:gap-x-6">
                 {collectionPieces.map((product, idx) => (
                   <div
                     key={product.id}
