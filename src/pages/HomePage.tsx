@@ -480,6 +480,18 @@ export const HomePage: React.FC<HomePageProps> = ({
   const PrevChevron = isRtl ? ChevronRight : ChevronLeft;
   const NextChevron = isRtl ? ChevronLeft : ChevronRight;
 
+  // The live catalogue only marks a couple of pieces as featured, and a row of
+  // two leaves half the band empty. The row is filled from the rest of the
+  // catalogue, featured first, so it always reads as a spread. Nothing about a
+  // product changes here; this only decides which pieces are shown.
+  const collectionPieces = (() => {
+    const featured = featuredProducts.slice(0, 4);
+    if (featured.length >= 4) return featured;
+    const seen = new Set(featured.map((product) => product.id));
+    const fill = products.filter((product) => !seen.has(product.id)).slice(0, 4 - featured.length);
+    return [...featured, ...fill];
+  })();
+
   // The collection row is deliberately uneven: each piece sits at a different
   // height so the row reads as a spread rather than as a shelf of tiles.
   const STAGGER_OFFSETS = [
@@ -831,13 +843,13 @@ export const HomePage: React.FC<HomePageProps> = ({
                   <span>{t('home.retry', 'إعادة المحاولة')}</span>
                 </button>
               </div>
-            ) : featuredProducts.length === 0 ? (
+            ) : collectionPieces.length === 0 ? (
               <div className="mx-auto max-w-md rounded-2xl border border-black/10 bg-white/70 p-7 text-center text-sm text-stone-600">
                 {t('home.no_products', 'لا توجد منتجات متاحة حاليًا.')}
               </div>
             ) : (
               <div className="grid grid-cols-2 items-start gap-x-3 gap-y-4 sm:gap-x-5 lg:grid-cols-12 lg:gap-x-6">
-                {featuredProducts.slice(0, 4).map((product, idx) => (
+                {collectionPieces.map((product, idx) => (
                   <div
                     key={product.id}
                     className={`min-w-0 lg:col-span-3 ${STAGGER_OFFSETS[idx] ?? ''}`}
