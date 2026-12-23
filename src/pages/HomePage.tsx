@@ -492,6 +492,19 @@ export const HomePage: React.FC<HomePageProps> = ({
     return [...featured, ...fill];
   })();
 
+  // The live catalogue marks very few pieces as featured, so the row has to look
+  // finished with two pieces as well as with four. The cards take a share of the
+  // width that matches how many are there, and a short row is narrowed and
+  // centred so it reads as a spread rather than as a half-empty shelf.
+  const PIECE_SPAN =
+    collectionPieces.length <= 2
+      ? 'lg:col-span-6'
+      : collectionPieces.length === 3
+      ? 'lg:col-span-4'
+      : 'lg:col-span-3';
+  const PIECE_ROW_WIDTH =
+    collectionPieces.length <= 2 ? 'lg:max-w-[820px] lg:mx-auto' : '';
+
   // The collection row is deliberately uneven: each piece sits at a different
   // height so the row reads as a spread rather than as a shelf of tiles.
   const STAGGER_OFFSETS = [
@@ -848,11 +861,13 @@ export const HomePage: React.FC<HomePageProps> = ({
                 {t('home.no_products', 'لا توجد منتجات متاحة حاليًا.')}
               </div>
             ) : (
-              <div className="grid grid-cols-2 items-start gap-x-3 gap-y-4 sm:gap-x-5 lg:grid-cols-12 lg:gap-x-6">
+              <div
+                className={`grid grid-cols-2 items-start gap-x-3 gap-y-4 sm:gap-x-5 lg:grid-cols-12 lg:gap-x-6 ${PIECE_ROW_WIDTH}`}
+              >
                 {collectionPieces.map((product, idx) => (
                   <div
                     key={product.id}
-                    className={`min-w-0 lg:col-span-3 ${STAGGER_OFFSETS[idx] ?? ''}`}
+                    className={`min-w-0 ${PIECE_SPAN} ${STAGGER_OFFSETS[idx] ?? ''}`}
                   >
                     <ProductCard
                       product={product}
