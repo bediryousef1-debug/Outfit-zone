@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { Product, Category } from '../../types';
 import { useLanguage } from '../../context/LanguageContext';
+import { DepthVeil } from '../webgl/DepthVeil';
 import { useTheme } from '../../context/ThemeContext';
 import { formatPrice, getLocalizedCategoryName, getLocalizedProductName } from '../../utils/constants';
 import { resolveImageUrl } from '../../utils/imageHelper';
@@ -866,7 +867,10 @@ export const WireHome: React.FC<WireHomeProps> = ({
       )}
 
       {/* 3. All Categories Showcase (Signature notched cards) */}
-      <section className="oz-wire-collection" id="collection">
+      <section className="oz-wire-collection relative" id="collection">
+        {/* Depth behind the section: gold dust on a transparent canvas, so the
+            section keeps its own paper background and only the field is added. */}
+        <DepthVeil intensity={0.3} className="oz-collection-veil" />
         <div className="oz-wire-collection-head">
           <h2 className={`oz-wire-collection-title ${isAr ? 'is-ar' : ''}`}>
             {isAr ? (

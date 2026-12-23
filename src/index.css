@@ -579,6 +579,25 @@ html.light footer .text-neutral-400 {
    Depth layer: 3D tilt surfaces, specular sheen, scroll reveal, dual marquee
    ============================================================================ */
 
+/* ---- WebGL depth veil ------------------------------------------------------
+   The canvas is transparent: the section keeps its own background and only the
+   drifting field is added. It sits at z-index 0 with the section's own content
+   lifted above it, so nothing is ever covered. */
+.oz-collection-veil {
+  z-index: 0;
+}
+
+.oz-wire-collection > :not(.oz-collection-veil) {
+  position: relative;
+  z-index: 1;
+}
+
+.oz-veil-fallback {
+  background:
+    radial-gradient(60% 50% at 50% 40%, rgba(216, 174, 115, 0.16), transparent 70%),
+    radial-gradient(40% 40% at 20% 80%, rgba(216, 174, 115, 0.1), transparent 70%);
+}
+
 /* ---- Scroll-linked depth -------------------------------------------------
    Layers marked data-oz-depth drift against the scroll at their own rate, which
    is what reads as depth: the photograph moves slower than the cards sitting on
