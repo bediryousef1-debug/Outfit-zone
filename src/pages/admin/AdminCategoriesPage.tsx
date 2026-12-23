@@ -31,6 +31,7 @@ export const AdminCategoriesPage: React.FC = () => {
   const [formImageUrl, setFormImageUrl] = useState('');
   const [formIsActive, setFormIsActive] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [pendingAction, setPendingAction] = useState<{ type: 'archive' | 'delete'; cat: Category } | null>(null);
 
   const fetchCategories = async () => {
     setIsLoading(true);
@@ -126,16 +127,10 @@ export const AdminCategoriesPage: React.FC = () => {
   };
 
   const handleArchive = async (cat: Category) => {
-    if (
-      !window.confirm(
-        `هل أنت متأكد من أرشفة القسم "${cat.name}"؟ لن يظهر في المتجر للعملاء.`
-      )
-    ) {
-      return;
-    }
-
+    setError(null);
     try {
       await api.adminArchiveCategory(cat.id);
+      setPendingAction(null);
       setSuccessMsg(`تمت أرشفة القسم "${cat.name}".`);
       await fetchCategories();
       await refreshData();
@@ -147,16 +142,10 @@ export const AdminCategoriesPage: React.FC = () => {
   };
 
   const handleDelete = async (cat: Category) => {
-    if (
-      !window.confirm(
-        `هل أنت متأكد من حذف القسم "${cat.name}" نهائيًا من قاعدة البيانات؟\nلن يتم حذف الموديلات والمنتجات التابعة له.`
-      )
-    ) {
-      return;
-    }
-
+    setError(null);
     try {
       await api.adminDeleteCategory(cat.id);
+      setPendingAction(null);
       setSuccessMsg(`تم حذف القسم "${cat.name}" بنجاح.`);
       await fetchCategories();
       await refreshData();
@@ -183,6 +172,7 @@ export const AdminCategoriesPage: React.FC = () => {
         </div>
 
         <button
+          type="button"
           onClick={openCreateModal}
           className="py-2.5 px-4 rounded-xl bg-white hover:bg-neutral-200 text-black font-extrabold text-xs transition-colors flex items-center gap-2 shadow-md cursor-pointer"
         >
@@ -193,16 +183,60 @@ export const AdminCategoriesPage: React.FC = () => {
 
       {/* Notifications */}
       {successMsg && (
-        <div className="p-3.5 rounded-xl bg-emerald-950/70 border border-emerald-800 flex items-center gap-2 text-xs text-emerald-200 animate-in fade-in">
-          <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-          <span>{successMsg}</span>
+        <div className="p-3.5 rounded-xl bg-emerald-950/70 border border-emerald-800 flex items-center justify-between gap-2 text-xs text-emerald-200 animate-in fade-in">
+          <div className="flex items-center gap-2">
+            <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+            <span>{successMsg}</span>
+          </div>
+          <button type="button" onClick={() => setSuccessMsg(null)} aria-label="إغلاق الرسالة" className="text-emerald-300 hover:text-white px-1 cursor-pointer">✕</button>
         </div>
       )}
 
       {error && (
-        <div className="p-3.5 rounded-xl bg-red-950/70 border border-red-800 flex items-center gap-2 text-xs text-red-200 animate-in fade-in">
-          <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
-          <span>{error}</span>
+        <div className="p-3.5 rounded-xl bg-red-950/70 border border-red-800 flex items-center justify-between gap-2 text-xs text-red-200 animate-in fade-in">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+            <span>{error}</span>
+          </div>
+          <button type="button" onClick={() => setError(null)} aria-label="إغلاق الرسالة" className="text-red-300 hover:text-white px-1 cursor-pointer">✕</button>
+        </div>
+      )}
+
+      {pendingAction && (
+        <div
+          role="alertdialog"
+          aria-label={pendingAction.type === 'archive' ? 'تأكيد أرشفة القسم' : 'تأكيد حذف القسم'}
+          className={`rounded-xl border p-4 text-xs text-neutral-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+            pendingAction.type === 'delete' ? 'border-red-800 bg-neutral-950' : 'border-amber-800 bg-neutral-950'
+          }`}
+        >
+          <span>
+            {pendingAction.type === 'archive'
+              ? `هل أنت متأكد من أرشفة القسم «${pendingAction.cat.name}»؟ لن يظهر في المتجر للعملاء.`
+              : `هل أنت متأكد من حذف القسم «${pendingAction.cat.name}» نهائيًا؟ لن يتم حذف الموديلات والمنتجات التابعة له.`}
+          </span>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() =>
+                pendingAction.type === 'archive'
+                  ? void handleArchive(pendingAction.cat)
+                  : void handleDelete(pendingAction.cat)
+              }
+              className={`min-h-[34px] rounded-lg px-3.5 py-1.5 text-white font-bold cursor-pointer ${
+                pendingAction.type === 'delete' ? 'bg-red-600 hover:bg-red-700' : 'bg-amber-700 hover:bg-amber-600'
+              }`}
+            >
+              {pendingAction.type === 'archive' ? 'تأكيد الأرشفة' : 'تأكيد الحذف'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setPendingAction(null)}
+              className="min-h-[34px] rounded-lg px-3.5 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-neutral-200 font-semibold cursor-pointer"
+            >
+              إلغاء
+            </button>
+          </div>
         </div>
       )}
 
@@ -220,7 +254,7 @@ export const AdminCategoriesPage: React.FC = () => {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-right text-xs">
-              <thead className="bg-neutral-900 border-b border-neutral-800 text-neutral-400 font-semibold">
+              <thead className="bg-neutral-900 border-b border-neutral-800 text-neutral-400 font-semibold whitespace-nowrap">
                 <tr>
                   <th className="p-4">القسم</th>
                   <th className="p-4">الرابط المرجعي (Slug)</th>
@@ -229,7 +263,7 @@ export const AdminCategoriesPage: React.FC = () => {
                 </tr>
               </thead>
 
-              <tbody className="divide-y divide-neutral-850">
+              <tbody className="divide-y divide-neutral-800/70">
                 {categories.map((cat) => {
                   const isActive = cat.is_active !== false;
 
@@ -240,44 +274,52 @@ export const AdminCategoriesPage: React.FC = () => {
                         !isActive ? 'opacity-50 bg-neutral-950/40' : ''
                       }`}
                     >
-                      <td className="p-4 font-bold text-white flex items-center gap-3">
-                        {cat.image_url ? (
-                          <img
-                            src={cat.image_url}
-                            alt={cat.name}
-                            className="w-10 h-10 object-cover rounded-lg border border-neutral-800"
-                          />
-                        ) : (
-                          <div className="w-10 h-10 rounded-lg bg-neutral-900 border border-neutral-800 flex items-center justify-center text-neutral-600">
-                            <Image className="w-4 h-4" />
-                          </div>
-                        )}
-
-                        <div>
-                          <div>{cat.name}</div>
-
-                          {cat.name_en && (
-                            <div className="text-[11px] text-neutral-400 font-normal mt-0.5">
-                              {cat.name_en}
+                      <td className="p-4 font-bold text-white whitespace-nowrap">
+                        <div className="flex items-center gap-3">
+                          {cat.image_url ? (
+                            <img
+                              src={cat.image_url}
+                              alt={cat.name}
+                              referrerPolicy="no-referrer"
+                              onError={(e) => {
+                                const target = e.currentTarget;
+                                target.onerror = null;
+                                target.src = '/placeholder-product.svg';
+                              }}
+                              className="w-10 h-10 object-cover rounded-lg border border-neutral-800 shrink-0"
+                            />
+                          ) : (
+                            <div className="w-10 h-10 rounded-lg bg-neutral-900 border border-neutral-800 flex items-center justify-center text-neutral-500 shrink-0">
+                              <Image className="w-4 h-4" />
                             </div>
                           )}
 
-                          {!isActive && (
-                            <span className="text-[10px] text-amber-400 font-normal">
-                              مؤرشف / معطل
-                            </span>
-                          )}
+                          <div>
+                            <div>{cat.name}</div>
+
+                            {cat.name_en && (
+                              <div className="text-[11px] text-neutral-400 font-normal mt-0.5">
+                                {cat.name_en}
+                              </div>
+                            )}
+
+                            {!isActive && (
+                              <span className="text-[10px] text-amber-400 font-normal">
+                                مؤرشف / معطل
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </td>
 
                       <td
-                        className="p-4 font-mono text-neutral-400 text-[11px]"
+                        className="p-4 font-mono text-neutral-400 text-[11px] whitespace-nowrap"
                         dir="ltr"
                       >
                         {cat.slug}
                       </td>
 
-                      <td className="p-4">
+                      <td className="p-4 whitespace-nowrap">
                         <span
                           className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
                             isActive
@@ -289,30 +331,36 @@ export const AdminCategoriesPage: React.FC = () => {
                         </span>
                       </td>
 
-                      <td className="p-4 text-center">
+                      <td className="p-4 text-center whitespace-nowrap">
                         <div className="flex items-center justify-center gap-2">
                           <button
+                            type="button"
                             onClick={() => openEditModal(cat)}
-                            className="p-1.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 text-neutral-300 hover:text-white transition-colors cursor-pointer"
+                            className="min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-1.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 text-neutral-300 hover:text-white transition-colors cursor-pointer"
                             title="تعديل القسم"
+                            aria-label={`تعديل قسم ${cat.name}`}
                           >
                             <Edit2 className="w-3.5 h-3.5" />
                           </button>
 
                           {isActive && (
                             <button
-                              onClick={() => handleArchive(cat)}
-                              className="p-1.5 rounded-lg bg-neutral-900 hover:bg-amber-950 border border-neutral-800 hover:border-amber-900 text-neutral-400 hover:text-amber-400 transition-colors cursor-pointer"
+                              type="button"
+                              onClick={() => setPendingAction({ type: 'archive', cat })}
+                              className="min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-1.5 rounded-lg bg-neutral-900 hover:bg-amber-950 border border-neutral-800 hover:border-amber-900 text-neutral-400 hover:text-amber-400 transition-colors cursor-pointer"
                               title="أرشفة القسم"
+                              aria-label={`أرشفة قسم ${cat.name}`}
                             >
                               <Archive className="w-3.5 h-3.5" />
                             </button>
                           )}
 
                           <button
-                            onClick={() => handleDelete(cat)}
-                            className="p-1.5 rounded-lg bg-neutral-900 hover:bg-red-950 border border-neutral-800 hover:border-red-900 text-neutral-400 hover:text-red-400 transition-colors cursor-pointer"
+                            type="button"
+                            onClick={() => setPendingAction({ type: 'delete', cat })}
+                            className="min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-1.5 rounded-lg bg-neutral-900 hover:bg-red-950 border border-neutral-800 hover:border-red-900 text-neutral-400 hover:text-red-400 transition-colors cursor-pointer"
                             title="حذف القسم نهائيًا"
+                            aria-label={`حذف قسم ${cat.name}`}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -330,7 +378,7 @@ export const AdminCategoriesPage: React.FC = () => {
       {/* Create / Edit Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-md bg-[#111116] border border-neutral-800 rounded-2xl p-6 shadow-2xl space-y-5 text-right">
+          <div className="w-full max-w-md max-h-[90vh] overflow-y-auto bg-[#111116] border border-neutral-800 rounded-2xl p-6 shadow-2xl space-y-5 text-right">
             <div className="border-b border-neutral-800 pb-3">
               <h3 className="text-base font-bold text-white">
                 {editingCategory ? 'تعديل بيانات القسم' : 'إضافة قسم جديد'}

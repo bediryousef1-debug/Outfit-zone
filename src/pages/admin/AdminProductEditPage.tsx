@@ -104,6 +104,10 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
   // Keep the live text separate from the numeric stock value so clearing an input stays visually empty while editing.
   const [stockInputDrafts, setStockInputDrafts] = useState<Record<string, string>>({});
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
+  const [imageError, setImageError] = useState<string | null>(null);
+  const [variantError, setVariantError] = useState<string | null>(null);
+  const [pendingDeleteProduct, setPendingDeleteProduct] = useState(false);
+  const [pendingDeleteVariant, setPendingDeleteVariant] = useState<{ color: string; size: string } | null>(null);
   const [newColorInputAr, setNewColorInputAr] = useState('');
   const [newColorInputEn, setNewColorInputEn] = useState('');
   const [newColorHex, setNewColorHex] = useState(DEFAULT_COLOR_HEX);
@@ -263,6 +267,7 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
     const file = e.target.files?.[0];
     if (!file) return;
 
+    setImageError(null);
     try {
       const url = await uploadProductImage(file);
 
@@ -274,7 +279,7 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
         },
       ]);
     } catch (err: any) {
-      alert(err.message || 'فشل رفع الصورة');
+      setImageError(err.message || 'فشل رفع الصورة');
     }
 
     e.target.value = '';
@@ -371,8 +376,9 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
     const ar = renameAr.trim();
     const en = renameEn.trim();
 
+    setVariantError(null);
     if (!ar && !en) {
-      alert('يرجى كتابة اسم اللون بالعربية أو بالإنجليزية.');
+      setVariantError('يرجى كتابة اسم اللون بالعربية أو بالإنجليزية.');
       return;
     }
 
@@ -384,7 +390,7 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
     }
 
     if (variantGroups.some((g) => g.color === newColor)) {
-      alert('يوجد لون آخر مسجل بنفس هذا الاسم.');
+      setVariantError('يوجد لون آخر مسجل بنفس هذا الاسم.');
       return;
     }
 
@@ -419,11 +425,12 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
   };
 
   const addColorGroup = () => {
+    setVariantError(null);
     const ar = newColorInputAr.trim();
     const en = newColorInputEn.trim();
 
     if (!ar && !en) {
-      alert('يرجى إدخال اسم اللون بالعربية أو بالإنجليزية.');
+      setVariantError('يرجى إدخال اسم اللون بالعربية أو بالإنجليزية.');
       return;
     }
 
@@ -434,7 +441,7 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
         (group) => group.color === col
       )
     ) {
-      alert('هذا اللون مضاف بالفعل.');
+      setVariantError('هذا اللون مضاف بالفعل.');
       return;
     }
 
@@ -460,8 +467,9 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
   };
 
   const removeColorGroup = (color: string) => {
+    setVariantError(null);
     if (variantGroups.length <= 1) {
-      alert(
+      setVariantError(
         'يجب الإبقاء على لون واحد على الأقل مع مقاساته.'
       );
       return;
@@ -473,12 +481,13 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
   };
 
   const addCustomSize = () => {
+    setVariantError(null);
     if (!newSizeInput.trim()) return;
 
     const sz = newSizeInput.trim().toUpperCase();
 
     if (availableSizes.includes(sz)) {
-      alert('هذا المقاس مضاف بالفعل.');
+      setVariantError('هذا المقاس مضاف بالفعل.');
       return;
     }
 
@@ -498,8 +507,9 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
   };
 
   const removeCustomSize = (sizeToRemove: string) => {
+    setVariantError(null);
     if (availableSizes.length <= 1) {
-      alert(
+      setVariantError(
         'يجب توفر مقاس واحد على الأقل للموديل.'
       );
       return;
@@ -545,17 +555,11 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
     );
   };
 
-  const handleDeleteVariant = async (
-    color: string,
-    size: string
-  ) => {
-    if (
-      !window.confirm(
-        'هل أنت متأكد من حذف هذا المقاس/اللون من المنتج؟'
-      )
-    ) {
-      return;
-    }
+  const handleConfirmDeleteVariant = async () => {
+    if (!pendingDeleteVariant) return;
+    const { color, size } = pendingDeleteVariant;
+    setPendingDeleteVariant(null);
+    setVariantError(null);
 
     try {
       const key = `${color}___${size}`;
@@ -598,7 +602,7 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
         setSuccessNotice(null);
       }, 3000);
     } catch (err: any) {
-      alert(err.message || 'فشل حذف المتغير');
+      setVariantError(err.message || 'فشل حذف المتغير');
     }
   };
 
@@ -631,16 +635,9 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
     );
   };
 
-  const handleDeleteProduct = async () => {
+  const handleConfirmDeleteProduct = async () => {
     if (!productId) return;
-
-    if (
-      !window.confirm(
-        'هل أنت متأكد من حذف هذا الموديل نهائيًا من قاعدة البيانات؟\nلن يتم حذف بيانات الطلبات السابقة المرتبطة به.'
-      )
-    ) {
-      return;
-    }
+    setPendingDeleteProduct(false);
 
     try {
       setIsSaving(true);
@@ -788,32 +785,32 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
   return (
     <div className="max-w-5xl mx-auto space-y-6 sm:space-y-8 text-right pb-12">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-neutral-800 pb-4">
-        <div>
+      <div className="flex flex-col sm:flex-row sm:items-start lg:items-center justify-between gap-4 border-b border-neutral-800 pb-4">
+        <div className="min-w-0">
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 text-xs text-neutral-400 hover:text-white mb-2"
+            className="inline-flex items-center gap-1.5 text-xs text-neutral-400 hover:text-white mb-2 cursor-pointer"
           >
             <ArrowRight className="w-4 h-4" />
             <span>العودة لقائمة المنتجات</span>
           </button>
 
-          <h1 className="text-xl sm:text-2xl font-bold text-white">
+          <h1 className="text-xl sm:text-2xl font-bold text-white break-words">
             {isEditing
               ? `تعديل الموديل: ${name}`
               : 'إضافة موديل ستريت وير جديد'}
           </h1>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {isEditing && supplierUrl && (
             <a
               href={supplierUrl}
               target="_blank"
               rel="noopener noreferrer"
               title="افتح صفحة المنتج عند المورد في تبويب جديد"
-              className="py-2.5 px-4 bg-emerald-700 hover:bg-emerald-600 border border-emerald-500 text-white text-xs font-bold rounded-xl transition-all flex items-center gap-1.5"
+              className="py-2.5 px-4 bg-emerald-700 hover:bg-emerald-600 border border-emerald-500 text-white text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 whitespace-nowrap"
             >
               <ExternalLink className="w-4 h-4" />
               <span>فتح عند المورد ↗</span>
@@ -821,26 +818,26 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
           )}
 
           {isEditing && !supplierUrl && (
-            <div className="flex flex-col items-end gap-0.5">
+            <div className="flex flex-col items-start sm:items-end gap-0.5">
               <button
                 type="button"
                 disabled
                 title="مفيش رابط مورد محفوظ لهذا الموديل - ضيفه في خانة تفاصيل القماش"
-                className="py-2.5 px-4 bg-neutral-900 border border-neutral-800 text-neutral-500 text-xs font-bold rounded-xl flex items-center gap-1.5 cursor-not-allowed"
+                className="py-2.5 px-4 bg-neutral-900 border border-neutral-800 text-neutral-500 text-xs font-bold rounded-xl flex items-center gap-1.5 cursor-not-allowed whitespace-nowrap"
               >
                 <ExternalLink className="w-4 h-4" />
                 <span>فتح عند المورد ↗</span>
               </button>
-              <span className="text-[10px] text-neutral-500">مفيش رابط مورد محفوظ</span>
+              <span className="text-[10px] text-neutral-400">مفيش رابط مورد محفوظ</span>
             </div>
           )}
 
           {isEditing && productId && (
             <button
               type="button"
-              onClick={handleDeleteProduct}
+              onClick={() => setPendingDeleteProduct(true)}
               disabled={isSaving}
-              className="py-2.5 px-4 bg-red-950/70 hover:bg-red-900/90 border border-red-800 text-red-200 text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="py-2.5 px-4 bg-red-950/70 hover:bg-red-900/90 border border-red-800 text-red-200 text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap"
               title="حذف هذا الموديل نهائيًا"
             >
               <Trash2 className="w-4 h-4" />
@@ -852,7 +849,7 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
             type="button"
             onClick={handleSubmit}
             disabled={isSaving}
-            className="py-2.5 px-6 bg-white hover:bg-neutral-200 text-black font-extrabold text-xs sm:text-sm rounded-xl transition-all flex items-center gap-2 shadow-md disabled:opacity-50 cursor-pointer"
+            className="py-2.5 px-6 bg-white hover:bg-neutral-200 text-black font-extrabold text-xs sm:text-sm rounded-xl transition-all flex items-center gap-2 shadow-md disabled:opacity-50 cursor-pointer whitespace-nowrap"
           >
             <Save className="w-4 h-4" />
             <span>
@@ -864,16 +861,59 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
         </div>
       </div>
 
+      {pendingDeleteProduct && (
+        <div className="p-4 rounded-xl bg-red-950/80 border border-red-800 text-red-200 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <span>
+            هل أنت متأكد من حذف هذا الموديل نهائيًا من قاعدة البيانات؟ لن يتم حذف بيانات الطلبات السابقة المرتبطة به.
+          </span>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={handleConfirmDeleteProduct}
+              disabled={isSaving}
+              className="py-1.5 px-3.5 min-h-[34px] rounded-lg bg-red-600 hover:bg-red-500 text-white font-bold transition-colors cursor-pointer disabled:opacity-50"
+            >
+              تأكيد الحذف
+            </button>
+            <button
+              type="button"
+              onClick={() => setPendingDeleteProduct(false)}
+              className="py-1.5 px-3.5 min-h-[34px] rounded-lg bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-neutral-200 font-semibold transition-colors cursor-pointer"
+            >
+              إلغاء
+            </button>
+          </div>
+        </div>
+      )}
+
       {successNotice && (
-        <div className="p-3.5 rounded-xl bg-emerald-950/70 border border-emerald-800 text-emerald-200 text-xs flex items-center gap-2">
-          <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-          <span>{successNotice}</span>
+        <div className="p-3.5 rounded-xl bg-emerald-950/70 border border-emerald-800 text-emerald-200 text-xs flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+            <span>{successNotice}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSuccessNotice(null)}
+            aria-label="إغلاق التنبيه"
+            className="text-emerald-300 hover:text-white p-1 rounded cursor-pointer shrink-0"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
         </div>
       )}
 
       {error && (
-        <div className="p-3.5 rounded-xl bg-red-950/60 border border-red-800 text-red-200 text-xs">
-          {error}
+        <div className="p-3.5 rounded-xl bg-red-950/60 border border-red-800 text-red-200 text-xs flex items-center justify-between gap-2">
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={() => setError(null)}
+            aria-label="إغلاق التنبيه"
+            className="text-red-300 hover:text-white p-1 rounded cursor-pointer shrink-0"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
         </div>
       )}
 
@@ -973,7 +1013,7 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
               </select>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:col-span-2">
               <div>
                 <label className="block text-xs font-semibold text-neutral-300 mb-1.5">
                   السعر الحالي (جنيه){' '}
@@ -1010,12 +1050,12 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
                   className="w-full bg-neutral-900 border border-neutral-800 rounded-lg py-2 px-3 text-xs text-white focus:outline-none focus:border-neutral-700 font-mono"
                 />
 
-                <p className="mt-1 text-[10px] text-neutral-500 leading-relaxed">
+                <p className="mt-1 text-[10px] text-neutral-400 leading-relaxed">
                   الرقم الأصغر يظهر الأول في المتجر. عدّله من هنا أو من عمود «الترتيب» في قائمة الموديلات.
                 </p>
               </div>
 
-              <div className="col-span-2 rounded-lg border border-neutral-800 bg-neutral-950/60 p-3">
+              <div className="sm:col-span-2 rounded-lg border border-neutral-800 bg-neutral-950/60 p-3">
                 {(() => {
                   const floor = supplierCostFloor(slug);
                   if (floor === null) {
@@ -1199,27 +1239,28 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
 
           {/* Add Image Inputs */}
           <div className="flex flex-col sm:flex-row gap-3">
-            <div className="flex-1 flex gap-2">
+            <div className="flex-1 flex gap-2 min-w-0">
               <input
                 type="text"
+                dir="ltr"
                 placeholder="أدخل رابط صورة (URL) أو ارفع من جهازك..."
                 value={imageUrlInput}
                 onChange={(e) =>
                   setImageUrlInput(e.target.value)
                 }
-                className="flex-1 bg-neutral-900 border border-neutral-800 rounded-lg py-2 px-3 text-xs text-white focus:outline-none focus:border-white font-mono"
+                className="flex-1 min-w-0 bg-neutral-900 border border-neutral-800 rounded-lg py-2 px-3 text-xs text-white focus:outline-none focus:border-white font-mono"
               />
 
               <button
                 type="button"
                 onClick={handleAddImage}
-                className="py-2 px-4 bg-neutral-800 hover:bg-neutral-700 text-white rounded-lg text-xs font-semibold transition-colors"
+                className="py-2 px-4 bg-neutral-800 hover:bg-neutral-700 text-white rounded-lg text-xs font-semibold transition-colors cursor-pointer shrink-0"
               >
                 إضافة
               </button>
             </div>
 
-            <label className="py-2 px-4 bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 rounded-lg text-xs font-semibold text-neutral-300 hover:text-white flex items-center justify-center gap-2 cursor-pointer transition-colors">
+            <label className="py-2 px-4 bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 rounded-lg text-xs font-semibold text-neutral-300 hover:text-white flex items-center justify-center gap-2 cursor-pointer transition-colors shrink-0">
               <Upload className="w-3.5 h-3.5" />
               <span>
                 رفع من الجهاز (Supabase Storage)
@@ -1234,6 +1275,20 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
             </label>
           </div>
 
+          {imageError && (
+            <div className="p-3 rounded-xl bg-red-950/60 border border-red-800 text-red-200 text-xs flex items-center justify-between gap-2">
+              <span>{imageError}</span>
+              <button
+                type="button"
+                onClick={() => setImageError(null)}
+                aria-label="إغلاق التنبيه"
+                className="text-red-300 hover:text-white p-1 rounded cursor-pointer shrink-0"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
           {/* Images preview */}
           <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3 pt-2">
             {images.map((img, idx) => (
@@ -1247,7 +1302,13 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
               >
                 <img
                   src={img.image_url}
-                  alt=""
+                  alt={`صورة المنتج ${idx + 1}`}
+                  referrerPolicy="no-referrer"
+                  onError={(e) => {
+                    const target = e.currentTarget;
+                    if (target.src.endsWith('/placeholder-product.svg')) return;
+                    target.src = '/placeholder-product.svg';
+                  }}
                   className="w-full h-full object-cover"
                 />
 
@@ -1262,7 +1323,12 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
                         ? 'الصورة الرئيسية'
                         : 'تعيين كصورة رئيسية'
                     }
-                    className={`p-1 rounded-md text-xs ${
+                    aria-label={
+                      img.is_primary
+                        ? 'الصورة الرئيسية'
+                        : 'تعيين كصورة رئيسية'
+                    }
+                    className={`p-1 min-w-[28px] min-h-[28px] flex items-center justify-center rounded-md text-xs cursor-pointer ${
                       img.is_primary
                         ? 'bg-white text-black'
                         : 'bg-black/60 text-white hover:bg-black'
@@ -1277,7 +1343,8 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
                       removeImage(idx)
                     }
                     title="حذف الصورة"
-                    className="p-1 rounded-md bg-black/60 text-red-400 hover:bg-black text-xs"
+                    aria-label="حذف الصورة"
+                    className="p-1 min-w-[28px] min-h-[28px] flex items-center justify-center rounded-md bg-black/60 text-red-400 hover:bg-black text-xs cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -1291,7 +1358,8 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
                       moveImage(idx, 'right')
                     }
                     title="تحريك للخلف"
-                    className="p-1 rounded bg-black/60 text-white disabled:opacity-30 hover:bg-black text-xs"
+                    aria-label="تحريك الصورة للخلف"
+                    className="p-1 min-w-[28px] min-h-[28px] flex items-center justify-center rounded bg-black/60 text-white disabled:opacity-30 hover:bg-black text-xs cursor-pointer disabled:cursor-not-allowed"
                   >
                     <ChevronRight className="w-3.5 h-3.5" />
                   </button>
@@ -1305,7 +1373,8 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
                       moveImage(idx, 'left')
                     }
                     title="تحريك للأمام"
-                    className="p-1 rounded bg-black/60 text-white disabled:opacity-30 hover:bg-black text-xs"
+                    aria-label="تحريك الصورة للأمام"
+                    className="p-1 min-w-[28px] min-h-[28px] flex items-center justify-center rounded bg-black/60 text-white disabled:opacity-30 hover:bg-black text-xs cursor-pointer disabled:cursor-not-allowed"
                   >
                     <ChevronLeft className="w-3.5 h-3.5" />
                   </button>
@@ -1329,6 +1398,44 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
             </div>
           </div>
 
+          {variantError && (
+            <div className="p-3 rounded-xl bg-red-950/60 border border-red-800 text-red-200 text-xs flex items-center justify-between gap-2">
+              <span>{variantError}</span>
+              <button
+                type="button"
+                onClick={() => setVariantError(null)}
+                aria-label="إغلاق التنبيه"
+                className="text-red-300 hover:text-white p-1 rounded cursor-pointer shrink-0"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
+          {pendingDeleteVariant && (
+            <div className="p-3.5 rounded-xl bg-red-950/80 border border-red-800 text-red-200 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <span>
+                هل أنت متأكد من حذف مقاس {pendingDeleteVariant.size} للون {pendingDeleteVariant.color}؟
+              </span>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleConfirmDeleteVariant}
+                  className="py-1.5 px-3.5 min-h-[34px] rounded-lg bg-red-600 hover:bg-red-500 text-white font-bold transition-colors cursor-pointer"
+                >
+                  تأكيد الحذف
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPendingDeleteVariant(null)}
+                  className="py-1.5 px-3.5 min-h-[34px] rounded-lg bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-neutral-200 font-semibold transition-colors cursor-pointer"
+                >
+                  إلغاء
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Custom Size Management */}
           <div>
             <label className="block text-xs font-semibold text-neutral-300 mb-2">
@@ -1348,8 +1455,9 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
                     onClick={() =>
                       removeCustomSize(size)
                     }
-                    className="text-neutral-500 hover:text-red-400 p-0.5"
+                    className="text-neutral-400 hover:text-red-400 p-0.5 cursor-pointer"
                     title={`حذف مقاس ${size}`}
+                    aria-label={`حذف مقاس ${size}`}
                   >
                     ×
                   </button>
@@ -1370,7 +1478,7 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
                 <button
                   type="button"
                   onClick={addCustomSize}
-                  className="py-1 px-2.5 bg-neutral-800 hover:bg-neutral-700 text-white rounded-lg text-xs"
+                  className="py-1 px-2.5 bg-neutral-800 hover:bg-neutral-700 text-white rounded-lg text-xs cursor-pointer"
                 >
                   + إضافة مقاس
                 </button>
@@ -1386,7 +1494,7 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
                 className="p-3 sm:p-4 rounded-xl bg-neutral-950/80 border border-neutral-800 shadow-sm space-y-4"
               >
                 {/* Color Header */}
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-3">
                     {/* Native color picker */}
                     <input
@@ -1481,8 +1589,9 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
                         group.color
                       )
                     }
-                    className="text-neutral-500 hover:text-red-400 text-xs p-1"
+                    className="text-neutral-400 hover:text-red-400 text-xs p-1.5 min-w-[32px] min-h-[32px] flex items-center justify-center rounded-lg cursor-pointer"
                     title="حذف هذا اللون"
+                    aria-label={`حذف اللون ${group.color}`}
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -1504,7 +1613,8 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
                         onClick={() =>
                           setEditingColorNameFor(null)
                         }
-                        className="text-neutral-400 hover:text-white"
+                        aria-label="إغلاق تعديل اسم اللون"
+                        className="text-neutral-400 hover:text-white p-1 rounded cursor-pointer"
                       >
                         <X className="w-4 h-4" />
                       </button>
@@ -1577,10 +1687,16 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
                         <img
                           src={group.image_url}
                           alt={group.color}
+                          referrerPolicy="no-referrer"
+                          onError={(e) => {
+                            const target = e.currentTarget;
+                            if (target.src.endsWith('/placeholder-product.svg')) return;
+                            target.src = '/placeholder-product.svg';
+                          }}
                           className="w-full h-full object-cover"
                         />
                       ) : (
-                        <span className="text-[10px] text-neutral-500 text-center px-1">
+                        <span className="text-[10px] text-neutral-400 text-center px-1">
                           بدون صورة
                         </span>
                       )}
@@ -1634,7 +1750,7 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
                             ''
                           )
                         }
-                        className="px-2.5 py-1.5 text-xs text-neutral-400 hover:text-red-400 border border-neutral-800 rounded-lg hover:bg-neutral-800 transition-colors shrink-0"
+                        className="px-2.5 py-1.5 text-xs text-neutral-300 hover:text-red-400 border border-neutral-800 rounded-lg hover:bg-neutral-800 transition-colors shrink-0 cursor-pointer"
                       >
                         إزالة
                       </button>
@@ -1658,13 +1774,14 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
                           <button
                             type="button"
                             onClick={() =>
-                              handleDeleteVariant(
-                                group.color,
-                                size
-                              )
+                              setPendingDeleteVariant({
+                                color: group.color,
+                                size,
+                              })
                             }
                             className="px-2 py-1 rounded bg-red-950/60 hover:bg-red-900/90 border border-red-800/80 text-red-300 hover:text-white text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer"
                             title={`حذف مقاس ${size} من لون ${group.color}`}
+                            aria-label={`حذف مقاس ${size} من لون ${group.color}`}
                           >
                             <Trash2 className="w-3 h-3" />
                             <span>حذف</span>
@@ -1682,7 +1799,6 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
                             pattern="[0-9]*"
                             dir="ltr"
                             aria-label={`كمية مخزون مقاس ${size} للون ${group.color}`}
-                            onFocus={(e) => e.currentTarget.setSelectionRange(0, 0)}
                             value={
                               stockInputDrafts[`${group.color}___${size}`] ??
                               String(group.sizes[size] ?? 0)
@@ -1891,7 +2007,7 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
           <button
             type="submit"
             disabled={isSaving}
-            className="py-3 px-8 bg-white hover:bg-neutral-200 text-black font-extrabold text-sm rounded-xl transition-all flex items-center gap-2 shadow-lg disabled:opacity-50"
+            className="w-full sm:w-auto justify-center py-3 px-8 bg-white hover:bg-neutral-200 text-black font-extrabold text-sm rounded-xl transition-all flex items-center gap-2 shadow-lg disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
           >
             <Check className="w-4 h-4" />
 

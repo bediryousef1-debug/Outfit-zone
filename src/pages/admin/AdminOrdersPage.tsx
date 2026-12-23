@@ -29,6 +29,7 @@ export const AdminOrdersPage: React.FC<AdminOrdersPageProps> = ({ onSelectOrder 
 
   // Delete order state
   const [orderToDelete, setOrderToDelete] = useState<Order | null>(null);
+  const [showBulkDeleteModal, setShowBulkDeleteModal] = useState(false);
   const [selectedOrderIds, setSelectedOrderIds] = useState<Set<string>>(new Set());
   const [isDeleting, setIsDeleting] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -141,12 +142,7 @@ export const AdminOrdersPage: React.FC<AdminOrdersPageProps> = ({ onSelectOrder 
   const handleBulkDelete = async () => {
     if (selectedOrderIds.size === 0 || isDeleting) return;
 
-    const confirmed = window.confirm(
-      `هل أنت متأكد من حذف ${selectedOrderIds.size} طلب؟\n\nسيتم حذف الطلبات وكافة عناصرها وسجل حالتها نهائيًا.`
-    );
-
-    if (!confirmed) return;
-
+    setShowBulkDeleteModal(false);
     setIsDeleting(true);
     setErrorMessage(null);
     setSuccessMessage(null);
@@ -236,7 +232,9 @@ export const AdminOrdersPage: React.FC<AdminOrdersPageProps> = ({ onSelectOrder 
           </div>
 
           <button
+            type="button"
             onClick={() => setSuccessMessage(null)}
+            aria-label="إغلاق الرسالة"
             className="text-emerald-400 hover:text-white text-xs px-2 py-0.5 rounded cursor-pointer"
           >
             ✕
@@ -252,7 +250,9 @@ export const AdminOrdersPage: React.FC<AdminOrdersPageProps> = ({ onSelectOrder 
           </div>
 
           <button
+            type="button"
             onClick={() => setErrorMessage(null)}
+            aria-label="إغلاق الرسالة"
             className="text-red-400 hover:text-white text-xs px-2 py-0.5 rounded cursor-pointer"
           >
             ✕
@@ -272,11 +272,11 @@ export const AdminOrdersPage: React.FC<AdminOrdersPageProps> = ({ onSelectOrder 
             className="w-full bg-[#121216] border border-neutral-800 rounded-lg py-2.5 pr-9 pl-4 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-white"
           />
 
-          <Search className="w-4 h-4 text-neutral-500 absolute top-3 right-3" />
+          <Search className="w-4 h-4 text-neutral-500 absolute top-1/2 -translate-y-1/2 right-3 pointer-events-none" />
         </div>
 
         {/* Status Tabs */}
-        <div className="flex items-center gap-1 overflow-x-auto max-w-full pb-1 bg-[#121216] border border-neutral-800 rounded-lg p-1 text-xs">
+        <div className="flex items-center gap-1 overflow-x-auto scrollbar-none max-w-full bg-[#121216] border border-neutral-800 rounded-lg p-1 text-xs">
           {[
             { id: 'all', label: 'الكل' },
             { id: 'pending', label: 'قيد المراجعة' },
@@ -288,8 +288,9 @@ export const AdminOrdersPage: React.FC<AdminOrdersPageProps> = ({ onSelectOrder 
           ].map((tab) => (
             <button
               key={tab.id}
+              type="button"
               onClick={() => setStatusFilter(tab.id)}
-              className={`py-1.5 px-3 rounded-md whitespace-nowrap transition-colors ${
+              className={`min-h-[32px] py-1.5 px-3 rounded-md whitespace-nowrap transition-colors cursor-pointer ${
                 statusFilter === tab.id
                   ? 'bg-neutral-800 text-white font-bold'
                   : 'text-neutral-400 hover:text-white'
@@ -315,7 +316,7 @@ export const AdminOrdersPage: React.FC<AdminOrdersPageProps> = ({ onSelectOrder 
           <button
             type="button"
             disabled={isDeleting}
-            onClick={handleBulkDelete}
+            onClick={() => setShowBulkDeleteModal(true)}
             className="flex items-center gap-1.5 py-2 px-3 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition-colors disabled:opacity-50 cursor-pointer"
           >
             <Trash2 className="w-3.5 h-3.5" />
@@ -345,7 +346,7 @@ export const AdminOrdersPage: React.FC<AdminOrdersPageProps> = ({ onSelectOrder 
           <div className="overflow-x-auto">
             <table className="w-full text-right text-xs">
               <thead>
-                <tr className="border-b border-neutral-800 text-neutral-400 bg-neutral-950/40">
+                <tr className="border-b border-neutral-800 text-neutral-400 bg-neutral-950/40 whitespace-nowrap">
                   <th className="py-3 px-4 w-12 text-center">
                     <button
                       type="button"
@@ -355,6 +356,7 @@ export const AdminOrdersPage: React.FC<AdminOrdersPageProps> = ({ onSelectOrder 
                       }}
                       disabled={isDeleting}
                       className="inline-flex items-center justify-center text-neutral-400 hover:text-white disabled:opacity-50 cursor-pointer"
+                      aria-label={allFilteredSelected ? 'إلغاء تحديد الكل' : 'تحديد كل الطلبات الظاهرة'}
                       title={
                         allFilteredSelected
                           ? 'إلغاء تحديد الكل'
@@ -422,6 +424,7 @@ export const AdminOrdersPage: React.FC<AdminOrdersPageProps> = ({ onSelectOrder 
                           disabled={isDeleting}
                           onClick={() => toggleOrderSelection(order.id)}
                           className="inline-flex items-center justify-center text-neutral-400 hover:text-white disabled:opacity-50 cursor-pointer"
+                          aria-label={isSelected ? 'إلغاء تحديد الطلب' : 'تحديد الطلب'}
                           title={
                             isSelected
                               ? 'إلغاء تحديد الطلب'
@@ -436,34 +439,34 @@ export const AdminOrdersPage: React.FC<AdminOrdersPageProps> = ({ onSelectOrder 
                         </button>
                       </td>
 
-                      <td className="py-3 px-4 font-mono font-bold text-white">
+                      <td className="py-3 px-4 font-mono font-bold text-white whitespace-nowrap">
                         {order.order_number}
                       </td>
 
-                      <td className="py-3 px-4 font-semibold text-neutral-200">
+                      <td className="py-3 px-4 font-semibold text-neutral-200 whitespace-nowrap">
                         {order.customer_name}
                       </td>
 
                       <td
-                        className="py-3 px-4 font-mono text-neutral-400"
+                        className="py-3 px-4 font-mono text-neutral-400 whitespace-nowrap"
                         dir="ltr"
                       >
                         {order.phone}
                       </td>
 
-                      <td className="py-3 px-4 text-neutral-300">
+                      <td className="py-3 px-4 text-neutral-300 whitespace-nowrap">
                         {order.governorate} · {order.city}
                       </td>
 
-                      <td className="py-3 px-4 text-neutral-400">
+                      <td className="py-3 px-4 text-neutral-400 whitespace-nowrap">
                         {itemsCount} قطع
                       </td>
 
-                      <td className="py-3 px-4 font-mono-numbers font-bold text-white">
+                      <td className="py-3 px-4 font-mono-numbers font-bold text-white whitespace-nowrap">
                         {formatPrice(order.total)}
                       </td>
 
-                      <td className="py-3 px-4">
+                      <td className="py-3 px-4 whitespace-nowrap">
                         <span
                           className={`inline-block text-[11px] font-bold px-2 py-0.5 rounded-full border ${statusInfo.color}`}
                         >
@@ -471,13 +474,13 @@ export const AdminOrdersPage: React.FC<AdminOrdersPageProps> = ({ onSelectOrder 
                         </span>
                       </td>
 
-                      <td className="py-3 px-4 text-neutral-500 font-mono text-[11px]">
+                      <td className="py-3 px-4 text-neutral-400 font-mono text-[11px] whitespace-nowrap">
                         {new Date(order.created_at).toLocaleDateString(
                           'ar-EG-u-nu-latn'
                         )}
                       </td>
 
-                      <td className="py-3 px-4 text-center">
+                      <td className="py-3 px-4 text-center whitespace-nowrap">
                         <div
                           className="flex items-center justify-center gap-1.5"
                           onClick={(e) => e.stopPropagation()}
@@ -485,8 +488,9 @@ export const AdminOrdersPage: React.FC<AdminOrdersPageProps> = ({ onSelectOrder 
                           <button
                             type="button"
                             onClick={() => onSelectOrder(order.id)}
-                            className="p-1.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-neutral-300 hover:text-white transition-colors cursor-pointer"
+                            className="min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-1.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-neutral-300 hover:text-white transition-colors cursor-pointer"
                             title="عرض تفاصيل الطلب"
+                            aria-label={`عرض تفاصيل طلب ${order.order_number}`}
                           >
                             <Eye className="w-4 h-4" />
                           </button>
@@ -494,8 +498,9 @@ export const AdminOrdersPage: React.FC<AdminOrdersPageProps> = ({ onSelectOrder 
                           <button
                             type="button"
                             onClick={() => setOrderToDelete(order)}
-                            className="p-1.5 rounded-lg bg-red-950/40 hover:bg-red-900/70 text-red-400 hover:text-white border border-red-800/50 transition-colors flex items-center gap-1 cursor-pointer"
+                            className="min-w-[32px] min-h-[32px] p-1.5 rounded-lg bg-red-950/40 hover:bg-red-900/70 text-red-400 hover:text-white border border-red-800/50 transition-colors flex items-center justify-center gap-1 cursor-pointer"
                             title="حذف الطلب"
+                            aria-label={`حذف طلب ${order.order_number}`}
                           >
                             <Trash2 className="w-4 h-4" />
 
@@ -629,6 +634,54 @@ export const AdminOrdersPage: React.FC<AdminOrdersPageProps> = ({ onSelectOrder 
                     <span>حذف الطلب</span>
                   </>
                 )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Bulk Delete Confirmation Modal */}
+      {showBulkDeleteModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
+          <div role="alertdialog" aria-modal="true" aria-label="تأكيد حذف الطلبات المحددة" className="bg-[#121216] border border-neutral-800 rounded-2xl max-w-md w-full p-6 space-y-5 text-right shadow-2xl">
+            <div className="flex items-start gap-3">
+              <div className="p-3 rounded-full bg-red-950/60 border border-red-800/50 text-red-400 shrink-0">
+                <AlertTriangle className="w-6 h-6" />
+              </div>
+
+              <div className="space-y-1.5 flex-1">
+                <h3 className="text-base font-bold text-white">
+                  تأكيد حذف الطلبات المحددة
+                </h3>
+
+                <p className="text-sm font-bold text-neutral-200">
+                  هل أنت متأكد من حذف {selectedOrderIds.size} طلب؟
+                </p>
+
+                <p className="text-[11px] text-red-400/90 pt-1">
+                  تنبيه: سيتم حذف الطلبات المحددة وكافة عناصرها وسجل حالتها نهائيًا من قاعدة البيانات.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-neutral-800">
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => setShowBulkDeleteModal(false)}
+                className="py-2.5 px-4 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-neutral-300 hover:text-white text-xs font-bold transition-colors disabled:opacity-50 cursor-pointer"
+              >
+                إلغاء
+              </button>
+
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={handleBulkDelete}
+                className="py-2.5 px-5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition-colors disabled:opacity-50 flex items-center gap-1.5 shadow-lg shadow-red-950 cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>تأكيد حذف ({selectedOrderIds.size})</span>
               </button>
             </div>
           </div>

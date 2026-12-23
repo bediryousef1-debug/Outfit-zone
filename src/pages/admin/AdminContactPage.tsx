@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ContactSocialSettings } from '../../types';
 import { api } from '../../services/api';
 import { useStore } from '../../context/StoreContext';
-import { Share2, Save, Check, AlertCircle, RefreshCw, MessageCircle, Phone } from 'lucide-react';
+import { Share2, Save, Check, AlertCircle, RefreshCw, MessageCircle, Phone, X } from 'lucide-react';
 
 export const AdminContactPage: React.FC = () => {
   const { refreshData } = useStore();
@@ -91,7 +91,7 @@ export const AdminContactPage: React.FC = () => {
         <button
           type="submit"
           disabled={isSaving}
-          className="py-2.5 px-6 rounded-xl bg-white hover:bg-neutral-200 text-black font-black text-xs transition-all shadow-lg flex items-center gap-2 cursor-pointer disabled:opacity-50"
+          className="w-full sm:w-auto justify-center py-2.5 px-6 min-h-[38px] rounded-xl bg-white hover:bg-neutral-200 text-black font-black text-xs transition-all shadow-lg flex items-center gap-2 cursor-pointer disabled:opacity-50"
         >
           <Save className="w-4 h-4" />
           <span>{isSaving ? 'جاري الحفظ...' : 'حفظ التعديلات'}</span>
@@ -100,16 +100,36 @@ export const AdminContactPage: React.FC = () => {
 
       {/* Notifications */}
       {successMsg && (
-        <div className="p-4 rounded-xl bg-emerald-950/80 border border-emerald-800 flex items-center gap-2.5 text-xs text-emerald-200 animate-in fade-in">
-          <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-          <span>{successMsg}</span>
+        <div className="p-4 rounded-xl bg-emerald-950/80 border border-emerald-800 flex items-center justify-between gap-2.5 text-xs text-emerald-200 animate-in fade-in">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+            <span>{successMsg}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSuccessMsg(null)}
+            aria-label="إغلاق التنبيه"
+            className="text-emerald-300 hover:text-white p-1 rounded cursor-pointer shrink-0"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
         </div>
       )}
 
       {error && (
-        <div className="p-4 rounded-xl bg-red-950/80 border border-red-800 flex items-center gap-2.5 text-xs text-red-200 animate-in fade-in">
-          <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
-          <span>{error}</span>
+        <div className="p-4 rounded-xl bg-red-950/80 border border-red-800 flex items-center justify-between gap-2.5 text-xs text-red-200 animate-in fade-in">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+            <span>{error}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setError(null)}
+            aria-label="إغلاق التنبيه"
+            className="text-red-300 hover:text-white p-1 rounded cursor-pointer shrink-0"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
         </div>
       )}
 

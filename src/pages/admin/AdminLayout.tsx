@@ -58,13 +58,13 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
     { id: 'coupons', label: 'كوبونات الخصم', icon: Ticket },
     { id: 'content', label: 'محتوى المتجر', icon: FileText },
     { id: 'contact', label: 'التواصل والسوشيال', icon: Share2 },
-    { id: 'hero-slider', label: 'Hero Slider', icon: Images },
+    { id: 'hero-slider', label: 'سلايدر الرئيسية', icon: Images },
     { id: 'settings', label: 'الإعدادات العامة', icon: Settings },
     { id: 'users', label: 'المستخدمون والصلاحيات', icon: Users },
   ];
 
   return (
-    <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-[#09090b] text-neutral-200 flex flex-col text-right selection:bg-neutral-800 selection:text-white">
+    <div dir="rtl" className="min-h-screen w-full max-w-full overflow-x-hidden bg-[#09090b] text-neutral-200 flex flex-col text-right selection:bg-neutral-800 selection:text-white">
 
       {/* Admin Top Bar */}
       <header className="sticky top-0 z-30 w-full max-w-full bg-[#0e0e12] border-b border-neutral-800">
@@ -83,17 +83,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
             </span>
           </div>
 
-          {/* Mobile Logout - always visible in the top bar */}
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="sm:hidden inline-flex items-center justify-center gap-1.5 h-9 px-2.5 rounded-lg bg-red-950/50 border border-red-800/60 text-red-200 font-semibold text-xs shrink-0"
-            title="تسجيل الخروج"
-            aria-label="تسجيل الخروج"
-          >
-            <LogOut className="w-4 h-4 shrink-0" />
-            <span>خروج</span>
-          </button>
+          {/* Mobile actions stay in the bottom bar to avoid duplicate logout buttons */}
 
           {/* Desktop User Actions */}
           <div className="hidden sm:flex items-center gap-2 lg:gap-3 text-xs shrink-0">
@@ -141,6 +131,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
                 type="button"
                 key={item.id}
                 onClick={() => onSelectTab(item.id)}
+                aria-current={isActive ? 'page' : undefined}
                 className={`flex items-center gap-2 px-3.5 py-2 rounded-lg transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                   isActive
                     ? 'bg-white text-black font-bold shadow-sm'
@@ -161,7 +152,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
       </main>
 
       {/* Mobile Bottom Actions */}
-      <div className="sm:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#0e0e12]/95 backdrop-blur-md border-t border-neutral-800 px-3 py-3">
+      <div className="sm:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#0e0e12]/95 backdrop-blur-md border-t border-neutral-800 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <div className="flex items-center gap-2 max-w-md mx-auto">
 
           <button
@@ -177,7 +168,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
           <button
             type="button"
             onClick={handleLogout}
-            className="flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-red-950/50 hover:bg-red-900/60 border border-red-800/60 text-red-200 transition-colors font-semibold"
+            className="flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-red-950/50 hover:bg-red-900/60 border border-red-800/60 text-red-200 transition-colors cursor-pointer font-semibold"
             title="تسجيل الخروج"
           >
             <LogOut className="w-4 h-4" />

@@ -506,7 +506,7 @@ export const WireHome: React.FC<WireHomeProps> = ({
           <div className="oz-wire-cta-pill">
             <button
               type="button"
-              className="oz-wire-cta-label hidden min-[900px]:inline"
+              className="oz-wire-cta-label oz-wire-cta-desktop-label"
               onClick={() => onNavigate('/products')}
             >
               {isAr ? 'تسوق الآن' : 'Shop Collection'}
@@ -531,7 +531,7 @@ export const WireHome: React.FC<WireHomeProps> = ({
             </button>
             <button
               type="button"
-              className="oz-wire-cta-circle hidden min-[900px]:grid"
+              className="oz-wire-cta-circle oz-wire-cta-desktop-bag"
               onClick={onOpenCart}
               aria-label={
                 isAr
@@ -662,12 +662,12 @@ export const WireHome: React.FC<WireHomeProps> = ({
           </div>
         )}
 
-        {/* Upper-left (mobile) / Mid-left (desktop) editorial description */}
-        <p className="oz-wire-hero-desc" dir={isRtl ? 'rtl' : 'ltr'}>
+        {/* Mid-left editorial description (desktop only; on mobile it sits cleanly in the bottom scrim below the model's face) */}
+        <p className="oz-wire-hero-desc oz-wire-hero-desc-desktop" dir={isRtl ? 'rtl' : 'ltr'}>
           {heroDesc}
         </p>
 
-        {/* Mid-Right product pointer callout (visible on mobile & desktop) */}
+        {/* Product pointer callout (desktop only — anchored directly beside the top-left spotlight card) */}
         <button
           type="button"
           className="oz-wire-pointer"
@@ -694,8 +694,9 @@ export const WireHome: React.FC<WireHomeProps> = ({
           </span>
         </button>
 
-        {/* Bottom-Left monumental 2-line display headline + compact mobile CTA pill */}
+        {/* Bottom-Left monumental 2-line display headline + mobile desc + compact mobile CTA pill */}
         <div className="oz-wire-hero-copy" dir={isRtl ? 'rtl' : 'ltr'}>
+          <p className="oz-wire-hero-desc-mobile">{heroDesc}</p>
           <h1 className={`oz-wire-hero-title ${isAr ? 'is-ar' : ''}`}>
             {!isFallbackHeadline ? (
               <>

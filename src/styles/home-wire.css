@@ -291,7 +291,21 @@ html.dark .oz-wire-bar {
   white-space: nowrap;
 }
 
+.oz-wire-cta-desktop-label {
+  display: none;
+}
+
+.oz-wire-cta-desktop-bag {
+  display: none;
+}
+
 @media (min-width: 900px) {
+  .oz-wire-cta-desktop-label {
+    display: inline;
+  }
+  .oz-wire-cta-desktop-bag {
+    display: grid;
+  }
   .oz-wire-cta-mobile-bag {
     display: none;
   }
@@ -410,7 +424,7 @@ html.dark .oz-wire-bar {
   background: var(--oz-w-hero);
   overflow: hidden;
   isolation: isolate;
-  height: clamp(390px, 50svh, 460px);
+  height: clamp(410px, 56svh, 490px);
   width: 100%;
   --cut-r: 16px;
 }
@@ -441,7 +455,7 @@ html.dark .oz-wire-bar {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 52% 20%;
+  object-position: 50% 10%;
   z-index: 0;
   transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s ease;
 }
@@ -452,8 +466,8 @@ html.dark .oz-wire-bar {
   z-index: 1;
   pointer-events: none;
   background:
-    radial-gradient(ellipse at 52% 45%, rgba(10, 10, 13, 0.08) 0%, rgba(10, 10, 13, 0.56) 75%, rgba(10, 10, 13, 0.82) 100%),
-    linear-gradient(180deg, rgba(10, 10, 13, 0.48) 0%, rgba(10, 10, 13, 0.06) 35%, rgba(10, 10, 13, 0.25) 62%, rgba(10, 10, 13, 0.88) 100%);
+    radial-gradient(ellipse at 52% 40%, rgba(10, 10, 13, 0.06) 0%, rgba(10, 10, 13, 0.56) 76%, rgba(10, 10, 13, 0.84) 100%),
+    linear-gradient(180deg, rgba(10, 10, 13, 0.54) 0%, rgba(10, 10, 13, 0.08) 26%, rgba(10, 10, 13, 0.22) 52%, rgba(10, 10, 13, 0.86) 80%, rgba(10, 10, 13, 0.94) 100%);
 }
 
 /* --- Cutout A+B: Separate tightly-fitted stepped cutouts (no dead black void under step tab!) --- */
@@ -773,86 +787,90 @@ html.dark .oz-wire-cat-pill {
   }
 }
 
-/* --- Upper-Left editorial description --- */
-.oz-wire-hero-desc {
-  position: absolute;
-  left: 14px;
-  top: 13%;
-  z-index: 8;
-  max-width: min(58%, 210px);
-  margin: 0;
+/* --- Editorial description: hidden over face on mobile; shown mid-left on desktop --- */
+.oz-wire-hero-desc-desktop {
+  display: none;
+}
+
+.oz-wire-hero-desc-mobile {
+  margin: 0 0 6px;
   font-size: 10.5px;
   line-height: 1.5;
-  color: rgba(246, 244, 239, 0.92);
-  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.72);
+  color: rgba(246, 244, 239, 0.86);
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.8);
   display: -webkit-box;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 
 @media (min-width: 640px) {
-  .oz-wire-hero-desc {
+  .oz-wire-hero-desc-mobile {
+    display: none;
+  }
+  .oz-wire-hero-desc-desktop {
+    display: -webkit-box;
+    position: absolute;
     left: 22px;
-    top: 38%;
+    top: 40%;
+    z-index: 8;
     max-width: 240px;
+    margin: 0;
     font-size: 12px;
-    line-height: 1.6;
+    line-height: 1.65;
+    color: rgba(246, 244, 239, 0.92);
+    text-shadow: 0 2px 16px rgba(0, 0, 0, 0.72);
     -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
 }
 
 @media (min-width: 768px) {
-  .oz-wire-hero-desc {
+  .oz-wire-hero-desc-desktop {
     left: 28px;
-    top: 40%;
+    top: 41%;
     max-width: 290px;
     font-size: 13px;
   }
 }
 
 @media (min-width: 1180px) {
-  .oz-wire-hero-desc {
+  .oz-wire-hero-desc-desktop {
     left: 36px;
-    top: 43%;
+    top: 44%;
     max-width: 310px;
     font-size: 13.5px;
   }
 }
 
-/* --- Product pointer callout (mobile: mid-right over photo; desktop: anchored directly beside the top-left spotlight card) --- */
+/* --- Product pointer callout (desktop only — hidden on mobile where top-left inset card is hidden) --- */
 .oz-wire-pointer {
-  position: absolute;
-  right: 12px;
-  top: 45%;
-  z-index: 14;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  background: transparent;
-  border: 0;
-  padding: 6px 0;
-  cursor: pointer;
-  color: #f6f4ef;
-  text-align: left;
-  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.oz-wire-pointer:hover {
-  transform: translateX(3px);
+  display: none;
 }
 
 @media (min-width: 640px) {
   .oz-wire-pointer {
+    position: absolute;
     right: auto;
     left: 118px;
     top: 66px;
+    z-index: 14;
+    display: flex;
+    align-items: center;
     gap: 8px;
     padding: 5px 12px 5px 6px;
     border-radius: 9999px;
     background: rgba(13, 13, 16, 0.62);
     border: 1px solid rgba(255, 255, 255, 0.12);
     backdrop-filter: blur(10px);
+    cursor: pointer;
+    color: #f6f4ef;
+    text-align: left;
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .oz-wire-pointer:hover {
+    transform: translateX(3px);
   }
 }
 
@@ -973,8 +991,8 @@ html.dark .oz-wire-cat-pill {
 .oz-wire-hero-title.is-ar {
   font-family: var(--oz-w-ar-display);
   font-weight: 700;
-  font-size: clamp(25px, 7vw, 34px);
-  line-height: 1.12;
+  font-size: clamp(23px, 6.2vw, 32px);
+  line-height: 1.28;
   letter-spacing: 0;
 }
 
@@ -984,7 +1002,8 @@ html.dark .oz-wire-cat-pill {
     line-height: 0.94;
   }
   .oz-wire-hero-title.is-ar {
-    font-size: clamp(42px, 5vw, 72px);
+    font-size: clamp(42px, 5vw, 70px);
+    line-height: 1.22;
   }
 }
 
@@ -1193,24 +1212,22 @@ html.dark .oz-wire-cat-pill {
   }
 }
 
-/* Asymmetric stepped heading matching mobile wireframe */
+/* Balanced collection header on mobile, editorial offset on desktop */
 .oz-wire-collection-head {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   text-align: start;
-  gap: 10px;
+  gap: 12px;
   margin-bottom: 24px;
-  padding-inline-start: 16%;
-  padding-inline-end: 4%;
+  padding-inline: 4px;
 }
 
 @media (min-width: 900px) {
   .oz-wire-collection-head {
     max-width: 760px;
     margin: 0 auto 56px;
-    padding-inline-start: 0;
-    padding-inline-end: 0;
+    padding-inline: 0;
     gap: 18px;
   }
 }
@@ -1229,8 +1246,8 @@ html.dark .oz-wire-cat-pill {
 .oz-wire-collection-title.is-ar {
   font-family: var(--oz-w-ar-display);
   font-weight: 700;
-  font-size: clamp(28px, 7.2vw, 40px);
-  line-height: 1.1;
+  font-size: clamp(26px, 6.8vw, 38px);
+  line-height: 1.32;
   letter-spacing: 0;
 }
 
@@ -1239,7 +1256,8 @@ html.dark .oz-wire-cat-pill {
     font-size: clamp(44px, 6.2vw, 68px);
   }
   .oz-wire-collection-title.is-ar {
-    font-size: clamp(40px, 5.4vw, 62px);
+    font-size: clamp(40px, 5.4vw, 60px);
+    line-height: 1.22;
   }
 }
 
@@ -1247,9 +1265,9 @@ html.dark .oz-wire-cat-pill {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 14px;
   width: 100%;
-  padding-inline-start: 12%;
+  padding-inline-start: 0;
 }
 
 @media (min-width: 900px) {
@@ -1261,9 +1279,9 @@ html.dark .oz-wire-cat-pill {
 
 .oz-wire-collection-desc {
   margin: 0;
-  max-width: 215px;
-  font-size: 11px;
-  line-height: 1.55;
+  max-width: 260px;
+  font-size: 11.5px;
+  line-height: 1.65;
   color: var(--oz-w-muted);
 }
 
@@ -1540,6 +1558,7 @@ html.dark .oz-wire-cat-pill {
   font-family: var(--oz-w-ar-display);
   font-weight: 700;
   font-size: clamp(20px, 4.2vw, 28px);
+  line-height: 1.3;
 }
 
 .oz-wire-more-cats-count {
@@ -1699,7 +1718,7 @@ html.dark .oz-wire-bento-banner {
   font-family: var(--oz-w-ar-display);
   font-weight: 700;
   font-size: clamp(22px, 2.5vw, 32px);
-  line-height: 1.18;
+  line-height: 1.28;
 }
 
 .oz-wire-bento-cta {
@@ -1983,7 +2002,7 @@ html.dark .oz-wire-statement {
 .oz-wire-statement-title.is-ar {
   font-family: var(--oz-w-ar-display);
   font-weight: 700;
-  line-height: 1.15;
+  line-height: 1.3;
 }
 
 .oz-wire-statement-grid {

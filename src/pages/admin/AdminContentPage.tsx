@@ -12,6 +12,7 @@ import {
   Sparkles,
   Upload,
   Image as ImageIcon,
+  X,
 } from 'lucide-react';
 
 export const AdminContentPage: React.FC = () => {
@@ -204,7 +205,7 @@ export const AdminContentPage: React.FC = () => {
         <button
           type="submit"
           disabled={isSaving}
-          className="py-2.5 px-6 rounded-xl bg-white hover:bg-neutral-200 text-black font-black text-xs transition-all shadow-lg flex items-center gap-2 cursor-pointer disabled:opacity-50"
+          className="w-full sm:w-auto justify-center py-2.5 px-6 min-h-[38px] rounded-xl bg-white hover:bg-neutral-200 text-black font-black text-xs transition-all shadow-lg flex items-center gap-2 cursor-pointer disabled:opacity-50"
         >
           <Save className="w-4 h-4" />
           <span>{isSaving ? 'جاري الحفظ...' : 'حفظ التعديلات'}</span>
@@ -213,16 +214,36 @@ export const AdminContentPage: React.FC = () => {
 
       {/* Notifications */}
       {successMsg && (
-        <div className="p-4 rounded-xl bg-emerald-950/80 border border-emerald-800 flex items-center gap-2.5 text-xs text-emerald-200 animate-in fade-in">
-          <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-          <span>{successMsg}</span>
+        <div className="p-4 rounded-xl bg-emerald-950/80 border border-emerald-800 flex items-center justify-between gap-2.5 text-xs text-emerald-200 animate-in fade-in">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+            <span>{successMsg}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSuccessMsg(null)}
+            aria-label="إغلاق التنبيه"
+            className="text-emerald-300 hover:text-white p-1 rounded cursor-pointer shrink-0"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
         </div>
       )}
 
       {error && (
-        <div className="p-4 rounded-xl bg-red-950/80 border border-red-800 flex items-center gap-2.5 text-xs text-red-200 animate-in fade-in">
-          <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
-          <span>{error}</span>
+        <div className="p-4 rounded-xl bg-red-950/80 border border-red-800 flex items-center justify-between gap-2.5 text-xs text-red-200 animate-in fade-in">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+            <span>{error}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setError(null)}
+            aria-label="إغلاق التنبيه"
+            className="text-red-300 hover:text-white p-1 rounded cursor-pointer shrink-0"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
         </div>
       )}
 
@@ -529,7 +550,7 @@ export const AdminContentPage: React.FC = () => {
           <span>بانر الـ Editorial في الصفحة الرئيسية (Editorial Promo)</span>
         </div>
 
-        <p className="text-xs text-neutral-500 leading-relaxed">
+        <p className="text-xs text-neutral-400 leading-relaxed">
           التحكم في النصوص والصورة الموجودة بجانب قسم
           &quot;More Than Just Clothes / It&apos;s a Presence&quot; في الصفحة الرئيسية.
         </p>
@@ -730,7 +751,7 @@ export const AdminContentPage: React.FC = () => {
                 />
               </label>
 
-              <div className="flex-1 min-h-[46px] px-4 py-3 rounded-xl border border-neutral-800 bg-neutral-900 flex items-center gap-2 text-xs text-neutral-500">
+              <div className="flex-1 min-h-[46px] px-4 py-3 rounded-xl border border-neutral-800 bg-neutral-900 flex items-center gap-2 text-xs text-neutral-400">
                 <ImageIcon className="w-4 h-4 shrink-0" />
                 <span>
                   اختر صورة وسيتم رفعها تلقائيًا إلى Storage
@@ -742,7 +763,7 @@ export const AdminContentPage: React.FC = () => {
               type="button"
               onClick={handleOptimizeCurrentEditorialImage}
               disabled={isUploadingImage || !content.editorial_image_url}
-              className="w-full py-3 px-4 rounded-xl border border-emerald-900 bg-emerald-950/40 hover:bg-emerald-950/70 text-emerald-200 text-xs font-bold flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+              className="w-full py-3 px-4 rounded-xl border border-emerald-900 bg-emerald-950/40 hover:bg-emerald-950/70 text-emerald-200 text-xs font-bold flex items-center justify-center gap-2 transition-colors disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
             >
               {isUploadingImage ? (
                 <RefreshCw className="w-4 h-4 animate-spin" />
@@ -759,6 +780,12 @@ export const AdminContentPage: React.FC = () => {
                 <img
                   src={content.editorial_image_url}
                   alt="Editorial Preview"
+                  referrerPolicy="no-referrer"
+                  onError={(e) => {
+                    const target = e.currentTarget;
+                    if (target.src.endsWith('/placeholder-product.svg')) return;
+                    target.src = '/placeholder-product.svg';
+                  }}
                   className="w-full h-full object-cover"
                 />
               </div>
@@ -784,7 +811,7 @@ export const AdminContentPage: React.FC = () => {
               className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-900 border border-neutral-800 text-white text-xs focus:outline-none focus:border-white transition-colors font-mono"
             />
 
-            <p className="text-[10px] text-neutral-500 mt-1.5">
+            <p className="text-[10px] text-neutral-400 mt-1.5">
               يمكنك وضع مسار صورة موجودة بالفعل أو رابط صورة مباشر، أو اختيار صورة من جهازك ورفعها إلى Storage.
             </p>
           </div>

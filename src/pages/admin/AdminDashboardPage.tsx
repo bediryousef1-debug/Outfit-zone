@@ -37,6 +37,7 @@ interface AdminDashboardPageProps {
       | 'contact'
       | 'hero-slider'
       | 'settings'
+      | 'users'
   ) => void;
   onSelectOrder: (orderId: string) => void;
   onNewProduct: () => void;
@@ -84,6 +85,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
 
   const [reviewMessage, setReviewMessage] = useState<string | null>(null);
   const [reviewError, setReviewError] = useState<string | null>(null);
+  const [pendingDeleteReview, setPendingDeleteReview] = useState<ProductReview | null>(null);
 
   const loadReviews = async () => {
     try {
@@ -363,12 +365,6 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   };
 
   const handleDeleteReview = async (review: ProductReview) => {
-    const confirmed = window.confirm(
-      `هل أنت متأكد من حذف رأي "${review.customer_name}" نهائيًا؟`
-    );
-
-    if (!confirmed) return;
-
     try {
       setReviewActionLoading(review.id);
       setReviewError(null);
@@ -378,6 +374,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
       setReviews((current) =>
         current.filter((item) => item.id !== review.id)
       );
+      setPendingDeleteReview(null);
     } catch (err) {
       console.error('Failed to delete review:', err);
 
@@ -442,7 +439,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
           {/* Date Filter Tabs */}
-          <div className="flex items-center bg-neutral-900 border border-neutral-800 rounded-lg p-1 text-xs overflow-x-auto">
+          <div className="flex items-center bg-neutral-900 border border-neutral-800 rounded-lg p-1 text-xs overflow-x-auto scrollbar-none">
             {[
               { id: 'all', label: 'الكل' },
               { id: 'today', label: 'اليوم' },
@@ -451,8 +448,9 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
             ].map((f) => (
               <button
                 key={f.id}
+                type="button"
                 onClick={() => setDateFilter(f.id as typeof dateFilter)}
-                className={`py-1 px-2.5 rounded-md transition-colors whitespace-nowrap ${
+                className={`min-h-[34px] py-1 px-2.5 rounded-md transition-colors whitespace-nowrap cursor-pointer ${
                   dateFilter === f.id
                     ? 'bg-neutral-800 text-white font-bold'
                     : 'text-neutral-400 hover:text-white'
@@ -464,8 +462,9 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
           </div>
 
           <button
+            type="button"
             onClick={onNewProduct}
-            className="py-2 px-3.5 bg-white text-black font-bold text-xs rounded-lg hover:bg-neutral-200 transition-colors flex items-center justify-center gap-1.5 shadow-sm whitespace-nowrap"
+            className="min-h-[38px] py-2 px-3.5 bg-white text-black font-bold text-xs rounded-lg hover:bg-neutral-200 transition-colors flex items-center justify-center gap-1.5 shadow-sm whitespace-nowrap cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>إضافة موديل جديد</span>
@@ -729,8 +728,9 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
           </h2>
 
           <button
+            type="button"
             onClick={() => onNavigateTab('orders')}
-            className="text-xs font-semibold text-neutral-400 hover:text-white flex items-center gap-1 transition-colors"
+            className="text-xs font-semibold text-neutral-400 hover:text-white flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
           >
             <span>عرض كل الطلبات ({orders.length})</span>
             <ArrowLeft className="w-3.5 h-3.5" />
@@ -755,7 +755,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
           <div className="overflow-x-auto">
             <table className="w-full text-right text-xs">
               <thead>
-                <tr className="border-b border-neutral-800 text-neutral-400">
+                <tr className="border-b border-neutral-800 text-neutral-400 whitespace-nowrap">
                   <th className="py-2.5 px-3">رقم الطلب</th>
                   <th className="py-2.5 px-3">العميل</th>
                   <th className="py-2.5 px-3">المحافظة</th>
@@ -778,41 +778,42 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                       key={order.id}
                       className="hover:bg-neutral-900/50 transition-colors"
                     >
-                      <td className="py-3 px-3 font-mono font-bold text-white">
+                      <td className="py-3 px-3 font-mono font-bold text-white whitespace-nowrap">
                         {order.order_number}
                       </td>
 
-                      <td className="py-3 px-3 font-semibold text-neutral-200">
+                      <td className="py-3 px-3 font-semibold text-neutral-200 whitespace-nowrap">
                         {order.customer_name}
                       </td>
 
-                      <td className="py-3 px-3 text-neutral-400">
+                      <td className="py-3 px-3 text-neutral-400 whitespace-nowrap">
                         {order.governorate}
                       </td>
 
                       <td
-                        className="py-3 px-3 font-mono text-neutral-400"
+                        className="py-3 px-3 font-mono text-neutral-400 whitespace-nowrap"
                         dir="ltr"
                       >
                         {order.phone}
                       </td>
 
-                      <td className="py-3 px-3 font-mono-numbers font-bold text-white">
+                      <td className="py-3 px-3 font-mono-numbers font-bold text-white whitespace-nowrap">
                         {formatPrice(order.total)}
                       </td>
 
-                      <td className="py-3 px-3">
+                      <td className="py-3 px-3 whitespace-nowrap">
                         <span
-                          className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${statusInfo.color}`}
+                          className={`inline-block text-[11px] font-bold px-2 py-0.5 rounded-full border ${statusInfo.color}`}
                         >
                           {statusInfo.label}
                         </span>
                       </td>
 
-                      <td className="py-3 px-3">
+                      <td className="py-3 px-3 whitespace-nowrap">
                         <button
+                          type="button"
                           onClick={() => onSelectOrder(order.id)}
-                          className="text-neutral-300 hover:text-white underline text-[11px]"
+                          className="text-neutral-300 hover:text-white underline text-[11px] cursor-pointer py-1 px-1"
                         >
                           تفاصيل
                         </button>
@@ -844,8 +845,9 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
           </div>
 
           <button
+            type="button"
             onClick={startCreateReview}
-            className="py-2.5 px-4 bg-white text-black font-bold text-xs rounded-lg hover:bg-neutral-200 transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
+            className="py-2.5 px-4 bg-white text-black font-bold text-xs rounded-lg hover:bg-neutral-200 transition-colors flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             إضافة رأي يدوي
@@ -896,8 +898,46 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
         </div>
 
         {reviewError && (
-          <div className="rounded-lg border border-rose-800/50 bg-rose-950/30 px-4 py-3 text-xs text-rose-300">
-            {reviewError}
+          <div className="rounded-lg border border-rose-800/50 bg-rose-950/30 px-4 py-3 text-xs text-rose-300 flex items-center justify-between gap-2">
+            <span>{reviewError}</span>
+            <button
+              type="button"
+              onClick={() => setReviewError(null)}
+              aria-label="إغلاق الرسالة"
+              className="text-rose-300 hover:text-white px-1 cursor-pointer"
+            >
+              ✕
+            </button>
+          </div>
+        )}
+
+        {pendingDeleteReview && (
+          <div
+            role="alertdialog"
+            aria-label="تأكيد حذف الرأي"
+            className="rounded-xl border border-rose-800/70 bg-neutral-950 p-4 text-xs text-neutral-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          >
+            <span>
+              هل أنت متأكد من حذف رأي «{pendingDeleteReview.customer_name}» نهائيًا؟
+            </span>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                disabled={reviewActionLoading === pendingDeleteReview.id}
+                onClick={() => void handleDeleteReview(pendingDeleteReview)}
+                className="min-h-[34px] rounded-lg px-3.5 py-1.5 bg-red-600 hover:bg-red-700 text-white font-bold cursor-pointer disabled:opacity-50"
+              >
+                {reviewActionLoading === pendingDeleteReview.id ? 'جاري الحذف...' : 'تأكيد الحذف'}
+              </button>
+              <button
+                type="button"
+                disabled={reviewActionLoading === pendingDeleteReview.id}
+                onClick={() => setPendingDeleteReview(null)}
+                className="min-h-[34px] rounded-lg px-3.5 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-neutral-200 font-semibold cursor-pointer disabled:opacity-50"
+              >
+                إلغاء
+              </button>
+            </div>
           </div>
         )}
 
@@ -916,8 +956,9 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
               </div>
 
               <button
+                type="button"
                 onClick={resetReviewForm}
-                className="p-2 rounded-lg text-neutral-500 hover:text-white hover:bg-neutral-900 transition-colors"
+                className="p-2 rounded-lg text-neutral-400 hover:text-white hover:bg-neutral-900 transition-colors cursor-pointer"
                 aria-label="إغلاق"
               >
                 <X className="w-4 h-4" />
@@ -1026,16 +1067,18 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
 
             <div className="flex flex-col sm:flex-row gap-2 sm:justify-end">
               <button
+                type="button"
                 onClick={resetReviewForm}
-                className="py-2.5 px-4 rounded-lg border border-neutral-800 text-neutral-300 hover:text-white hover:bg-neutral-900 text-xs font-semibold"
+                className="py-2.5 px-4 rounded-lg border border-neutral-800 text-neutral-300 hover:text-white hover:bg-neutral-900 text-xs font-semibold cursor-pointer"
               >
                 إلغاء
               </button>
 
               <button
+                type="button"
                 onClick={handleSaveReview}
                 disabled={reviewActionLoading !== null}
-                className="py-2.5 px-5 rounded-lg bg-white text-black hover:bg-neutral-200 text-xs font-bold disabled:opacity-50"
+                className="py-2.5 px-5 rounded-lg bg-white text-black hover:bg-neutral-200 text-xs font-bold disabled:opacity-50 cursor-pointer"
               >
                 {reviewActionLoading
                   ? 'جاري الحفظ...'
@@ -1100,30 +1143,34 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                       {review.review_text}
                     </p>
 
-                    <p className="text-[10px] text-neutral-600 mt-2">
+                    <p className="text-[10px] text-neutral-400 mt-2">
                       {new Date(review.created_at).toLocaleString('ar-EG-u-nu-latn')}
                     </p>
                   </div>
 
                   <div className="flex items-center gap-1 shrink-0">
                     <button
+                      type="button"
                       onClick={() => startEditReview(review)}
                       disabled={reviewActionLoading === review.id}
-                      className="p-2 rounded-lg text-neutral-400 hover:text-white hover:bg-neutral-900 transition-colors disabled:opacity-50"
+                      className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center p-2 rounded-lg text-neutral-400 hover:text-white hover:bg-neutral-900 transition-colors disabled:opacity-50 cursor-pointer"
                       title="تعديل"
+                      aria-label="تعديل الرأي"
                     >
                       <Pencil className="w-4 h-4" />
                     </button>
 
                     <button
+                      type="button"
                       onClick={() => handleToggleReviewStatus(review)}
                       disabled={reviewActionLoading === review.id}
-                      className="p-2 rounded-lg text-neutral-400 hover:text-white hover:bg-neutral-900 transition-colors disabled:opacity-50"
+                      className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center p-2 rounded-lg text-neutral-400 hover:text-white hover:bg-neutral-900 transition-colors disabled:opacity-50 cursor-pointer"
                       title={
                         review.status === 'approved'
                           ? 'إخفاء'
                           : 'إظهار'
                       }
+                      aria-label={review.status === 'approved' ? 'إخفاء الرأي' : 'إظهار الرأي'}
                     >
                       {review.status === 'approved' ? (
                         <EyeOff className="w-4 h-4" />
@@ -1133,10 +1180,12 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                     </button>
 
                     <button
-                      onClick={() => handleDeleteReview(review)}
+                      type="button"
+                      onClick={() => setPendingDeleteReview(review)}
                       disabled={reviewActionLoading === review.id}
-                      className="p-2 rounded-lg text-rose-400 hover:text-rose-300 hover:bg-rose-950/30 transition-colors disabled:opacity-50"
+                      className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center p-2 rounded-lg text-rose-400 hover:text-rose-300 hover:bg-rose-950/30 transition-colors disabled:opacity-50 cursor-pointer"
                       title="حذف"
+                      aria-label="حذف الرأي"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>

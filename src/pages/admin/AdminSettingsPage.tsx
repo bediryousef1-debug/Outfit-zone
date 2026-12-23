@@ -47,6 +47,7 @@ export const AdminSettingsPage: React.FC = () => {
 
   const [isSaving, setIsSaving] = useState(false);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [settingsError, setSettingsError] = useState<string | null>(null);
 
   // Shipping Rates per Governorate state
   const [shippingRates, setShippingRates] = useState<ShippingRate[]>([]);
@@ -55,6 +56,8 @@ export const AdminSettingsPage: React.FC = () => {
   const [updatingRateId, setUpdatingRateId] = useState<string | null>(null);
   const [bulkPrice, setBulkPrice] = useState('');
   const [rateFeedback, setRateFeedback] = useState<string | null>(null);
+  const [rateError, setRateError] = useState<string | null>(null);
+  const [pendingBulkPrice, setPendingBulkPrice] = useState<number | null>(null);
 
   // Reviews & Comments
   const [reviewTab, setReviewTab] = useState<'reviews' | 'comments'>(
@@ -70,9 +73,14 @@ export const AdminSettingsPage: React.FC = () => {
   >('all');
   const [reviewProductFilter, setReviewProductFilter] = useState('');
   const [reviewFeedback, setReviewFeedback] = useState<string | null>(null);
+  const [reviewError, setReviewError] = useState<string | null>(null);
+  const [pendingDeleteReview, setPendingDeleteReview] = useState<ProductReview | null>(null);
+  const [pendingDeleteComment, setPendingDeleteComment] = useState<ProductComment | null>(null);
 
   const [reviewModalOpen, setReviewModalOpen] = useState(false);
   const [commentModalOpen, setCommentModalOpen] = useState(false);
+  const [reviewModalError, setReviewModalError] = useState<string | null>(null);
+  const [commentModalError, setCommentModalError] = useState<string | null>(null);
 
   const [editingReview, setEditingReview] =
     useState<ProductReview | null>(null);
@@ -150,7 +158,7 @@ export const AdminSettingsPage: React.FC = () => {
         err
       );
 
-      setReviewFeedback(
+      setReviewError(
         err.message || 'تعذر تحميل التقييمات والتعليقات.'
       );
     } finally {
@@ -166,6 +174,7 @@ export const AdminSettingsPage: React.FC = () => {
     e.preventDefault();
     setIsSaving(true);
     setSuccessMsg(null);
+    setSettingsError(null);
 
     try {
       await api.adminUpdateSettings({
@@ -187,7 +196,7 @@ export const AdminSettingsPage: React.FC = () => {
 
       setTimeout(() => setSuccessMsg(null), 3000);
     } catch (err: any) {
-      alert(err.message || 'فشل تحديث الإعدادات');
+      setSettingsError(err.message || 'فشل تحديث الإعدادات');
     } finally {
       setIsSaving(false);
     }
@@ -199,6 +208,7 @@ export const AdminSettingsPage: React.FC = () => {
   ) => {
     setUpdatingRateId(rateId);
     setRateFeedback(null);
+    setRateError(null);
 
     try {
       const updated = await api.adminUpdateShippingRate(
@@ -218,7 +228,7 @@ export const AdminSettingsPage: React.FC = () => {
 
       setTimeout(() => setRateFeedback(null), 2500);
     } catch (err: any) {
-      alert(err.message || 'فشل تحديث سعر المحافظة');
+      setRateError(err.message || 'فشل تحديث سعر المحافظة');
     } finally {
       setUpdatingRateId(null);
     }
@@ -232,22 +242,23 @@ export const AdminSettingsPage: React.FC = () => {
     });
   };
 
-  const handleBulkApplyPrice = async () => {
+  const handleRequestBulkApplyPrice = () => {
+    setRateError(null);
     const numPrice = Number(bulkPrice);
 
-    if (isNaN(numPrice) || numPrice < 0) {
-      alert('يرجى إدخال سعر صحيح (0 أو أكثر).');
+    if (bulkPrice.trim() === '' || isNaN(numPrice) || numPrice < 0) {
+      setRateError('يرجى إدخال سعر صحيح (0 أو أكثر).');
       return;
     }
 
-    if (
-      !confirm(
-        `هل أنت متأكد من تعيين سعر ${numPrice} ج.م لجميع المحافظات الـ 27؟`
-      )
-    ) {
-      return;
-    }
+    setPendingBulkPrice(numPrice);
+  };
 
+  const handleConfirmBulkApplyPrice = async () => {
+    if (pendingBulkPrice === null) return;
+    const numPrice = pendingBulkPrice;
+    setPendingBulkPrice(null);
+    setRateError(null);
     setIsSaving(true);
 
     try {
@@ -267,7 +278,7 @@ export const AdminSettingsPage: React.FC = () => {
 
       setTimeout(() => setRateFeedback(null), 3000);
     } catch (err: any) {
-      alert(err.message || 'حدث خطأ أثناء التحديث الجماعي');
+      setRateError(err.message || 'حدث خطأ أثناء التحديث الجماعي');
     } finally {
       setIsSaving(false);
     }
@@ -365,6 +376,7 @@ export const AdminSettingsPage: React.FC = () => {
 
   const openCreateReviewModal = () => {
     setEditingReview(null);
+    setReviewModalError(null);
 
     setReviewForm({
       product_id:
@@ -382,6 +394,7 @@ export const AdminSettingsPage: React.FC = () => {
     review: ProductReview
   ) => {
     setEditingReview(review);
+    setReviewModalError(null);
 
     setReviewForm({
       product_id: review.product_id,
@@ -396,6 +409,7 @@ export const AdminSettingsPage: React.FC = () => {
 
   const openCreateCommentModal = () => {
     setEditingComment(null);
+    setCommentModalError(null);
 
     setCommentForm({
       product_id:
@@ -412,6 +426,7 @@ export const AdminSettingsPage: React.FC = () => {
     comment: ProductComment
   ) => {
     setEditingComment(comment);
+    setCommentModalError(null);
 
     setCommentForm({
       product_id: comment.product_id,
@@ -427,19 +442,20 @@ export const AdminSettingsPage: React.FC = () => {
     e: React.FormEvent
   ) => {
     e.preventDefault();
+    setReviewModalError(null);
 
     if (!reviewForm.product_id) {
-      alert('اختر المنتج أولًا.');
+      setReviewModalError('اختر المنتج أولًا.');
       return;
     }
 
     if (!reviewForm.customer_name.trim()) {
-      alert('اكتب اسم العميل.');
+      setReviewModalError('اكتب اسم العميل.');
       return;
     }
 
     if (!reviewForm.review_text.trim()) {
-      alert('اكتب نص التقييم.');
+      setReviewModalError('اكتب نص التقييم.');
       return;
     }
 
@@ -493,7 +509,7 @@ export const AdminSettingsPage: React.FC = () => {
 
       setTimeout(() => setReviewFeedback(null), 3000);
     } catch (err: any) {
-      alert(
+      setReviewModalError(
         err.message || 'تعذر حفظ التقييم.'
       );
     } finally {
@@ -505,19 +521,20 @@ export const AdminSettingsPage: React.FC = () => {
     e: React.FormEvent
   ) => {
     e.preventDefault();
+    setCommentModalError(null);
 
     if (!commentForm.product_id) {
-      alert('اختر المنتج أولًا.');
+      setCommentModalError('اختر المنتج أولًا.');
       return;
     }
 
     if (!commentForm.customer_name.trim()) {
-      alert('اكتب اسم العميل.');
+      setCommentModalError('اكتب اسم العميل.');
       return;
     }
 
     if (!commentForm.comment.trim()) {
-      alert('اكتب نص التعليق.');
+      setCommentModalError('اكتب نص التعليق.');
       return;
     }
 
@@ -569,7 +586,7 @@ export const AdminSettingsPage: React.FC = () => {
 
       setTimeout(() => setReviewFeedback(null), 3000);
     } catch (err: any) {
-      alert(
+      setCommentModalError(
         err.message || 'تعذر حفظ التعليق.'
       );
     } finally {
@@ -581,6 +598,7 @@ export const AdminSettingsPage: React.FC = () => {
     review: ProductReview,
     status: ReviewStatus
   ) => {
+    setReviewError(null);
     try {
       const updated =
         await api.adminUpdateProductReview(
@@ -602,7 +620,7 @@ export const AdminSettingsPage: React.FC = () => {
 
       setTimeout(() => setReviewFeedback(null), 2500);
     } catch (err: any) {
-      alert(
+      setReviewError(
         err.message || 'تعذر تحديث حالة التقييم.'
       );
     }
@@ -612,6 +630,7 @@ export const AdminSettingsPage: React.FC = () => {
     comment: ProductComment,
     status: ReviewStatus
   ) => {
+    setReviewError(null);
     try {
       const updated =
         await api.adminUpdateProductComment(
@@ -633,22 +652,17 @@ export const AdminSettingsPage: React.FC = () => {
 
       setTimeout(() => setReviewFeedback(null), 2500);
     } catch (err: any) {
-      alert(
+      setReviewError(
         err.message || 'تعذر تحديث حالة التعليق.'
       );
     }
   };
 
-  const handleDeleteReview = async (
-    review: ProductReview
-  ) => {
-    if (
-      !confirm(
-        'هل أنت متأكد من حذف هذا التقييم نهائيًا؟'
-      )
-    ) {
-      return;
-    }
+  const handleConfirmDeleteReview = async () => {
+    if (!pendingDeleteReview) return;
+    const review = pendingDeleteReview;
+    setPendingDeleteReview(null);
+    setReviewError(null);
 
     try {
       await api.adminDeleteProductReview(review.id);
@@ -663,22 +677,17 @@ export const AdminSettingsPage: React.FC = () => {
 
       setTimeout(() => setReviewFeedback(null), 2500);
     } catch (err: any) {
-      alert(
+      setReviewError(
         err.message || 'تعذر حذف التقييم.'
       );
     }
   };
 
-  const handleDeleteComment = async (
-    comment: ProductComment
-  ) => {
-    if (
-      !confirm(
-        'هل أنت متأكد من حذف هذا التعليق نهائيًا؟'
-      )
-    ) {
-      return;
-    }
+  const handleConfirmDeleteComment = async () => {
+    if (!pendingDeleteComment) return;
+    const comment = pendingDeleteComment;
+    setPendingDeleteComment(null);
+    setReviewError(null);
 
     try {
       await api.adminDeleteProductComment(
@@ -695,7 +704,7 @@ export const AdminSettingsPage: React.FC = () => {
 
       setTimeout(() => setReviewFeedback(null), 2500);
     } catch (err: any) {
-      alert(
+      setReviewError(
         err.message || 'تعذر حذف التعليق.'
       );
     }
@@ -719,9 +728,33 @@ export const AdminSettingsPage: React.FC = () => {
       </div>
 
       {successMsg && (
-        <div className="p-3.5 rounded-xl bg-emerald-950/60 border border-emerald-800 text-emerald-300 text-xs flex items-center gap-2">
-          <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-          <span>{successMsg}</span>
+        <div className="p-3.5 rounded-xl bg-emerald-950/60 border border-emerald-800 text-emerald-300 text-xs flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+            <span>{successMsg}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSuccessMsg(null)}
+            aria-label="إغلاق التنبيه"
+            className="text-emerald-300 hover:text-white p-1 rounded cursor-pointer shrink-0"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      {settingsError && (
+        <div className="p-3.5 rounded-xl bg-red-950/60 border border-red-800 text-red-200 text-xs flex items-center justify-between gap-2">
+          <span>{settingsError}</span>
+          <button
+            type="button"
+            onClick={() => setSettingsError(null)}
+            aria-label="إغلاق التنبيه"
+            className="text-red-300 hover:text-white p-1 rounded cursor-pointer shrink-0"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
         </div>
       )}
 
@@ -748,6 +781,7 @@ export const AdminSettingsPage: React.FC = () => {
           </div>
 
           <button
+            type="button"
             onClick={loadShippingRates}
             disabled={ratesLoading}
             className="p-2 rounded-lg bg-neutral-900 border border-neutral-800 hover:border-neutral-700 text-neutral-300 hover:text-white transition-colors flex items-center gap-1.5 text-xs self-start sm:self-auto cursor-pointer"
@@ -763,15 +797,64 @@ export const AdminSettingsPage: React.FC = () => {
         </div>
 
         {rateFeedback && (
-          <div className="p-3 rounded-xl bg-emerald-950/60 border border-emerald-800 text-emerald-300 text-xs flex items-center gap-2">
-            <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-            <span>{rateFeedback}</span>
+          <div className="p-3 rounded-xl bg-emerald-950/60 border border-emerald-800 text-emerald-300 text-xs flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+              <span>{rateFeedback}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setRateFeedback(null)}
+              aria-label="إغلاق التنبيه"
+              className="text-emerald-300 hover:text-white p-1 rounded cursor-pointer shrink-0"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+
+        {rateError && (
+          <div className="p-3 rounded-xl bg-red-950/60 border border-red-800 text-red-200 text-xs flex items-center justify-between gap-2">
+            <span>{rateError}</span>
+            <button
+              type="button"
+              onClick={() => setRateError(null)}
+              aria-label="إغلاق التنبيه"
+              className="text-red-300 hover:text-white p-1 rounded cursor-pointer shrink-0"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+
+        {pendingBulkPrice !== null && (
+          <div className="p-3.5 rounded-xl bg-amber-950/60 border border-amber-800 text-amber-200 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <span>
+              هل أنت متأكد من تعيين سعر {pendingBulkPrice} ج.م لجميع المحافظات ({shippingRates.length})؟
+            </span>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handleConfirmBulkApplyPrice}
+                disabled={isSaving}
+                className="py-1.5 px-3.5 min-h-[34px] rounded-lg bg-white text-black font-bold hover:bg-neutral-200 transition-colors cursor-pointer disabled:opacity-50"
+              >
+                تأكيد التحديث
+              </button>
+              <button
+                type="button"
+                onClick={() => setPendingBulkPrice(null)}
+                className="py-1.5 px-3.5 min-h-[34px] rounded-lg bg-neutral-900 border border-neutral-700 text-neutral-200 font-semibold hover:bg-neutral-800 transition-colors cursor-pointer"
+              >
+                إلغاء
+              </button>
+            </div>
           </div>
         )}
 
         {/* Search & Bulk Set Controls */}
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-          <div className="sm:col-span-6 relative">
+          <div className="sm:col-span-6 relative min-w-0">
             <input
               type="text"
               placeholder="ابحث عن محافظة (مثال: الدقهلية / القاهرة / الإسكندرية)..."
@@ -779,13 +862,13 @@ export const AdminSettingsPage: React.FC = () => {
               onChange={(e) =>
                 setSearchGov(e.target.value)
               }
-              className="w-full bg-neutral-900 border border-neutral-800 rounded-xl py-2 pr-9 pl-3 text-xs text-white focus:outline-none focus:border-white"
+              className="w-full min-w-0 bg-neutral-900 border border-neutral-800 rounded-xl py-2 pr-9 pl-3 text-xs text-white focus:outline-none focus:border-white"
             />
 
             <Search className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 pointer-events-none" />
           </div>
 
-          <div className="sm:col-span-6 flex items-center gap-2">
+          <div className="sm:col-span-6 flex flex-wrap items-center gap-2">
             <input
               type="number"
               min="0"
@@ -798,9 +881,10 @@ export const AdminSettingsPage: React.FC = () => {
             />
 
             <button
-              onClick={handleBulkApplyPrice}
+              type="button"
+              onClick={handleRequestBulkApplyPrice}
               disabled={!bulkPrice || isSaving}
-              className="py-2 px-3 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-white text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
+              className="py-2 px-3 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-white text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer whitespace-nowrap"
             >
               تطبيق على الجميع
             </button>
@@ -813,16 +897,16 @@ export const AdminSettingsPage: React.FC = () => {
             <table className="w-full text-right text-xs">
               <thead className="bg-neutral-900/90 text-neutral-400 font-bold sticky top-0 border-b border-neutral-800 z-10">
                 <tr>
-                  <th className="py-3 px-4">
+                  <th className="py-3 px-4 whitespace-nowrap">
                     المحافظة
                   </th>
-                  <th className="py-3 px-4">
+                  <th className="py-3 px-4 whitespace-nowrap">
                     سعر الشحن (جنيه)
                   </th>
-                  <th className="py-3 px-4">
+                  <th className="py-3 px-4 whitespace-nowrap">
                     الحالة
                   </th>
-                  <th className="py-3 px-4 text-left">
+                  <th className="py-3 px-4 text-left whitespace-nowrap">
                     إجراءات
                   </th>
                 </tr>
@@ -910,6 +994,7 @@ export const AdminSettingsPage: React.FC = () => {
           </div>
 
           <button
+            type="button"
             onClick={loadReviewsAndComments}
             disabled={reviewsLoading}
             className="p-2 rounded-lg bg-neutral-900 border border-neutral-800 hover:border-neutral-700 text-neutral-300 hover:text-white transition-colors flex items-center gap-1.5 text-xs self-start sm:self-auto cursor-pointer"
@@ -925,18 +1010,90 @@ export const AdminSettingsPage: React.FC = () => {
         </div>
 
         {reviewFeedback && (
-          <div className="p-3 rounded-xl bg-emerald-950/60 border border-emerald-800 text-emerald-300 text-xs flex items-center gap-2">
-            <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-            <span>{reviewFeedback}</span>
+          <div className="p-3 rounded-xl bg-emerald-950/60 border border-emerald-800 text-emerald-300 text-xs flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+              <span>{reviewFeedback}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setReviewFeedback(null)}
+              aria-label="إغلاق التنبيه"
+              className="text-emerald-300 hover:text-white p-1 rounded cursor-pointer shrink-0"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+
+        {reviewError && (
+          <div className="p-3 rounded-xl bg-red-950/60 border border-red-800 text-red-200 text-xs flex items-center justify-between gap-2">
+            <span>{reviewError}</span>
+            <button
+              type="button"
+              onClick={() => setReviewError(null)}
+              aria-label="إغلاق التنبيه"
+              className="text-red-300 hover:text-white p-1 rounded cursor-pointer shrink-0"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+
+        {pendingDeleteReview && (
+          <div className="p-3.5 rounded-xl bg-red-950/80 border border-red-800 text-red-200 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <span>
+              هل أنت متأكد من حذف تقييم &quot;{pendingDeleteReview.customer_name}&quot; نهائيًا؟
+            </span>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handleConfirmDeleteReview}
+                className="py-1.5 px-3.5 min-h-[34px] rounded-lg bg-red-600 hover:bg-red-500 text-white font-bold transition-colors cursor-pointer"
+              >
+                تأكيد الحذف
+              </button>
+              <button
+                type="button"
+                onClick={() => setPendingDeleteReview(null)}
+                className="py-1.5 px-3.5 min-h-[34px] rounded-lg bg-neutral-900 border border-neutral-700 text-neutral-200 font-semibold hover:bg-neutral-800 transition-colors cursor-pointer"
+              >
+                إلغاء
+              </button>
+            </div>
+          </div>
+        )}
+
+        {pendingDeleteComment && (
+          <div className="p-3.5 rounded-xl bg-red-950/80 border border-red-800 text-red-200 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <span>
+              هل أنت متأكد من حذف تعليق &quot;{pendingDeleteComment.customer_name}&quot; نهائيًا؟
+            </span>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handleConfirmDeleteComment}
+                className="py-1.5 px-3.5 min-h-[34px] rounded-lg bg-red-600 hover:bg-red-500 text-white font-bold transition-colors cursor-pointer"
+              >
+                تأكيد الحذف
+              </button>
+              <button
+                type="button"
+                onClick={() => setPendingDeleteComment(null)}
+                className="py-1.5 px-3.5 min-h-[34px] rounded-lg bg-neutral-900 border border-neutral-700 text-neutral-200 font-semibold hover:bg-neutral-800 transition-colors cursor-pointer"
+              >
+                إلغاء
+              </button>
+            </div>
           </div>
         )}
 
         {/* Tabs */}
-        <div className="flex gap-2 border-b border-neutral-800 pb-3">
+        <div className="flex flex-wrap gap-2 border-b border-neutral-800 pb-3">
           <button
             type="button"
             onClick={() => setReviewTab('reviews')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-colors ${
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
               reviewTab === 'reviews'
                 ? 'bg-white text-black'
                 : 'bg-neutral-900 text-neutral-400 hover:text-white'
@@ -949,7 +1106,7 @@ export const AdminSettingsPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setReviewTab('comments')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-colors ${
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
               reviewTab === 'comments'
                 ? 'bg-white text-black'
                 : 'bg-neutral-900 text-neutral-400 hover:text-white'
@@ -962,7 +1119,7 @@ export const AdminSettingsPage: React.FC = () => {
 
         {/* Filters */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-          <div className="md:col-span-5 relative">
+          <div className="md:col-span-5 relative min-w-0">
             <Search className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 pointer-events-none" />
 
             <input
@@ -972,7 +1129,7 @@ export const AdminSettingsPage: React.FC = () => {
                 setReviewSearch(e.target.value)
               }
               placeholder="ابحث بالاسم أو المنتج أو النص..."
-              className="w-full bg-neutral-900 border border-neutral-800 rounded-xl py-2.5 pr-9 pl-3 text-xs text-white focus:outline-none focus:border-white"
+              className="w-full min-w-0 bg-neutral-900 border border-neutral-800 rounded-xl py-2.5 pr-9 pl-3 text-xs text-white focus:outline-none focus:border-white"
             />
           </div>
 
@@ -1019,7 +1176,7 @@ export const AdminSettingsPage: React.FC = () => {
             <button
               type="button"
               onClick={openCreateReviewModal}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-black text-xs font-bold hover:bg-neutral-200 transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-black text-xs font-bold hover:bg-neutral-200 transition-colors cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               إضافة تقييم يدوي
@@ -1028,7 +1185,7 @@ export const AdminSettingsPage: React.FC = () => {
             <button
               type="button"
               onClick={openCreateCommentModal}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-black text-xs font-bold hover:bg-neutral-200 transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-black text-xs font-bold hover:bg-neutral-200 transition-colors cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               إضافة تعليق يدوي
@@ -1096,7 +1253,7 @@ export const AdminSettingsPage: React.FC = () => {
                         {review.review_text}
                       </p>
 
-                      <p className="text-[10px] text-neutral-600 mt-3">
+                      <p className="text-[10px] text-neutral-400 mt-3">
                         {new Date(
                           review.created_at
                         ).toLocaleString('ar-EG-u-nu-latn')}
@@ -1113,7 +1270,7 @@ export const AdminSettingsPage: React.FC = () => {
                               'approved'
                             )
                           }
-                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-950/50 border border-emerald-900 text-emerald-300 text-[11px] font-bold hover:bg-emerald-900/50"
+                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-950/50 border border-emerald-900 text-emerald-300 text-[11px] font-bold hover:bg-emerald-900/50 cursor-pointer"
                         >
                           <Eye className="w-3.5 h-3.5" />
                           اعتماد
@@ -1129,7 +1286,7 @@ export const AdminSettingsPage: React.FC = () => {
                               'hidden'
                             )
                           }
-                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-neutral-900 border border-neutral-800 text-neutral-300 text-[11px] font-bold hover:text-white"
+                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-neutral-900 border border-neutral-800 text-neutral-300 text-[11px] font-bold hover:text-white cursor-pointer"
                         >
                           <EyeOff className="w-3.5 h-3.5" />
                           إخفاء
@@ -1141,7 +1298,7 @@ export const AdminSettingsPage: React.FC = () => {
                         onClick={() =>
                           openEditReviewModal(review)
                         }
-                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-neutral-900 border border-neutral-800 text-neutral-300 text-[11px] font-bold hover:text-white"
+                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-neutral-900 border border-neutral-800 text-neutral-300 text-[11px] font-bold hover:text-white cursor-pointer"
                       >
                         <Pencil className="w-3.5 h-3.5" />
                         تعديل
@@ -1150,9 +1307,9 @@ export const AdminSettingsPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() =>
-                          handleDeleteReview(review)
+                          setPendingDeleteReview(review)
                         }
-                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-red-950/30 border border-red-900/60 text-red-300 text-[11px] font-bold hover:bg-red-950/60"
+                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-red-950/30 border border-red-900/60 text-red-300 text-[11px] font-bold hover:bg-red-950/60 cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                         حذف
@@ -1169,11 +1326,11 @@ export const AdminSettingsPage: React.FC = () => {
         {reviewTab === 'comments' && (
           <div className="space-y-3">
             {reviewsLoading ? (
-              <div className="py-10 text-center text-xs text-neutral-500">
+              <div className="py-10 text-center text-xs text-neutral-400">
                 جاري تحميل التعليقات...
               </div>
             ) : filteredComments.length === 0 ? (
-              <div className="py-10 text-center border border-dashed border-neutral-800 rounded-xl text-xs text-neutral-500">
+              <div className="py-10 text-center border border-dashed border-neutral-800 rounded-xl text-xs text-neutral-400">
                 لا توجد تعليقات مطابقة للفلاتر الحالية.
               </div>
             ) : (
@@ -1194,7 +1351,7 @@ export const AdminSettingsPage: React.FC = () => {
                         />
                       </div>
 
-                      <p className="text-[11px] text-neutral-500 mt-1">
+                      <p className="text-[11px] text-neutral-400 mt-1">
                         {getProductName(
                           comment.product_id
                         )}
@@ -1204,7 +1361,7 @@ export const AdminSettingsPage: React.FC = () => {
                         {comment.comment}
                       </p>
 
-                      <p className="text-[10px] text-neutral-600 mt-3">
+                      <p className="text-[10px] text-neutral-400 mt-3">
                         {new Date(
                           comment.created_at
                         ).toLocaleString('ar-EG-u-nu-latn')}
@@ -1221,7 +1378,7 @@ export const AdminSettingsPage: React.FC = () => {
                               'approved'
                             )
                           }
-                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-950/50 border border-emerald-900 text-emerald-300 text-[11px] font-bold hover:bg-emerald-900/50"
+                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-950/50 border border-emerald-900 text-emerald-300 text-[11px] font-bold hover:bg-emerald-900/50 cursor-pointer"
                         >
                           <Eye className="w-3.5 h-3.5" />
                           اعتماد
@@ -1237,7 +1394,7 @@ export const AdminSettingsPage: React.FC = () => {
                               'hidden'
                             )
                           }
-                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-neutral-900 border border-neutral-800 text-neutral-300 text-[11px] font-bold hover:text-white"
+                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-neutral-900 border border-neutral-800 text-neutral-300 text-[11px] font-bold hover:text-white cursor-pointer"
                         >
                           <EyeOff className="w-3.5 h-3.5" />
                           إخفاء
@@ -1251,7 +1408,7 @@ export const AdminSettingsPage: React.FC = () => {
                             comment
                           )
                         }
-                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-neutral-900 border border-neutral-800 text-neutral-300 text-[11px] font-bold hover:text-white"
+                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-neutral-900 border border-neutral-800 text-neutral-300 text-[11px] font-bold hover:text-white cursor-pointer"
                       >
                         <Pencil className="w-3.5 h-3.5" />
                         تعديل
@@ -1260,9 +1417,9 @@ export const AdminSettingsPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() =>
-                          handleDeleteComment(comment)
+                          setPendingDeleteComment(comment)
                         }
-                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-red-950/30 border border-red-900/60 text-red-300 text-[11px] font-bold hover:bg-red-950/60"
+                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-red-950/30 border border-red-900/60 text-red-300 text-[11px] font-bold hover:bg-red-950/60 cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                         حذف
@@ -1459,10 +1616,12 @@ export const AdminSettingsPage: React.FC = () => {
 
               <button
                 type="button"
-                onClick={() =>
-                  setReviewModalOpen(false)
-                }
-                className="p-2 rounded-lg text-neutral-500 hover:text-white hover:bg-neutral-900"
+                onClick={() => {
+                  setReviewModalError(null);
+                  setReviewModalOpen(false);
+                }}
+                aria-label="إغلاق نافذة التقييم"
+                className="p-2 min-w-[34px] min-h-[34px] flex items-center justify-center rounded-lg text-neutral-400 hover:text-white hover:bg-neutral-900 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1472,6 +1631,20 @@ export const AdminSettingsPage: React.FC = () => {
               onSubmit={handleSaveReview}
               className="p-5 space-y-4"
             >
+              {reviewModalError && (
+                <div className="p-3 rounded-xl bg-red-950/60 border border-red-800 text-red-200 text-xs flex items-center justify-between gap-2">
+                  <span>{reviewModalError}</span>
+                  <button
+                    type="button"
+                    onClick={() => setReviewModalError(null)}
+                    aria-label="إغلاق التنبيه"
+                    className="text-red-300 hover:text-white p-1 rounded cursor-pointer shrink-0"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+
               <div>
                 <label className="block text-xs font-semibold text-neutral-300 mb-1.5">
                   المنتج
@@ -1531,13 +1704,14 @@ export const AdminSettingsPage: React.FC = () => {
                     <button
                       key={star}
                       type="button"
+                      aria-label={`تقييم ${star} من 5`}
                       onClick={() =>
                         setReviewForm((prev) => ({
                           ...prev,
                           rating: star,
                         }))
                       }
-                      className="p-1 hover:scale-110 transition-transform"
+                      className="p-1 hover:scale-110 transition-transform cursor-pointer"
                     >
                       <Star
                         className={`w-6 h-6 ${
@@ -1601,10 +1775,11 @@ export const AdminSettingsPage: React.FC = () => {
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
-                  onClick={() =>
-                    setReviewModalOpen(false)
-                  }
-                  className="px-5 py-2.5 rounded-xl bg-neutral-900 border border-neutral-800 text-neutral-300 text-xs font-bold hover:text-white"
+                  onClick={() => {
+                    setReviewModalError(null);
+                    setReviewModalOpen(false);
+                  }}
+                  className="px-5 py-2.5 rounded-xl bg-neutral-900 border border-neutral-800 text-neutral-300 text-xs font-bold hover:text-white cursor-pointer"
                 >
                   إلغاء
                 </button>
@@ -1612,7 +1787,7 @@ export const AdminSettingsPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={reviewSaving}
-                  className="px-6 py-2.5 rounded-xl bg-white text-black text-xs font-bold hover:bg-neutral-200 disabled:opacity-50"
+                  className="px-6 py-2.5 rounded-xl bg-white text-black text-xs font-bold hover:bg-neutral-200 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
                 >
                   {reviewSaving
                     ? 'جاري الحفظ...'
@@ -1640,17 +1815,19 @@ export const AdminSettingsPage: React.FC = () => {
                     : 'إضافة تعليق يدوي'}
                 </h3>
 
-                <p className="text-[11px] text-neutral-500 mt-1">
+                <p className="text-[11px] text-neutral-400 mt-1">
                   التعليق الذي ينشئه Admin يمكن نشره مباشرة.
                 </p>
               </div>
 
               <button
                 type="button"
-                onClick={() =>
-                  setCommentModalOpen(false)
-                }
-                className="p-2 rounded-lg text-neutral-500 hover:text-white hover:bg-neutral-900"
+                onClick={() => {
+                  setCommentModalError(null);
+                  setCommentModalOpen(false);
+                }}
+                aria-label="إغلاق نافذة التعليق"
+                className="p-2 min-w-[34px] min-h-[34px] flex items-center justify-center rounded-lg text-neutral-400 hover:text-white hover:bg-neutral-900 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1660,6 +1837,20 @@ export const AdminSettingsPage: React.FC = () => {
               onSubmit={handleSaveComment}
               className="p-5 space-y-4"
             >
+              {commentModalError && (
+                <div className="p-3 rounded-xl bg-red-950/60 border border-red-800 text-red-200 text-xs flex items-center justify-between gap-2">
+                  <span>{commentModalError}</span>
+                  <button
+                    type="button"
+                    onClick={() => setCommentModalError(null)}
+                    aria-label="إغلاق التنبيه"
+                    className="text-red-300 hover:text-white p-1 rounded cursor-pointer shrink-0"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+
               <div>
                 <label className="block text-xs font-semibold text-neutral-300 mb-1.5">
                   المنتج
@@ -1759,10 +1950,11 @@ export const AdminSettingsPage: React.FC = () => {
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
-                  onClick={() =>
-                    setCommentModalOpen(false)
-                  }
-                  className="px-5 py-2.5 rounded-xl bg-neutral-900 border border-neutral-800 text-neutral-300 text-xs font-bold hover:text-white"
+                  onClick={() => {
+                    setCommentModalError(null);
+                    setCommentModalOpen(false);
+                  }}
+                  className="px-5 py-2.5 rounded-xl bg-neutral-900 border border-neutral-800 text-neutral-300 text-xs font-bold hover:text-white cursor-pointer"
                 >
                   إلغاء
                 </button>
@@ -1770,7 +1962,7 @@ export const AdminSettingsPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={commentSaving}
-                  className="px-6 py-2.5 rounded-xl bg-white text-black text-xs font-bold hover:bg-neutral-200 disabled:opacity-50"
+                  className="px-6 py-2.5 rounded-xl bg-white text-black text-xs font-bold hover:bg-neutral-200 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
                 >
                   {commentSaving
                     ? 'جاري الحفظ...'
@@ -1872,12 +2064,12 @@ const GovernorateRow: React.FC<{
   return (
     <tr className="hover:bg-neutral-900/50 transition-colors">
       {/* Name */}
-      <td className="py-3 px-4 font-bold text-white">
+      <td className="py-3 px-4 font-bold text-white whitespace-nowrap">
         <div className="flex items-center gap-2">
           <span>{rate.governorate}</span>
 
           {govObj && (
-            <span className="text-[10px] text-neutral-500 font-mono">
+            <span className="text-[10px] text-neutral-400 font-mono">
               ({govObj.nameEn})
             </span>
           )}
@@ -1885,12 +2077,13 @@ const GovernorateRow: React.FC<{
       </td>
 
       {/* Shipping Fee Input */}
-      <td className="py-3 px-4">
+      <td className="py-3 px-4 whitespace-nowrap">
         <div className="flex items-center gap-2">
           <input
             type="number"
             min="0"
             step="1"
+            aria-label={`سعر شحن ${rate.governorate}`}
             value={feeInput}
             onChange={(e) =>
               handlePriceChange(e.target.value)
@@ -1900,9 +2093,10 @@ const GovernorateRow: React.FC<{
 
           {hasChanged && (
             <button
+              type="button"
               onClick={handleSave}
               disabled={isUpdating}
-              className="py-1.5 px-2.5 rounded-lg bg-white text-black font-bold text-[11px] hover:bg-neutral-200 transition-colors shadow cursor-pointer"
+              className="py-1.5 px-2.5 rounded-lg bg-white text-black font-bold text-[11px] hover:bg-neutral-200 transition-colors shadow cursor-pointer disabled:opacity-50"
             >
               {isUpdating ? '...' : 'حفظ'}
             </button>
@@ -1911,7 +2105,7 @@ const GovernorateRow: React.FC<{
       </td>
 
       {/* Status Badge */}
-      <td className="py-3 px-4">
+      <td className="py-3 px-4 whitespace-nowrap">
         {rate.is_active ? (
           <span className="inline-flex items-center gap-1.5 py-0.5 px-2 rounded-full text-[10px] font-bold bg-emerald-950/60 text-emerald-400 border border-emerald-800/60">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
@@ -1926,11 +2120,12 @@ const GovernorateRow: React.FC<{
       </td>
 
       {/* Actions */}
-      <td className="py-3 px-4 text-left">
+      <td className="py-3 px-4 text-left whitespace-nowrap">
         <button
+          type="button"
           onClick={onToggleActive}
           disabled={isUpdating}
-          className={`py-1.5 px-3 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer border ${
+          className={`py-1.5 px-3 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer border disabled:opacity-50 whitespace-nowrap ${
             rate.is_active
               ? 'bg-neutral-900 border-neutral-800 text-neutral-300 hover:text-red-400 hover:border-red-900'
               : 'bg-emerald-950/40 border-emerald-900 text-emerald-300 hover:bg-emerald-900/60'

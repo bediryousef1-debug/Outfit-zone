@@ -19,6 +19,7 @@ export const AdminUsersPage: React.FC = () => {
   const [currentUserId, setCurrentUserId] = useState('');
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [pendingRemoveAdmin, setPendingRemoveAdmin] = useState<Account | null>(null);
 
   const request = useCallback(async (url: string, init: RequestInit = {}) => {
     if (!supabase) throw new Error('اتصال قاعدة البيانات غير متاح.');
@@ -87,13 +88,13 @@ export const AdminUsersPage: React.FC = () => {
   };
 
   const removeAdmin = async (account: Account) => {
-    if (!window.confirm(`هل تريد إزالة صلاحية الأدمن من ${account.email}؟ لن يتم حذف الحساب.`)) return;
     setActiveId(account.id);
     setError('');
     setMessage('');
     try {
       const result = await request(`/api/admin/users/${encodeURIComponent(account.id)}/admin`, { method: 'DELETE' });
       setMessage(result.message || 'تمت إزالة صلاحية الأدمن.');
+      setPendingRemoveAdmin(null);
       await loadAccounts();
     } catch (err: any) {
       setError(err?.message || 'تعذرت إزالة الصلاحية.');
@@ -112,7 +113,7 @@ export const AdminUsersPage: React.FC = () => {
           <p className="mt-1 text-sm text-neutral-400">إدارة صلاحيات الأدمن ومراجعة الحسابات المسجلة.</p>
         </div>
         <button type="button" onClick={() => void loadAccounts()} disabled={loading}
-          className="inline-flex items-center gap-2 rounded-lg border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-neutral-200 hover:bg-neutral-800 disabled:opacity-50">
+          className="inline-flex items-center gap-2 rounded-lg border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-neutral-200 hover:bg-neutral-800 disabled:opacity-50 cursor-pointer">
           <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> تحديث القائمة
         </button>
       </div>
@@ -140,14 +141,23 @@ export const AdminUsersPage: React.FC = () => {
             placeholder="user@example.com" dir="ltr"
             className="min-w-0 flex-1 rounded-lg border border-neutral-700 bg-black/40 px-3 py-2.5 text-left text-sm text-white outline-none focus:border-neutral-400" />
           <button type="submit" disabled={saving || !email.trim()}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-bold text-black hover:bg-neutral-200 disabled:opacity-50">
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-bold text-black hover:bg-neutral-200 disabled:opacity-50 cursor-pointer">
             <UserPlus className="h-4 w-4" /> {saving ? 'جارٍ الإضافة...' : 'إضافة صلاحية أدمن'}
           </button>
         </form>
       </section>
 
-      {error && <div role="alert" className="rounded-lg border border-red-900 bg-red-950/40 px-4 py-3 text-sm text-red-200">{error}</div>}
-      {message && <div role="status" className="rounded-lg border border-emerald-900 bg-emerald-950/30 px-4 py-3 text-sm text-emerald-200">{message}</div>}
+      {error && <div role="alert" className="rounded-lg border border-red-900 bg-red-950/40 px-4 py-3 text-sm text-red-200 flex items-center justify-between gap-2"><span>{error}</span><button type="button" onClick={() => setError('')} aria-label="إغلاق الرسالة" className="text-red-300 hover:text-white px-1 cursor-pointer">✕</button></div>}
+      {message && <div role="status" className="rounded-lg border border-emerald-900 bg-emerald-950/30 px-4 py-3 text-sm text-emerald-200 flex items-center justify-between gap-2"><span>{message}</span><button type="button" onClick={() => setMessage('')} aria-label="إغلاق الرسالة" className="text-emerald-300 hover:text-white px-1 cursor-pointer">✕</button></div>}
+      {pendingRemoveAdmin && (
+        <div role="alertdialog" aria-label="تأكيد إزالة صلاحية الأدمن" className="rounded-xl border border-red-800/70 bg-neutral-950 p-4 text-xs text-neutral-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <span>هل تريد إزالة صلاحية الأدمن من <strong dir="ltr">{pendingRemoveAdmin.email}</strong>؟ لن يتم حذف الحساب.</span>
+          <div className="flex items-center gap-2 shrink-0">
+            <button type="button" disabled={activeId === pendingRemoveAdmin.id} onClick={() => void removeAdmin(pendingRemoveAdmin)} className="min-h-[34px] rounded-lg px-3.5 py-1.5 bg-red-600 hover:bg-red-700 text-white font-bold cursor-pointer disabled:opacity-50">{activeId === pendingRemoveAdmin.id ? 'جارٍ الإزالة...' : 'تأكيد الإزالة'}</button>
+            <button type="button" disabled={activeId === pendingRemoveAdmin.id} onClick={() => setPendingRemoveAdmin(null)} className="min-h-[34px] rounded-lg px-3.5 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-neutral-200 font-semibold cursor-pointer disabled:opacity-50">إلغاء</button>
+          </div>
+        </div>
+      )}
 
       <section className="overflow-hidden rounded-xl border border-neutral-800 bg-neutral-900/60">
         <div className="flex flex-col gap-3 border-b border-neutral-800 p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -179,8 +189,8 @@ export const AdminUsersPage: React.FC = () => {
                     {account.role === 'admin' ? 'أدمن' : 'مستخدم عادي'}
                   </span>
                   {account.role === 'admin' && account.id !== currentUserId && (
-                    <button type="button" onClick={() => void removeAdmin(account)} disabled={activeId === account.id}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-red-900/70 bg-red-950/30 px-3 py-2 text-xs font-semibold text-red-200 hover:bg-red-950/70 disabled:opacity-50">
+                    <button type="button" onClick={() => setPendingRemoveAdmin(account)} disabled={activeId === account.id}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-red-900/70 bg-red-950/30 px-3 py-2 text-xs font-semibold text-red-200 hover:bg-red-950/70 disabled:opacity-50 cursor-pointer">
                       <Trash2 className="h-3.5 w-3.5" /> {activeId === account.id ? 'جارٍ الإزالة...' : 'إزالة الأدمن'}
                     </button>
                   )}

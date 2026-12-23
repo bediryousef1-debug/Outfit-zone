@@ -17,6 +17,7 @@ export const AdminOrderDetailPage: React.FC<AdminOrderDetailPageProps> = ({ orde
   const [isLoading, setIsLoading] = useState(true);
   const [isUpdating, setIsUpdating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [vendorLinks, setVendorLinks] = useState<Record<string, string>>({});
 
   // Deletion modal state
@@ -75,11 +76,12 @@ export const AdminOrderDetailPage: React.FC<AdminOrderDetailPageProps> = ({ orde
   const handleStatusChange = async (newStatus: OrderStatus) => {
     if (!order) return;
     setIsUpdating(true);
+    setActionError(null);
     try {
       const updated = await api.adminUpdateOrderStatus(order.id, newStatus, adminEmail || 'admin');
       setOrder(updated);
     } catch (err: any) {
-      alert(err.message || 'فشل تحديث حالة الطلب');
+      setActionError(err?.message || 'فشل تحديث حالة الطلب');
     } finally {
       setIsUpdating(false);
     }
@@ -107,7 +109,7 @@ export const AdminOrderDetailPage: React.FC<AdminOrderDetailPageProps> = ({ orde
     return (
       <div className="p-8 text-center text-xs text-red-400">
         <p>{error || 'لم يتم العثور على الطلب.'}</p>
-        <button onClick={onBack} className="mt-4 py-2 px-4 bg-white text-black font-bold rounded-lg cursor-pointer">
+        <button type="button" onClick={onBack} className="mt-4 py-2 px-4 bg-white text-black font-bold rounded-lg cursor-pointer">
           العودة للطلبات
         </button>
       </div>
@@ -137,7 +139,7 @@ export const AdminOrderDetailPage: React.FC<AdminOrderDetailPageProps> = ({ orde
             <ArrowRight className="w-4 h-4" />
             <span>العودة لقائمة الطلبات</span>
           </button>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-xl sm:text-2xl font-bold text-white font-mono">
               طلب #{order.order_number}
             </h1>
@@ -182,13 +184,23 @@ export const AdminOrderDetailPage: React.FC<AdminOrderDetailPageProps> = ({ orde
         </div>
       </div>
 
+      {actionError && (
+        <div role="alert" className="p-3.5 rounded-xl bg-red-950/50 border border-red-800/70 text-red-200 text-xs flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
+            <span>{actionError}</span>
+          </div>
+          <button type="button" onClick={() => setActionError(null)} aria-label="إغلاق الرسالة" className="text-red-300 hover:text-white px-1 cursor-pointer">✕</button>
+        </div>
+      )}
+
       {/* Status Management Workflow Panel */}
       <div className="p-5 rounded-2xl bg-[#121216] border border-neutral-800 space-y-3">
         <h2 className="text-xs font-bold uppercase tracking-wider text-neutral-400">
           تغيير حالة الطلب (Workflow Status)
         </h2>
 
-        <div className="grid grid-cols-2 sm:grid-cols-6 gap-2 text-xs">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 text-xs">
           {(['pending', 'confirmed', 'shipped', 'delivered', 'cancelled', 'returned'] as OrderStatus[]).map(
             (st) => {
               const info = ORDER_STATUS_LABELS[st] || { label: st, color: 'text-neutral-400 bg-neutral-900 border-neutral-700' };
@@ -197,12 +209,13 @@ export const AdminOrderDetailPage: React.FC<AdminOrderDetailPageProps> = ({ orde
               return (
                 <button
                   key={st}
+                  type="button"
                   disabled={isUpdating || isCurrent}
                   onClick={() => handleStatusChange(st)}
-                  className={`py-2 px-3 rounded-lg border font-semibold transition-all ${
+                  className={`min-h-[38px] py-2 px-3 rounded-lg border font-semibold transition-all whitespace-nowrap ${
                     isCurrent
                       ? `${info.color} ring-1 ring-white/20 font-bold shadow-md cursor-default`
-                      : 'bg-neutral-900/60 text-neutral-400 border-neutral-800 hover:text-white hover:border-neutral-700'
+                      : 'bg-neutral-900/60 text-neutral-400 border-neutral-800 hover:text-white hover:border-neutral-700 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
                   }`}
                 >
                   {info.label} {isCurrent && '✓'}
@@ -323,10 +336,10 @@ export const AdminOrderDetailPage: React.FC<AdminOrderDetailPageProps> = ({ orde
 
             <div className="divide-y divide-neutral-900 text-xs">
               {order.order_items?.map((item) => (
-                <div key={item.id} className="py-3 flex items-center justify-between">
-                  <div>
+                <div key={item.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div className="min-w-0">
                     <h4 className="font-bold text-white text-xs">{item.product_name_snapshot}</h4>
-                    <div className="text-[11px] text-neutral-400 flex items-center gap-2 mt-0.5">
+                    <div className="text-[11px] text-neutral-400 flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5">
                       <span>اللون: {item.color}</span>
                       <span>·</span>
                       <span className="font-mono">المقاس: {item.size}</span>
@@ -351,7 +364,7 @@ export const AdminOrderDetailPage: React.FC<AdminOrderDetailPageProps> = ({ orde
                     )}
                   </div>
 
-                  <span className="font-mono-numbers font-bold text-white">
+                  <span className="font-mono-numbers font-bold text-white shrink-0">
                     {formatPrice(item.line_total)}
                   </span>
                 </div>

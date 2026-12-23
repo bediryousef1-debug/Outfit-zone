@@ -28,6 +28,8 @@ export const AdminCouponsPage: React.FC = () => {
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingCoupon, setEditingCoupon] = useState<Coupon | null>(null);
+  const [pendingDeleteCoupon, setPendingDeleteCoupon] = useState<Coupon | null>(null);
+  const [modalError, setModalError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [form, setForm] = useState({
     code: '',
@@ -58,6 +60,7 @@ export const AdminCouponsPage: React.FC = () => {
 
   const handleOpenCreateModal = () => {
     setError(null);
+    setModalError(null);
     setEditingCoupon(null);
     setForm({
       code: '',
@@ -74,6 +77,7 @@ export const AdminCouponsPage: React.FC = () => {
 
   const handleOpenEditModal = (coupon: Coupon) => {
     setError(null);
+    setModalError(null);
     setEditingCoupon(coupon);
     setForm({
       code: coupon.code,
@@ -102,10 +106,11 @@ export const AdminCouponsPage: React.FC = () => {
   };
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm('هل أنت متأكد من حذف هذا الكوبون نهائيًا؟')) return;
+    setError(null);
     try {
       await api.adminDeleteCoupon(id);
       setCoupons((prev) => prev.filter((c) => c.id !== id));
+      setPendingDeleteCoupon(null);
       setSuccess('تم حذف الكوبون بنجاح.');
       setTimeout(() => setSuccess(null), 3000);
     } catch (err: any) {
@@ -115,12 +120,13 @@ export const AdminCouponsPage: React.FC = () => {
 
   const handleSubmitCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
+    setModalError(null);
     if (!form.code.trim()) {
-      setError('يرجى إدخال كود الكوبون');
+      setModalError('يرجى إدخال كود الكوبون');
       return;
     }
     if (form.discount_value <= 0) {
-      setError('يرجى إدخال قيمة خصم صالحة أكبر من صفر');
+      setModalError('يرجى إدخال قيمة خصم صالحة أكبر من صفر');
       return;
     }
 
@@ -171,16 +177,20 @@ export const AdminCouponsPage: React.FC = () => {
       });
       setTimeout(() => setSuccess(null), 3000);
     } catch (err: any) {
-      setError(err.message || 'فشل حفظ الكوبون');
+      setModalError(err.message || 'فشل حفظ الكوبون');
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleCopyCode = (code: string) => {
-    navigator.clipboard.writeText(code);
-    setSuccess(`تم نسخ كود الكوبون: ${code}`);
-    setTimeout(() => setSuccess(null), 2500);
+  const handleCopyCode = async (code: string) => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setSuccess(`تم نسخ كود الكوبون: ${code}`);
+      setTimeout(() => setSuccess(null), 2500);
+    } catch {
+      setError(`تعذر النسخ التلقائي. الكود هو: ${code}`);
+    }
   };
 
   return (
@@ -209,15 +219,30 @@ export const AdminCouponsPage: React.FC = () => {
 
       {/* Messages */}
       {success && (
-        <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs flex items-center gap-2">
-          <CheckCircle className="w-4 h-4 shrink-0" />
-          <span>{success}</span>
+        <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <CheckCircle className="w-4 h-4 shrink-0" />
+            <span>{success}</span>
+          </div>
+          <button type="button" onClick={() => setSuccess(null)} aria-label="إغلاق الرسالة" className="text-emerald-300 hover:text-white px-1 cursor-pointer">✕</button>
         </div>
       )}
       {error && (
-        <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{error}</span>
+        <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+          <button type="button" onClick={() => setError(null)} aria-label="إغلاق الرسالة" className="text-rose-300 hover:text-white px-1 cursor-pointer">✕</button>
+        </div>
+      )}
+      {pendingDeleteCoupon && (
+        <div role="alertdialog" aria-label="تأكيد حذف الكوبون" className="rounded-xl border border-rose-800/70 bg-neutral-950 p-4 text-xs text-neutral-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <span>هل أنت متأكد من حذف الكوبون «{pendingDeleteCoupon.code}» نهائيًا؟</span>
+          <div className="flex items-center gap-2 shrink-0">
+            <button type="button" onClick={() => void handleDelete(pendingDeleteCoupon.id)} className="min-h-[34px] rounded-lg px-3.5 py-1.5 bg-red-600 hover:bg-red-700 text-white font-bold cursor-pointer">تأكيد الحذف</button>
+            <button type="button" onClick={() => setPendingDeleteCoupon(null)} className="min-h-[34px] rounded-lg px-3.5 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-neutral-200 font-semibold cursor-pointer">إلغاء</button>
+          </div>
         </div>
       )}
 
@@ -230,11 +255,12 @@ export const AdminCouponsPage: React.FC = () => {
           </div>
         ) : coupons.length === 0 ? (
           <div className="p-12 text-center">
-            <Ticket className="w-10 h-10 text-neutral-600 mx-auto mb-3" />
+            <Ticket className="w-10 h-10 text-neutral-500 mx-auto mb-3" />
             <h3 className="text-sm font-bold text-white mb-1">لا توجد كوبونات خصم حتى الآن</h3>
             <p className="text-xs text-neutral-400 mb-4">أنشئ أول كود خصم لعملائك لزيادة المبيعات والتحويل.</p>
             <button
-              onClick={() => setIsModalOpen(true)}
+              type="button"
+              onClick={handleOpenCreateModal}
               className="px-4 py-2 bg-neutral-800 text-white text-xs font-semibold rounded-lg hover:bg-neutral-700 cursor-pointer"
             >
               إنشاء كود الآن
@@ -243,7 +269,7 @@ export const AdminCouponsPage: React.FC = () => {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-right text-xs">
-              <thead className="bg-neutral-900/80 border-b border-neutral-800 text-neutral-400 font-medium">
+              <thead className="bg-neutral-900/80 border-b border-neutral-800 text-neutral-400 font-medium whitespace-nowrap">
                 <tr>
                   <th className="p-4">كود الكوبون</th>
                   <th className="p-4">نوع وقيمة الخصم</th>
@@ -262,22 +288,24 @@ export const AdminCouponsPage: React.FC = () => {
 
                   return (
                     <tr key={c.id} className="hover:bg-neutral-900/40 transition-colors">
-                      <td className="p-4">
+                      <td className="p-4 whitespace-nowrap">
                         <div className="flex items-center gap-2">
                           <span className="font-mono font-bold text-sm text-white tracking-wider bg-neutral-900 px-2.5 py-1 rounded border border-neutral-800">
                             {c.code}
                           </span>
                           <button
-                            onClick={() => handleCopyCode(c.code)}
+                            type="button"
+                            onClick={() => void handleCopyCode(c.code)}
                             title="نسخ الكود"
-                            className="p-1 hover:text-white text-neutral-500 cursor-pointer"
+                            aria-label={`نسخ كود ${c.code}`}
+                            className="min-w-[28px] min-h-[28px] inline-flex items-center justify-center p-1 hover:text-white text-neutral-400 cursor-pointer"
                           >
                             <Copy className="w-3.5 h-3.5" />
                           </button>
                         </div>
                       </td>
 
-                      <td className="p-4">
+                      <td className="p-4 whitespace-nowrap">
                         <span className="font-bold text-emerald-400">
                           {c.discount_type === 'percentage'
                             ? `${c.discount_value}% خصم`
@@ -285,16 +313,16 @@ export const AdminCouponsPage: React.FC = () => {
                         </span>
                       </td>
 
-                      <td className="p-4 text-neutral-300">
+                      <td className="p-4 text-neutral-300 whitespace-nowrap">
                         {c.min_order_amount > 0 ? formatPrice(c.min_order_amount) : 'بدون حد أدنى'}
                       </td>
 
-                      <td className="p-4 text-neutral-300">
+                      <td className="p-4 text-neutral-300 whitespace-nowrap">
                         <span className="font-mono">{c.used_count}</span>
                         {c.max_uses ? <span className="text-neutral-500 font-mono"> / {c.max_uses}</span> : ' (غير محدود)'}
                       </td>
 
-                      <td className="p-4 text-neutral-300 font-mono">
+                      <td className="p-4 text-neutral-300 font-mono whitespace-nowrap">
                         {c.max_uses_per_customer ? (
                           <span className="px-2 py-0.5 rounded bg-neutral-800 text-white font-semibold">
                             {c.max_uses_per_customer} مرة
@@ -304,7 +332,7 @@ export const AdminCouponsPage: React.FC = () => {
                         )}
                       </td>
 
-                      <td className="p-4 text-neutral-400">
+                      <td className="p-4 text-neutral-400 whitespace-nowrap">
                         {c.expires_at ? (
                           <span className={isExpired ? 'text-rose-400 font-medium' : ''}>
                             {new Date(c.expires_at).toLocaleDateString('ar-EG-u-nu-latn', {
@@ -319,7 +347,7 @@ export const AdminCouponsPage: React.FC = () => {
                         )}
                       </td>
 
-                      <td className="p-4">
+                      <td className="p-4 whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => handleToggleActive(c)}
@@ -333,21 +361,23 @@ export const AdminCouponsPage: React.FC = () => {
                         </button>
                       </td>
 
-                      <td className="p-4 text-left">
+                      <td className="p-4 text-left whitespace-nowrap">
                         <div className="flex items-center justify-end gap-1">
                           <button
                             type="button"
                             onClick={() => handleOpenEditModal(c)}
-                            className="p-1.5 rounded hover:bg-neutral-800 text-neutral-400 hover:text-white transition-colors cursor-pointer"
+                            className="min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-1.5 rounded hover:bg-neutral-800 text-neutral-400 hover:text-white transition-colors cursor-pointer"
                             title="تعديل الكوبون"
+                            aria-label={`تعديل كوبون ${c.code}`}
                           >
                             <Edit2 className="w-4 h-4" />
                           </button>
                           <button
                             type="button"
-                            onClick={() => handleDelete(c.id)}
-                            className="p-1.5 rounded hover:bg-rose-950/40 text-neutral-500 hover:text-rose-400 transition-colors cursor-pointer"
+                            onClick={() => setPendingDeleteCoupon(c)}
+                            className="min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-1.5 rounded hover:bg-rose-950/40 text-neutral-400 hover:text-rose-400 transition-colors cursor-pointer"
                             title="حذف الكوبون"
+                            aria-label={`حذف كوبون ${c.code}`}
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -365,21 +395,30 @@ export const AdminCouponsPage: React.FC = () => {
       {/* Create / Edit Coupon Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs">
-          <div className="bg-[#121216] border border-neutral-800 rounded-2xl w-full max-w-md p-6 shadow-2xl relative animate-in fade-in zoom-in-95 duration-200">
+          <div className="bg-[#121216] border border-neutral-800 rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto p-6 shadow-2xl relative animate-in fade-in zoom-in-95 duration-200">
             <button
+              type="button"
               onClick={() => setIsModalOpen(false)}
+              aria-label="إغلاق"
               className="absolute top-5 left-5 text-neutral-400 hover:text-white p-1 cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
 
-            <h3 className="text-base font-bold text-white mb-1 flex items-center gap-2">
-              <Ticket className="w-5 h-5 text-white" />
+            <h3 className="text-base font-bold text-white mb-1 pe-8 flex items-center gap-2">
+              <Ticket className="w-5 h-5 text-white shrink-0" />
               <span>{editingCoupon ? `تعديل كود الخصم (${editingCoupon.code})` : 'إنشاء كود خصم جديد'}</span>
             </h3>
             <p className="text-xs text-neutral-400 mb-6">
               يتم التحقق من الكوبون والحد الأقصى لكل عميل server-side بأمان.
             </p>
+
+            {modalError && (
+              <div role="alert" className="mb-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{modalError}</span>
+              </div>
+            )}
 
             <form onSubmit={handleSubmitCoupon} className="space-y-4 text-xs">
               <div>

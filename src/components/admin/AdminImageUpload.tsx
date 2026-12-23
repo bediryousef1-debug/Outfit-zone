@@ -26,6 +26,7 @@ export const AdminImageUpload: React.FC<AdminImageUploadProps> = ({
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [showUrlInput, setShowUrlInput] = useState(false);
   const [manualUrl, setManualUrl] = useState('');
+  const [confirmingClear, setConfirmingClear] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const displayUrl = previewUrl || value;
@@ -47,6 +48,7 @@ export const AdminImageUpload: React.FC<AdminImageUploadProps> = ({
     }
 
     setError(null);
+    setConfirmingClear(false);
 
     // 2. Safe local preview
     const localPreview = URL.createObjectURL(file);
@@ -78,10 +80,9 @@ export const AdminImageUpload: React.FC<AdminImageUploadProps> = ({
   };
 
   const handleClearImage = () => {
-    if (window.confirm('هل تريد إزالة هذه الصورة؟')) {
-      setPreviewUrl(null);
-      onChange('');
-    }
+    setPreviewUrl(null);
+    setConfirmingClear(false);
+    onChange('');
   };
 
   const handleManualUrlSubmit = () => {
@@ -97,6 +98,7 @@ export const AdminImageUpload: React.FC<AdminImageUploadProps> = ({
     onChange(value);
     setManualUrl('');
     setShowUrlInput(false);
+    setConfirmingClear(false);
     setError(null);
   };
 
@@ -112,7 +114,7 @@ export const AdminImageUpload: React.FC<AdminImageUploadProps> = ({
   return (
     <div className={`space-y-2 text-right ${className}`}>
       {label && (
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <label className="text-xs font-bold text-neutral-300 block">{label}</label>
           <button
             type="button"
@@ -130,18 +132,19 @@ export const AdminImageUpload: React.FC<AdminImageUploadProps> = ({
         <div className="flex gap-2 mb-2">
           <input
             type="url"
+            dir="ltr"
             placeholder="https://example.com/image.jpg"
             value={manualUrl}
             onChange={(e) => setManualUrl(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter') { e.preventDefault(); handleManualUrlSubmit(); }
             }}
-            className="flex-1 rounded-lg border border-neutral-800 bg-neutral-900 px-3 py-1.5 text-xs text-white placeholder-neutral-500 focus:border-white focus:outline-none font-mono"
+            className="flex-1 min-w-0 rounded-lg border border-neutral-800 bg-neutral-900 px-3 py-1.5 text-xs text-white placeholder-neutral-500 focus:border-white focus:outline-none font-mono"
           />
           <button
             type="button"
             onClick={handleManualUrlSubmit}
-            className="px-3 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-white rounded-lg text-xs font-bold transition-colors cursor-pointer"
+            className="px-3 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-white rounded-lg text-xs font-bold transition-colors cursor-pointer shrink-0"
           >
             حفظ
           </button>
@@ -157,6 +160,12 @@ export const AdminImageUpload: React.FC<AdminImageUploadProps> = ({
               <img
                 src={displayUrl}
                 alt="معاينة الصورة"
+                referrerPolicy="no-referrer"
+                onError={(e) => {
+                  const target = e.currentTarget;
+                  if (target.src.endsWith('/placeholder-product.svg')) return;
+                  target.src = '/placeholder-product.svg';
+                }}
                 className="w-full h-full object-cover"
               />
 
@@ -169,32 +178,62 @@ export const AdminImageUpload: React.FC<AdminImageUploadProps> = ({
             </div>
 
             {/* Actions under preview */}
-            <div className="flex items-center gap-2 mt-3 w-full justify-center">
+            <div className="flex flex-wrap items-center gap-2 mt-3 w-full justify-center">
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isUploading}
-                className="py-1.5 px-3.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                className="py-1.5 px-3.5 min-h-[34px] rounded-lg bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
               >
                 <Upload className="w-3.5 h-3.5" />
                 <span>تغيير الصورة من الجهاز</span>
               </button>
 
-              <button
-                type="button"
-                onClick={handleClearImage}
-                disabled={isUploading}
-                className="p-1.5 rounded-lg bg-red-950/50 hover:bg-red-900 border border-red-800 text-red-200 text-xs transition-colors cursor-pointer disabled:opacity-50"
-                title="إزالة الصورة"
-              >
-                <X className="w-4 h-4" />
-              </button>
+              {confirmingClear ? (
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleClearImage}
+                    disabled={isUploading}
+                    className="py-1.5 px-3 min-h-[34px] rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    تأكيد الإزالة
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmingClear(false)}
+                    className="py-1.5 px-2.5 min-h-[34px] rounded-lg bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-neutral-300 text-xs font-semibold transition-colors cursor-pointer"
+                  >
+                    إلغاء
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmingClear(true)}
+                  disabled={isUploading}
+                  className="p-1.5 min-w-[34px] min-h-[34px] flex items-center justify-center rounded-lg bg-red-950/50 hover:bg-red-900 border border-red-800 text-red-200 text-xs transition-colors cursor-pointer disabled:opacity-50"
+                  title="إزالة الصورة"
+                  aria-label="إزالة الصورة"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
             </div>
           </div>
         ) : (
           /* Empty state: Large friendly file picker */
           <div
+            role="button"
+            tabIndex={0}
+            aria-label={label || 'اختيار صورة'}
             onClick={() => !isUploading && fileInputRef.current?.click()}
+            onKeyDown={(e) => {
+              if (!isUploading && (e.key === 'Enter' || e.key === ' ')) {
+                e.preventDefault();
+                fileInputRef.current?.click();
+              }
+            }}
             className="py-8 px-4 flex flex-col items-center justify-center gap-3 cursor-pointer text-center"
           >
             <div className="w-12 h-12 rounded-2xl bg-neutral-900 border border-neutral-800 flex items-center justify-center text-neutral-400 group-hover:text-white group-hover:border-neutral-600 transition-colors shadow-inner">
@@ -209,7 +248,7 @@ export const AdminImageUpload: React.FC<AdminImageUploadProps> = ({
               <p className="text-xs sm:text-sm font-bold text-white">
                 {isUploading ? 'جاري رفع الصورة...' : 'اضغط لاختيار صورة من هاتفك أو جهازك'}
               </p>
-              <p className="text-[11px] text-neutral-500">
+              <p className="text-[11px] text-neutral-400">
                 JPG وPNG وWebP وSVG حتى 10 ميجابايت — يتم التحويل إلى WebP مضغوط قبل الرفع
               </p>
             </div>
@@ -217,6 +256,10 @@ export const AdminImageUpload: React.FC<AdminImageUploadProps> = ({
             <button
               type="button"
               disabled={isUploading}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (!isUploading) fileInputRef.current?.click();
+              }}
               className="mt-1 py-2 px-5 bg-white text-black hover:bg-neutral-200 text-xs font-bold rounded-xl transition-all shadow-md flex items-center gap-2 cursor-pointer"
             >
               <Upload className="w-3.5 h-3.5" />
@@ -239,14 +282,24 @@ export const AdminImageUpload: React.FC<AdminImageUploadProps> = ({
 
       {/* Error Notice */}
       {error && (
-        <div className="p-2.5 rounded-xl bg-red-950/40 border border-red-900/60 text-red-300 text-xs flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0 text-red-400" />
-          <span>{error}</span>
+        <div className="p-2.5 rounded-xl bg-red-950/40 border border-red-900/60 text-red-300 text-xs flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <AlertCircle className="w-4 h-4 shrink-0 text-red-400" />
+            <span>{error}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setError(null)}
+            aria-label="إغلاق التنبيه"
+            className="text-red-300 hover:text-white p-1 rounded cursor-pointer shrink-0"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
         </div>
       )}
 
       {helperText && !error && (
-        <p className="text-[10px] text-neutral-500">{helperText}</p>
+        <p className="text-[10px] text-neutral-400">{helperText}</p>
       )}
     </div>
   );

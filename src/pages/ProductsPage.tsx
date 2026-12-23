@@ -676,7 +676,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
           ) : useBentoShowcase ? (
             <>
               {/* ---------- DESKTOP BENTO (Image 2: Hero 3:1 + Asymmetric 1:3 with Notched Card) ---------- */}
-              <div className="hidden lg:flex oz-pb-desktop-bento">
+              <div className="oz-pb-desktop-bento">
                 {/* Row 1: Wide hero product card + square product card */}
                 <div className="oz-pb-desk-row-1">
                   {bentoItems[0] && (

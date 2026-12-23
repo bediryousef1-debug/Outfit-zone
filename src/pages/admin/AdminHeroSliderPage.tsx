@@ -56,8 +56,11 @@ export const AdminHeroSliderPage: React.FC<AdminHeroSliderPageProps> = () => {
   const [slides, setSlides] = useState<HeroSlide[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [modalError, setModalError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [pendingDeleteSlide, setPendingDeleteSlide] = useState<HeroSlide | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingSlideId, setEditingSlideId] = useState<string | null>(null);
   const [form, setForm] = useState<SlideForm>({ ...emptyForm });
@@ -98,6 +101,7 @@ export const AdminHeroSliderPage: React.FC<AdminHeroSliderPageProps> = () => {
     setEditingSlideId(null);
     setForm({ ...emptyForm });
     setError(null);
+    setModalError(null);
     setIsFormOpen(true);
   };
 
@@ -120,13 +124,15 @@ export const AdminHeroSliderPage: React.FC<AdminHeroSliderPageProps> = () => {
     });
 
     setError(null);
+    setModalError(null);
     setIsFormOpen(true);
   };
 
   const closeForm = () => {
-    if (isSaving) return;
+    if (isSaving || isUploading) return;
     setIsFormOpen(false);
     setEditingSlideId(null);
+    setModalError(null);
     setForm({ ...emptyForm });
   };
 
@@ -171,12 +177,13 @@ export const AdminHeroSliderPage: React.FC<AdminHeroSliderPageProps> = () => {
     const validationError = validateForm();
 
     if (validationError) {
-      setError(validationError);
+      setModalError(validationError);
       return;
     }
 
     setIsSaving(true);
     setError(null);
+    setModalError(null);
     setSuccessMsg(null);
 
     try {
@@ -202,23 +209,21 @@ export const AdminHeroSliderPage: React.FC<AdminHeroSliderPageProps> = () => {
       await fetchSlides();
       closeForm();
     } catch (err: any) {
-      setError(err?.message || 'فشل حفظ السلايد.');
+      setModalError(err?.message || 'فشل حفظ السلايد.');
     } finally {
       setIsSaving(false);
     }
   };
 
-  const handleDelete = async (slide: HeroSlide) => {
-    const titleText = slide.title_line1_ar || slide.title_line2_ar || '';
-    const confirmed = window.confirm(
-      `هل أنت متأكد من حذف السلايد "${titleText}"؟`
-    );
-    if (!confirmed) return;
+  const handleConfirmDelete = async () => {
+    if (!pendingDeleteSlide) return;
 
+    const target = pendingDeleteSlide;
+    setPendingDeleteSlide(null);
     setError(null);
 
     try {
-      await api.adminDeleteHeroSlide(slide.id);
+      await api.adminDeleteHeroSlide(target.id);
       await fetchSlides();
       showSuccess('تم حذف السلايد.');
     } catch (err: any) {
@@ -314,17 +319,17 @@ export const AdminHeroSliderPage: React.FC<AdminHeroSliderPageProps> = () => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    setError(null);
-    setIsSaving(true);
+    setModalError(null);
+    setIsUploading(true);
 
     try {
       const imageUrl = await uploadProductImage(file, 'hero');
       updateField('image_url', imageUrl);
       showSuccess('تم رفع الصورة بنجاح.');
     } catch (err: any) {
-      setError(err?.message || 'فشل رفع الصورة.');
+      setModalError(err?.message || 'فشل رفع الصورة.');
     } finally {
-      setIsSaving(false);
+      setIsUploading(false);
       e.target.value = '';
     }
   };
@@ -355,8 +360,9 @@ export const AdminHeroSliderPage: React.FC<AdminHeroSliderPageProps> = () => {
           <button
             type="button"
             onClick={fetchSlides}
-            className="p-2.5 rounded-xl bg-neutral-900 border border-neutral-800 text-neutral-300 hover:text-white hover:bg-neutral-800 transition-colors"
+            className="p-2.5 min-w-[38px] min-h-[38px] flex items-center justify-center rounded-xl bg-neutral-900 border border-neutral-800 text-neutral-300 hover:text-white hover:bg-neutral-800 transition-colors cursor-pointer"
             title="تحديث"
+            aria-label="تحديث السلايدز"
           >
             <RefreshCw className="w-4 h-4" />
           </button>
@@ -364,7 +370,7 @@ export const AdminHeroSliderPage: React.FC<AdminHeroSliderPageProps> = () => {
           <button
             type="button"
             onClick={openCreateForm}
-            className="py-2.5 px-4 rounded-xl bg-white hover:bg-neutral-200 text-black font-black text-xs transition-all shadow-lg flex items-center gap-2"
+            className="py-2.5 px-4 min-h-[38px] rounded-xl bg-white hover:bg-neutral-200 text-black font-black text-xs transition-all shadow-lg flex items-center gap-2 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>إضافة سلايد</span>
@@ -373,16 +379,63 @@ export const AdminHeroSliderPage: React.FC<AdminHeroSliderPageProps> = () => {
       </div>
 
       {successMsg && (
-        <div className="p-4 rounded-xl bg-emerald-950/80 border border-emerald-800 flex items-center gap-2.5 text-xs text-emerald-200">
-          <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-          <span>{successMsg}</span>
+        <div className="p-4 rounded-xl bg-emerald-950/80 border border-emerald-800 flex items-center justify-between gap-2.5 text-xs text-emerald-200">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+            <span>{successMsg}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSuccessMsg(null)}
+            aria-label="إغلاق التنبيه"
+            className="text-emerald-300 hover:text-white p-1 rounded cursor-pointer shrink-0"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
         </div>
       )}
 
       {error && (
-        <div className="p-4 rounded-xl bg-red-950/80 border border-red-800 flex items-center gap-2.5 text-xs text-red-200">
-          <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
-          <span>{error}</span>
+        <div className="p-4 rounded-xl bg-red-950/80 border border-red-800 flex items-center justify-between gap-2.5 text-xs text-red-200">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+            <span>{error}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setError(null)}
+            aria-label="إغلاق التنبيه"
+            className="text-red-300 hover:text-white p-1 rounded cursor-pointer shrink-0"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      {pendingDeleteSlide && (
+        <div className="p-4 rounded-xl bg-red-950/80 border border-red-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-red-200">
+          <div className="flex items-center gap-2.5">
+            <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+            <span>
+              هل أنت متأكد من حذف السلايد &quot;{pendingDeleteSlide.title_line1_ar || pendingDeleteSlide.title_line2_ar || 'بدون عنوان'}&quot;؟
+            </span>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={handleConfirmDelete}
+              className="py-1.5 px-3.5 min-h-[34px] rounded-lg bg-red-600 hover:bg-red-500 text-white font-bold transition-colors cursor-pointer"
+            >
+              تأكيد الحذف
+            </button>
+            <button
+              type="button"
+              onClick={() => setPendingDeleteSlide(null)}
+              className="py-1.5 px-3.5 min-h-[34px] rounded-lg bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-neutral-200 font-semibold transition-colors cursor-pointer"
+            >
+              إلغاء
+            </button>
+          </div>
         </div>
       )}
 
@@ -424,6 +477,12 @@ export const AdminHeroSliderPage: React.FC<AdminHeroSliderPageProps> = () => {
                   <img
                     src={slide.image_url}
                     alt={slide.subtitle_ar || 'Hero Slide'}
+                    referrerPolicy="no-referrer"
+                    onError={(e) => {
+                      const target = e.currentTarget;
+                      if (target.src.endsWith('/placeholder-product.svg')) return;
+                      target.src = '/placeholder-product.svg';
+                    }}
                     className="absolute inset-0 w-full h-full object-cover"
                   />
                 ) : (
@@ -475,13 +534,14 @@ export const AdminHeroSliderPage: React.FC<AdminHeroSliderPageProps> = () => {
                     )}
                   </div>
 
-                  <div className="flex items-center gap-1.5 shrink-0">
+                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                     <button
                       type="button"
                       onClick={() => moveSlide(slide, 'up')}
                       disabled={index === 0}
-                      className="p-2 rounded-lg bg-neutral-900 border border-neutral-800 text-neutral-400 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed"
+                      className="p-2 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg bg-neutral-900 border border-neutral-800 text-neutral-400 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
                       title="تحريك لأعلى"
+                      aria-label="تحريك السلايد لأعلى"
                     >
                       <ArrowUp className="w-4 h-4" />
                     </button>
@@ -490,8 +550,9 @@ export const AdminHeroSliderPage: React.FC<AdminHeroSliderPageProps> = () => {
                       type="button"
                       onClick={() => moveSlide(slide, 'down')}
                       disabled={index === sortedSlides.length - 1}
-                      className="p-2 rounded-lg bg-neutral-900 border border-neutral-800 text-neutral-400 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed"
+                      className="p-2 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg bg-neutral-900 border border-neutral-800 text-neutral-400 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
                       title="تحريك لأسفل"
+                      aria-label="تحريك السلايد لأسفل"
                     >
                       <ArrowDown className="w-4 h-4" />
                     </button>
@@ -499,8 +560,9 @@ export const AdminHeroSliderPage: React.FC<AdminHeroSliderPageProps> = () => {
                     <button
                       type="button"
                       onClick={() => handleToggleActive(slide)}
-                      className="p-2 rounded-lg bg-neutral-900 border border-neutral-800 text-neutral-400 hover:text-white"
+                      className="p-2 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg bg-neutral-900 border border-neutral-800 text-neutral-400 hover:text-white cursor-pointer"
                       title={slide.is_active ? 'إخفاء' : 'تفعيل'}
+                      aria-label={slide.is_active ? 'إخفاء السلايد' : 'تفعيل السلايد'}
                     >
                       {slide.is_active ? (
                         <Eye className="w-4 h-4" />
@@ -512,17 +574,19 @@ export const AdminHeroSliderPage: React.FC<AdminHeroSliderPageProps> = () => {
                     <button
                       type="button"
                       onClick={() => openEditForm(slide)}
-                      className="p-2 rounded-lg bg-neutral-900 border border-neutral-800 text-neutral-400 hover:text-white"
+                      className="p-2 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg bg-neutral-900 border border-neutral-800 text-neutral-400 hover:text-white cursor-pointer"
                       title="تعديل"
+                      aria-label="تعديل السلايد"
                     >
                       <Edit3 className="w-4 h-4" />
                     </button>
 
                     <button
                       type="button"
-                      onClick={() => handleDelete(slide)}
-                      className="p-2 rounded-lg bg-red-950/40 border border-red-900/50 text-red-300 hover:text-white hover:bg-red-900/60"
+                      onClick={() => setPendingDeleteSlide(slide)}
+                      className="p-2 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg bg-red-950/40 border border-red-900/50 text-red-300 hover:text-white hover:bg-red-900/60 cursor-pointer"
                       title="حذف"
+                      aria-label="حذف السلايد"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -572,13 +636,31 @@ export const AdminHeroSliderPage: React.FC<AdminHeroSliderPageProps> = () => {
               <button
                 type="button"
                 onClick={closeForm}
-                className="p-2 rounded-lg text-neutral-400 hover:text-white hover:bg-neutral-900"
+                aria-label="إغلاق النموذج"
+                className="p-2 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg text-neutral-400 hover:text-white hover:bg-neutral-900 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <div className="p-5 space-y-6">
+              {modalError && (
+                <div className="p-3.5 rounded-xl bg-red-950/80 border border-red-800 flex items-center justify-between gap-2.5 text-xs text-red-200">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+                    <span>{modalError}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setModalError(null)}
+                    aria-label="إغلاق التنبيه"
+                    className="text-red-300 hover:text-white p-1 rounded cursor-pointer shrink-0"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+
               <section className="space-y-3">
                 <h3 className="text-sm font-bold text-white">
                   صورة السلايد
@@ -601,11 +683,11 @@ export const AdminHeroSliderPage: React.FC<AdminHeroSliderPageProps> = () => {
                       className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-900 border border-neutral-800 text-white text-xs focus:outline-none focus:border-white font-mono"
                     />
 
-                    <label className="mt-3 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-neutral-900 border border-neutral-800 hover:bg-neutral-800 text-neutral-200 text-xs font-semibold cursor-pointer">
+                    <label className={`mt-3 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-neutral-900 border border-neutral-800 hover:bg-neutral-800 text-neutral-200 text-xs font-semibold cursor-pointer ${isUploading ? 'opacity-50 pointer-events-none' : ''}`}>
                       <ImageIcon className="w-4 h-4" />
 
                       <span>
-                        {isSaving
+                        {isUploading
                           ? 'جاري رفع الصورة...'
                           : 'رفع صورة من الجهاز'}
                       </span>
@@ -614,7 +696,7 @@ export const AdminHeroSliderPage: React.FC<AdminHeroSliderPageProps> = () => {
                         type="file"
                         accept="image/*"
                         onChange={handleImageUpload}
-                        disabled={isSaving}
+                        disabled={isUploading || isSaving}
                         className="hidden"
                       />
                     </label>
@@ -625,6 +707,12 @@ export const AdminHeroSliderPage: React.FC<AdminHeroSliderPageProps> = () => {
                       <img
                         src={form.image_url}
                         alt="Preview"
+                        referrerPolicy="no-referrer"
+                        onError={(e) => {
+                          const target = e.currentTarget;
+                          if (target.src.endsWith('/placeholder-product.svg')) return;
+                          target.src = '/placeholder-product.svg';
+                        }}
                         className="w-full h-full object-cover"
                       />
                     ) : (
@@ -784,8 +872,8 @@ export const AdminHeroSliderPage: React.FC<AdminHeroSliderPageProps> = () => {
             <div className="px-5 py-4 border-t border-neutral-800 flex flex-col sm:flex-row-reverse gap-2">
               <button
                 type="submit"
-                disabled={isSaving}
-                className="py-2.5 px-6 rounded-xl bg-white hover:bg-neutral-200 text-black font-black text-xs flex items-center justify-center gap-2 disabled:opacity-50"
+                disabled={isSaving || isUploading}
+                className="py-2.5 px-6 min-h-[38px] rounded-xl bg-white hover:bg-neutral-200 text-black font-black text-xs flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
               >
                 {isSaving ? (
                   <RefreshCw className="w-4 h-4 animate-spin" />
@@ -794,7 +882,9 @@ export const AdminHeroSliderPage: React.FC<AdminHeroSliderPageProps> = () => {
                 )}
 
                 <span>
-                  {isSaving
+                  {isUploading
+                    ? 'جاري رفع الصورة...'
+                    : isSaving
                     ? 'جاري الحفظ...'
                     : editingSlideId
                       ? 'حفظ التعديلات'
@@ -805,8 +895,8 @@ export const AdminHeroSliderPage: React.FC<AdminHeroSliderPageProps> = () => {
               <button
                 type="button"
                 onClick={closeForm}
-                disabled={isSaving}
-                className="py-2.5 px-6 rounded-xl bg-neutral-900 border border-neutral-800 text-neutral-300 hover:text-white text-xs font-semibold"
+                disabled={isSaving || isUploading}
+                className="py-2.5 px-6 min-h-[38px] rounded-xl bg-neutral-900 border border-neutral-800 text-neutral-300 hover:text-white text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 إلغاء
               </button>
