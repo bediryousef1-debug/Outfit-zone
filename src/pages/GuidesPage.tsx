@@ -32,7 +32,7 @@ export const GuidesPage: React.FC<GuidesPageProps> = ({ onNavigate }) => {
 
   return (
     <div className="max-w-4xl mx-auto px-2.5 sm:px-6 py-3 sm:py-10" dir="rtl">
-      <div className="oz-page-hero px-5 py-6 sm:px-10 sm:py-12 mb-5 sm:mb-8">
+      <div data-reveal className="oz-page-hero px-5 py-6 sm:px-10 sm:py-12 mb-5 sm:mb-8">
         <nav aria-label={isAr ? 'مسار التصفح' : 'Breadcrumb'} className="text-[11px] sm:text-xs mb-3 text-[#f5f2eb]/65">
           <ol className="flex flex-wrap items-center gap-1">
             <li>
@@ -61,7 +61,7 @@ export const GuidesPage: React.FC<GuidesPageProps> = ({ onNavigate }) => {
           const title = isAr ? guide.h1 : enMeta?.title || guide.h1;
           const desc = isAr ? guide.description : enMeta?.description || guide.description;
           return (
-            <li key={guide.slug} className="oz-surface-stone p-6 flex flex-col justify-between gap-3">
+            <li key={guide.slug} data-reveal className="oz-surface-stone p-6 flex flex-col justify-between gap-3">
               <div>
                 <h2 className="oz-display-tight text-xl sm:text-2xl mb-2">
                   <a
@@ -85,7 +85,7 @@ export const GuidesPage: React.FC<GuidesPageProps> = ({ onNavigate }) => {
             </li>
           );
         })}
-        <li className="oz-surface-stone p-6 flex flex-col justify-between gap-3">
+        <li data-reveal className="oz-surface-stone p-6 flex flex-col justify-between gap-3">
           <div>
             <h2 className="oz-display-tight text-xl sm:text-2xl mb-2">
               <a

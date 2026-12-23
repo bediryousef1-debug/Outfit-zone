@@ -147,7 +147,7 @@ export const CategoryPage: React.FC<CategoryPageProps> = ({ slug, onNavigate, on
 
   return (
     <div className="max-w-7xl mx-auto px-2.5 sm:px-6 py-3 sm:py-8" dir="rtl">
-      <header className="oz-page-hero px-5 py-6 sm:px-10 sm:py-11 mb-5 sm:mb-8">
+      <header data-reveal className="oz-page-hero px-5 py-6 sm:px-10 sm:py-11 mb-5 sm:mb-8">
         <nav aria-label={isAr ? 'مسار التصفح' : 'Breadcrumb'} className="text-[11px] sm:text-xs mb-3 text-[#f5f2eb]/65">
           <ol className="flex flex-wrap items-center gap-1">
             <li>
@@ -268,7 +268,7 @@ export const CategoryPage: React.FC<CategoryPageProps> = ({ slug, onNavigate, on
         <>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-10">
             {copy.sections.map((section) => (
-              <section key={section.h2} className="oz-surface-stone p-6">
+              <section key={section.h2} data-reveal className="oz-surface-stone p-6">
                 <h2 className="oz-display-tight text-xl sm:text-2xl mb-3">{section.h2}</h2>
                 {section.paragraphs.map((paragraph, index) => (
                   <p key={index} className="text-xs sm:text-sm leading-relaxed mb-3 opacity-85">
@@ -286,11 +286,11 @@ export const CategoryPage: React.FC<CategoryPageProps> = ({ slug, onNavigate, on
             ))}
           </div>
 
-          <section className="mb-10">
+          <section data-reveal className="mb-10">
             <h2 className="oz-display-tight text-2xl sm:text-3xl mb-4">أسئلة شائعة</h2>
             <div className="space-y-2.5">
               {copy.faq.map((item) => (
-                <details key={item.q} className="oz-surface-stone p-4">
+                <details key={item.q} data-reveal className="oz-surface-stone p-4">
                   <summary className="cursor-pointer text-sm sm:text-base font-bold">{item.q}</summary>
                   <p className="mt-2 text-xs sm:text-sm leading-relaxed opacity-80">{item.a}</p>
                 </details>

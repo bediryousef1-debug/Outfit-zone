@@ -27,7 +27,7 @@ export const GuidePage: React.FC<GuidePageProps> = ({ slug, onNavigate }) => {
 
   return (
     <article className="max-w-4xl mx-auto px-2.5 sm:px-6 py-3 sm:py-10" dir="rtl">
-      <header className="oz-page-hero px-5 py-6 sm:px-10 sm:py-12 mb-5 sm:mb-8">
+      <header data-reveal className="oz-page-hero px-5 py-6 sm:px-10 sm:py-12 mb-5 sm:mb-8">
         <nav aria-label={isAr ? 'مسار التصفح' : 'Breadcrumb'} className="text-[11px] sm:text-xs mb-3 text-[#f5f2eb]/65">
           <ol className="flex flex-wrap items-center gap-1">
             <li>
@@ -60,7 +60,7 @@ export const GuidePage: React.FC<GuidePageProps> = ({ slug, onNavigate }) => {
 
       <div className="space-y-4">
         {guide.sections.map((section) => (
-          <section key={section.h2} className="oz-surface-stone p-6">
+          <section key={section.h2} data-reveal className="oz-surface-stone p-6">
             <h2 className="oz-display-tight text-xl sm:text-2xl mb-3">{section.h2}</h2>
             {section.paragraphs.map((paragraph, index) => (
               <p key={index} className="text-xs sm:text-sm leading-relaxed mb-3 opacity-85">{paragraph}</p>
@@ -74,13 +74,13 @@ export const GuidePage: React.FC<GuidePageProps> = ({ slug, onNavigate }) => {
         ))}
       </div>
 
-      <section className="mt-8">
+      <section data-reveal className="mt-8">
         <h2 className="oz-display-tight text-2xl sm:text-3xl mb-4">
           {isAr ? 'أسئلة شائعة' : 'Frequently Asked Questions'}
         </h2>
         <div className="space-y-2.5">
           {guide.faq.map((item) => (
-            <details key={item.q} className="oz-surface-stone p-4">
+            <details key={item.q} data-reveal className="oz-surface-stone p-4">
               <summary className="cursor-pointer text-sm sm:text-base font-bold">{item.q}</summary>
               <p className="mt-2 text-xs sm:text-sm leading-relaxed opacity-80">{item.a}</p>
             </details>
@@ -88,7 +88,7 @@ export const GuidePage: React.FC<GuidePageProps> = ({ slug, onNavigate }) => {
         </div>
       </section>
 
-      <div className="mt-8 flex flex-wrap items-center gap-3">
+      <div data-reveal className="mt-8 flex flex-wrap items-center gap-3">
         <a
           href="/products"
           onClick={(e) => { e.preventDefault(); onNavigate('/products'); }}

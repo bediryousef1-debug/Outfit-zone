@@ -12,7 +12,7 @@ export const ContactPage: React.FC = () => {
   return (
     <div data-oz-scene className="max-w-5xl mx-auto px-2.5 sm:px-6 py-3 sm:py-10 text-start space-y-5 sm:space-y-8 w-full max-w-full overflow-x-hidden">
       {/* Architectural Header */}
-      <div className="oz-page-hero px-5 py-7 sm:px-10 sm:py-12 space-y-2.5 sm:space-y-3">
+      <div data-reveal className="oz-page-hero px-5 py-7 sm:px-10 sm:py-12 space-y-2.5 sm:space-y-3">
         <span className="inline-block text-[10px] sm:text-[11px] font-semibold text-[#d8ae73] uppercase tracking-[0.18em]">
           + {isRtl ? 'خدمة العملاء والدعم' : 'Customer Support'}
         </span>
@@ -28,7 +28,7 @@ export const ContactPage: React.FC = () => {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
         {/* WhatsApp & Phone Support Box */}
-        <div className="oz-surface-stone p-6 sm:p-8 space-y-6">
+        <div data-reveal className="oz-surface-stone p-6 sm:p-8 space-y-6">
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 rounded-full bg-[#25D366]/15 flex items-center justify-center text-[#16a34a] dark:text-[#25D366]">
               <MessageCircle className="w-5 h-5 fill-current" />
@@ -79,7 +79,7 @@ export const ContactPage: React.FC = () => {
 
         {/* Social Accounts & Trust */}
         <div className="space-y-5">
-          <div className="oz-surface-stone p-6 sm:p-7 space-y-4">
+          <div data-reveal className="oz-surface-stone p-6 sm:p-7 space-y-4">
             <h3 className="text-sm font-bold">{isRtl ? 'حساباتنا على منصات التواصل' : 'Our Social Media Channels'}</h3>
             <p className={`text-xs ${isDark ? 'text-neutral-400' : 'text-[#5a5752]'}`}>
               {isRtl ? 'تابع أحدث دروبات الستريت وير وكواليس التصوير والموديلات الجديدة أولاً بأول.' : 'Follow the latest streetwear drops, behind the scenes, and new releases.'}
@@ -144,7 +144,7 @@ export const ContactPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="oz-surface-stone p-6 space-y-2.5 text-xs">
+          <div data-reveal className="oz-surface-stone p-6 space-y-2.5 text-xs">
             <div className="flex items-center gap-2 font-bold">
               <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               <span>{isRtl ? 'سياسة التوصيل والمعاينة' : 'Delivery & Inspection Policy'}</span>

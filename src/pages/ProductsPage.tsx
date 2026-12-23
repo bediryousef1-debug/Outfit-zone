@@ -940,7 +940,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
 
       {/* ================= FULL CATALOG CONTINUATION (Notched Homepage-Cohesive Cards) ================= */}
       {!isLoading && !error && useBentoShowcase && remainingProducts.length > 0 && (
-        <section className="mt-8 sm:mt-12 space-y-5" aria-label={isAr ? 'باقي الموديلات' : 'More models'}>
+        <section data-reveal className="mt-8 sm:mt-12 space-y-5" aria-label={isAr ? 'باقي الموديلات' : 'More models'}>
           <div className="oz-pb-more-head">
             <h2 className={`oz-pb-more-title ${isAr ? 'is-ar' : ''}`}>
               {selectedCategory

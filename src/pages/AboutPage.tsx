@@ -17,7 +17,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
   return (
     <div data-oz-scene className="max-w-5xl mx-auto px-2.5 sm:px-6 py-3 sm:py-10 text-start space-y-6 sm:space-y-10 w-full max-w-full overflow-x-hidden">
       {/* Architectural Header */}
-      <div className="oz-page-hero px-5 py-7 sm:px-10 sm:py-14 space-y-2.5 sm:space-y-3">
+      <div data-reveal className="oz-page-hero px-5 py-7 sm:px-10 sm:py-14 space-y-2.5 sm:space-y-3">
         <span className="inline-block text-[10px] sm:text-[11px] font-semibold text-[#d8ae73] uppercase tracking-[0.18em]">
           + {t('about.title', 'About the Brand')}
         </span>
@@ -30,7 +30,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
       </div>
 
       {/* Main Philosophy */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+      <div data-reveal className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
         <div className="oz-surface-stone p-6 sm:p-8 space-y-4 text-xs sm:text-sm leading-relaxed">
           <h2 className="oz-display-tight text-2xl sm:text-3xl">
             {t('about.why_title', 'Why Did We Start Outfit Zone?')}
@@ -63,7 +63,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
         </h3>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="oz-surface-stone p-6 space-y-3">
+          <div data-reveal className="oz-surface-stone p-6 space-y-3">
             <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
               isDark ? 'bg-white/10 text-[#f5f2eb]' : 'bg-[#0d0d10] text-white'
             }`}>
@@ -75,7 +75,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
             </p>
           </div>
 
-          <div className="oz-surface-stone p-6 space-y-3">
+          <div data-reveal className="oz-surface-stone p-6 space-y-3">
             <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
               isDark ? 'bg-white/10 text-[#f5f2eb]' : 'bg-[#0d0d10] text-white'
             }`}>
@@ -87,7 +87,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
             </p>
           </div>
 
-          <div className="oz-surface-stone p-6 space-y-3">
+          <div data-reveal className="oz-surface-stone p-6 space-y-3">
             <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
               isDark ? 'bg-white/10 text-[#f5f2eb]' : 'bg-[#0d0d10] text-white'
             }`}>
@@ -102,7 +102,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
       </div>
 
       {/* CTA */}
-      <div className="pt-4 text-center">
+      <div data-reveal className="pt-4 text-center">
         <button
           onClick={() => onNavigate('/products')}
           className="oz-pill-cta oz-pill-cta--dark"
