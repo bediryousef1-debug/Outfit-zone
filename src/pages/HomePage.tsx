@@ -789,7 +789,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 {language === 'en' ? 'made to be worn.' : 'كل يوم.'}
               </span>
             </h2>
-            <p className="mt-4 sm:mt-6 text-[13.5px] sm:text-[15px] leading-relaxed text-[#4b463b]">
+            <p className="mt-3 sm:mt-5 text-[13.5px] sm:text-[15px] leading-relaxed text-[#4b463b]">
               {language === 'en'
                 ? 'Heavy cotton and wide cuts, built for daily wear. Pick your size — cash on delivery across Egypt.'
                 : 'قطن ثقيل وقصّات واسعة، معمولة للّبس اليومي. اختار مقاسك، والدفع عند الاستلام داخل مصر.'}
@@ -800,13 +800,13 @@ export const HomePage: React.FC<HomePageProps> = ({
               aria-label={
                 language === 'en' ? 'Browse the collection' : 'تصفح التشكيلة كاملة'
               }
-              className="mt-7 sm:mt-9 inline-flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-full bg-[#14140f] text-[#f2ede3] transition-colors cursor-pointer hover:bg-[var(--oz-accent)] hover:text-[#14140f]"
+              className="mt-5 sm:mt-7 inline-flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-full bg-[#14140f] text-[#f2ede3] transition-colors cursor-pointer hover:bg-[var(--oz-accent)] hover:text-[#14140f]"
             >
               <ForwardArrow className="h-5 w-5" />
             </button>
           </div>
 
-          <div className="mt-10 sm:mt-14">
+          <div className="mt-8 sm:mt-12">
             {isLoading ? (
               <div className="grid grid-cols-2 items-start gap-x-3 gap-y-4 sm:gap-x-5 lg:grid-cols-12 lg:gap-x-6">
                 {[0, 1, 2, 3].map((i) => (
