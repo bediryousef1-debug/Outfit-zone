@@ -3,7 +3,7 @@ import { ChevronLeft, Ruler } from 'lucide-react';
 import { SIZE_CALCULATOR_COPY } from '../data/seoGuides';
 import { SIZE_CALCULATOR_COPY_EN } from '../data/seoGuidesEn';
 import { useLanguage } from '../context/LanguageContext';
-import { estimateTopSize, estimateShoeSize, estimateBottomSize, stepUpRung, WAIST_LADDER } from '../utils/sizeEstimate';
+import { estimateTopSize, estimateShoeSize, estimateBottomSize, stepUpRung, waistForLetter, WAIST_LADDER } from '../utils/sizeEstimate';
 
 interface SizeCalculatorPageProps {
   onNavigate: (path: string) => void;
@@ -24,8 +24,10 @@ export const SizeCalculatorPage: React.FC<SizeCalculatorPageProps> = ({ onNaviga
   const bottom = useMemo(() => {
     const base = estimateBottomSize(Number(height), Number(weight), isAr);
     if (!base) return null;
-    const up = stepUpRung(base.size, WAIST_LADDER);
-    return { size: up || base.size, stepped: Boolean(up) };
+    const waist = waistForLetter(base.size, WAIST_LADDER);
+    if (!waist) return { size: base.size, stepped: false };
+    const up = stepUpRung(waist, WAIST_LADDER);
+    return { size: up || waist, stepped: Boolean(up) };
   }, [height, weight, isAr]);
   const shoe = useMemo(() => estimateShoeSize(Number(foot)), [foot]);
 

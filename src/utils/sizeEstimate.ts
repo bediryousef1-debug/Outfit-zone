@@ -122,3 +122,15 @@ export function stepUpRung(size: string, ladder: string[]): string | null {
 
 /** A standard waist ladder, for the guide page which has no product in hand. */
 export const WAIST_LADDER = ['28', '30', '32', '34', '36', '38', '40', '42'];
+
+/**
+ * Where a letter estimate sits on a waist ladder. The guide page has no product
+ * in hand, so the letter is placed by its position on the ladder rather than by
+ * inventing a waist measurement.
+ */
+export function waistForLetter(letter: string, ladder: string[] = WAIST_LADDER): string | null {
+  const idx = ladderIndex(letter);
+  if (idx < 0 || ladder.length === 0) return null;
+  const pos = Math.round((idx / 6) * (ladder.length - 1));
+  return ladder[Math.max(0, Math.min(ladder.length - 1, pos))];
+}
