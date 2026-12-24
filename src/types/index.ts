@@ -329,6 +329,9 @@ export interface OrderCreateRequest {
   }[];
   coupon_code?: string;
   order_source?: string;
+  /** The subtotal the cart showed, priced by /api/cart/quote. The order path refuses
+   *  to create anything when the price moved since that quote. */
+  expected_subtotal?: number;
 }
 
 export interface OrderCreateResponse {

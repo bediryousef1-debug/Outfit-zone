@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { CartItem, Product, ProductVariant } from '../types';
 import { computePairsOffer, EMPTY_PAIRS_OFFER, PairsOffer } from '../utils/pairsOffer';
+import { api, CartQuote } from '../services/api';
 import { useLanguage } from './LanguageContext';
 import { useSale } from './SaleContext';
 
@@ -23,6 +24,10 @@ interface CartContextType {
   pairsOffer: PairsOffer;
   /** True when a sale is live and the pairs offer would otherwise have applied: it is paused for the sale. */
   pairsPausedBySale: boolean;
+  /** The server's own answer for what this cart costs right now, priced by variant. */
+  quote: CartQuote | null;
+  /** Re-ask the server (used after a price change was refused at submit). */
+  refreshQuote: () => Promise<void>;
   /** Money the pairs offer takes off one cart line (by variant id). */
   itemDiscount: (variantId: string) => number;
   isCartOpen: boolean;
@@ -196,13 +201,62 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // the end of one) changes what the item costs now. Everything downstream reads
   // these re-priced lines, so the cart, the drawer and checkout always agree
   // with the price the order will be charged.
+  //
+  // The price itself comes from the server, keyed on the variant id
+  // (/api/cart/quote). Pricing from the cart's own copy of the product was the
+  // bug: when a product is replaced or merged in the admin the variant keeps its
+  // id but the product behind it changes, so the cart showed one price and the
+  // order charged another. The sale map is still the fallback while the first
+  // quote is in flight, and still supplies the struck-through comparison price.
+  const [quote, setQuote] = React.useState<CartQuote | null>(null);
+  const quoteKey = items
+    .map((item) => `${item.variantId}x${item.quantity}`)
+    .sort()
+    .join('|');
+
+  const requestQuote = React.useCallback(async () => {
+    if (!items.length) return null;
+    const payload = items.map((item) => ({ variant_id: item.variantId, quantity: item.quantity }));
+    const next = await api.getCartQuote(payload);
+    setQuote(next);
+    return next;
+  }, [quoteKey]);
+
+  React.useEffect(() => {
+    if (!items.length) {
+      setQuote(null);
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      const payload = items.map((item) => ({ variant_id: item.variantId, quantity: item.quantity }));
+      api.getCartQuote(payload).then((next) => {
+        if (!cancelled) setQuote(next);
+      });
+    }, 200);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [quoteKey]);
+
+  const quotedUnitPrice = React.useCallback(
+    (variantId: string): number | null => {
+      const line = quote?.lines?.find((entry) => entry.variant_id === variantId);
+      const value = line ? Number(line.unit_price) : NaN;
+      return Number.isFinite(value) ? value : null;
+    },
+    [quote]
+  );
+
   const pricedItems = React.useMemo(
     () =>
       items.map((item) => {
-        const unitPrice = priceView(item.product).price;
+        const quoted = quotedUnitPrice(item.variantId);
+        const unitPrice = quoted !== null ? quoted : priceView(item.product).price;
         return unitPrice === item.unitPrice ? item : { ...item, unitPrice };
       }),
-    [items, priceView]
+    [items, priceView, quotedUnitPrice]
   );
 
   const itemCount = pricedItems.reduce((sum, item) => sum + item.quantity, 0);
@@ -233,6 +287,10 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         subtotal,
         pairsOffer,
         pairsPausedBySale,
+        quote,
+        refreshQuote: async () => {
+          await requestQuote();
+        },
         itemDiscount,
         isCartOpen,
         setIsCartOpen,

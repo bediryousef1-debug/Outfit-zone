@@ -40,7 +40,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
 }) => {
   const { t, isRtl, language } = useLanguage();
   const BackIcon = isRtl ? ArrowRight : ArrowLeft;
-  const { items, subtotal, clearCart, removeItem, updateQuantity, pairsOffer, pairsPausedBySale, itemDiscount } = useCart();
+  const { items, subtotal, clearCart, removeItem, updateQuantity, pairsOffer, pairsPausedBySale, itemDiscount, refreshQuote } = useCart();
   const { settings } = useStore();
   const { isDark } = useTheme();
 
@@ -394,6 +394,10 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
           line_total: Math.max(0, i.unitPrice * i.quantity - itemDiscount(i.variantId)),
         })),
         coupon_code: appliedCoupon?.code || (couponInput.trim() ? couponInput.trim().toUpperCase() : undefined),
+
+        // What this cart quoted. The order path re-quotes and refuses when the
+        // price moved in between, so nobody is charged a different number.
+        expected_subtotal: Math.round(subtotal * 100) / 100,
       };
 
       const res = await api.submitGuestOrder(orderPayload);
@@ -418,7 +422,16 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
 
       const rawMsg = err.message || '';
 
-      if (
+      if (rawMsg.includes('OZ_TOTAL_CHANGED')) {
+        // The price moved between the quote and this submit. Nothing was created.
+        await refreshQuote();
+        setSubmitError(
+          t(
+            'checkout.price_changed',
+            'الأسعار اتغيرت أثناء الطلب، اتأكد من السلة الجديدة وحاول تاني. لسه متسجلش أي طلب.'
+          )
+        );
+      } else if (
         rawMsg.includes('OZ_SHIPPING_GOVERNORATE_UNAVAILABLE') ||
         rawMsg.includes('OZ_SHIPPING_SETTINGS_MISSING')
       ) {
