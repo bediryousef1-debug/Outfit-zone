@@ -493,7 +493,7 @@ export const WireHome: React.FC<WireHomeProps> = ({
   return (
     <div className="oz-wire" dir={isRtl ? 'rtl' : 'ltr'}>
       {/* 1. Architectural Top Bar — flush dark bar on mobile (mark + 3 links + Bag pill), floating capsule on desktop */}
-      <header className="oz-wire-bar" dir="ltr">
+      <header className="oz-wire-bar">
         <button
           type="button"
           className="oz-wire-brand"
@@ -657,7 +657,6 @@ export const WireHome: React.FC<WireHomeProps> = ({
       {/* 2. Signature Hero Stage — 3 cutouts on mobile, 4 cutouts on desktop */}
       <section
         className="oz-wire-hero"
-        dir="ltr"
         aria-label={isAr ? 'عرض Outfit Zone الرئيسي' : 'Outfit Zone Hero'}
         onTouchStart={handleHeroTouchStart}
         onTouchEnd={handleHeroTouchEnd}

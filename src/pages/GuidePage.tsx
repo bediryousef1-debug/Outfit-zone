@@ -17,7 +17,7 @@ export const GuidePage: React.FC<GuidePageProps> = ({ slug, onNavigate }) => {
 
   if (!guide) {
     return (
-      <div className="max-w-3xl mx-auto px-4 py-16 text-center" dir="rtl">
+      <div className="max-w-3xl mx-auto px-4 py-16 text-center">
         <h1 className="text-2xl font-bold mb-3">{isAr ? 'الدليل غير موجود' : 'Guide not found'}</h1>
         <button type="button" onClick={() => onNavigate('/guides')} className="text-sm underline">
           {isAr ? 'كل الأدلة' : 'All guides'}
@@ -27,7 +27,7 @@ export const GuidePage: React.FC<GuidePageProps> = ({ slug, onNavigate }) => {
   }
 
   return (
-    <article className="max-w-4xl mx-auto px-2.5 sm:px-6 py-3 sm:py-10" dir="rtl">
+    <article className="max-w-4xl mx-auto px-2.5 sm:px-6 py-3 sm:py-10">
       <header data-reveal className="oz-page-hero px-5 py-6 sm:px-10 sm:py-12 mb-5 sm:mb-8">
         <DepthVeil intensity={0.2} className="oz-hero-veil" />
         <nav aria-label={isAr ? 'مسار التصفح' : 'Breadcrumb'} className="text-[11px] sm:text-xs mb-3 text-[#f5f2eb]/65">
