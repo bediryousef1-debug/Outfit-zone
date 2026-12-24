@@ -18,7 +18,6 @@ import {
 } from 'lucide-react';
 import { Product, Category } from '../../types';
 import { useLanguage } from '../../context/LanguageContext';
-import { DepthVeil } from '../webgl/DepthVeil';
 import { useTheme } from '../../context/ThemeContext';
 import { useSale } from '../../context/SaleContext';
 import { formatPrice, getLocalizedCategoryName, getLocalizedProductName } from '../../utils/constants';
@@ -671,8 +670,6 @@ export const WireHome: React.FC<WireHomeProps> = ({
               : slide?.subtitle_en || 'Outfit Zone collection'
           }
           className="oz-wire-hero-img"
-          data-oz-depth="12"
-          data-oz-depth-calm
           fetchPriority="high"
           decoding="async"
           referrerPolicy="no-referrer"
@@ -680,9 +677,6 @@ export const WireHome: React.FC<WireHomeProps> = ({
         <div className="oz-wire-hero-scrim" aria-hidden="true" />
 
         {/* Cutout A + B: Separate tightly-fitted corner cutouts (zero dead block beneath the step tab) */}
-        {/* No depth on this wrap: it holds the Explore Collection button, and
-            depth moved it up to 26px on desktop. The hero photograph behind it
-            still drifts, which is where the depth reads anyway. */}
         <div className="oz-wire-inset-tl-wrap">
           <div className="oz-wire-tl-card-wrap">
             <button
@@ -877,10 +871,7 @@ export const WireHome: React.FC<WireHomeProps> = ({
       )}
 
       {/* 3. All Categories Showcase (Signature notched cards) */}
-      <section className="oz-wire-collection relative" id="collection">
-        {/* Depth behind the section: gold dust on a transparent canvas, so the
-            section keeps its own paper background and only the field is added. */}
-        <DepthVeil intensity={0.3} className="oz-collection-veil" />
+      <section className="oz-wire-collection" id="collection">
         <div className="oz-wire-collection-head">
           <h2 className={`oz-wire-collection-title ${isAr ? 'is-ar' : ''}`}>
             {isAr ? (

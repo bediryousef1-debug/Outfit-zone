@@ -721,10 +721,7 @@ html.dark .oz-wire-step-tab {
 @media (min-width: 640px) {
   .oz-wire-pills-wrap {
     max-width: none;
-    /* The hero's 30px radius clipped the outermost pill's tip by 1.6px where
-       the block sits in the corner. 8px of top padding clears the curve and
-       matches the phone. */
-    padding: 8px 0 10px 10px;
+    padding: 0 0 10px 10px;
     border-bottom-left-radius: 24px;
   }
   .oz-wire-pills-scroll {
@@ -752,20 +749,6 @@ html.dark .oz-wire-step-tab {
   height: var(--cut-r);
   pointer-events: none;
   background: radial-gradient(circle at 0 100%, transparent calc(var(--cut-r) - 0.5px), var(--oz-w-frame) var(--cut-r));
-}
-
-/* On a phone the two corner cutouts sit flush in the hero's 22px rounded top
-   corners, so the hero's own radius shaved the pills' rounded ends: the NEW
-   pill's top was cut by the curve and read as hanging outside the card. The
-   blocks keep their notch shape and their contents move down inside it, so each
-   pill sits fully inside the card with the same room above and below. */
-@media (max-width: 639px) {
-  .oz-wire-step-tab-wrap {
-    padding: 8px 6px 8px 0;
-  }
-  .oz-wire-pills-wrap {
-    padding: 8px 0 8px 6px;
-  }
 }
 
 .oz-wire-cat-pill {
