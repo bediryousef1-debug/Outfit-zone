@@ -19,6 +19,31 @@ View your app in AI Studio: https://ai.studio/apps/e12086fe-488b-4f0c-87f5-d19d3
 3. Run the app:
    `npm run dev`
 
+## Handover — one page direction, set from the language, December 2026
+
+**Why:** in Arabic the page kept breaking in patches. The cause was not one bad rule: the document
+was pinned to `dir="rtl"` for both languages in `LanguageContext`, and on top of that the home bar,
+the home hero, the piece cards, the shared site header bar and five page wrappers (category, guides,
+guide, account, account auth) each forced their own `dir`. English also laid out right-to-left for
+the same reason.
+
+**What changed** (`877b35a`, nine files): the document carries the direction, derived from the
+active language (Arabic `rtl`, English `ltr`), and those containers inherit it. Direction is set in
+`LanguageContext` and pre-painted from the saved language in `index.html`, so there is no flash.
+
+**What still sets its own direction, deliberately:** content that must not flip. Phone numbers,
+emails, order numbers, Latin percentages, size numbers, the phone/code inputs, the Latin marquee,
+and the hero slide controls (always left = previous, right = next).
+
+**Verified on the live URL:** Arabic reports `dir=rtl lang=ar` at 360 and 1280 and reads as one
+right-to-left page; English reports `dir=ltr lang=en` and lays out left-to-right, which it never did
+before. One known imperfection: the home hero's small paragraph is positioned to a physical left
+edge, so in Arabic it sits at the left with right-aligned text. Giving the hero a proper RTL
+composition is design work on the home page and was left out of this commit.
+
+**Admin:** untouched. Its `dir` attributes are per-field (an Arabic text field stays RTL inside an
+English UI), which is the legitimate use.
+
 ## Handover — the home page keeps its 23 December 20:40 render, December 2026
 
 **Why:** the owner asked for the home page, on phone and desktop, to look the way it did at
