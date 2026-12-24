@@ -83,9 +83,11 @@ export const DepthVeil: React.FC<DepthVeilProps> = ({ intensity = 0.35, tone = '
         float b = noise(p * 7.3 - vec2(t * 1.4, t * 0.9));
         float grain = smoothstep(0.55, 0.95, a * 0.65 + b * 0.55);
 
-        // A wide ribbon of light that drifts across the section.
-        float ribbon = smoothstep(0.75, 0.0, abs(p.y + sin(p.x * 1.7 + u_time * 0.12) * 0.16));
-        float field = grain * 0.75 + ribbon * 0.35;
+        // Dust only. A drifting ribbon of light used to be added here, but at
+        // section height it read as one thin bright band across the page, which
+        // is the stray line he saw above the sneaker row, so the field is grain
+        // alone and the layer stays a texture rather than a shape.
+        float field = grain * 0.75;
 
         // Fade at the edges so it never ends in a hard line.
         float edge = smoothstep(0.0, 0.22, uv.x) * smoothstep(1.0, 0.78, uv.x)
