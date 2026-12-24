@@ -120,6 +120,39 @@ their own English version rather than a machine pass. Tracked as the next step.
 - Products added after 23 December will read Arabic in English mode until their `name_en` is filled
   in the admin, because the English table is keyed by the slugs that existed on that date.
 
+## Handover — colour names: consistent spelling, honest swatches, English that reads, December 2026
+
+**Status:** merged to `main` (53b3819) and deployed to https://outfitzone-eg.vercel.app.
+
+### What changed
+
+| Fault | Cause | Fix |
+| --- | --- | --- |
+| Swatches contradicted the colour name: «بني / Brown» was a black dot, «بيج / Beige» a black dot, «أبيض × أسود» a grey dot | Every variant carried either the admin default `#333333` or the generic `#888888`, whatever the colour | 354 variants across 58 name groups take the colour the name leads with. A swatch that already held a specific colour, including the ones taken from a product photo, was left alone |
+| The same colour was spelled two ways: `اسود` and `أسود`, `رمادى` and `رمادي`, `دهبي` and `ذهبي` | The earlier pass only normalised single-word names; compound names kept the supplier's spelling | 604 variants across 110 compound names normalised, checked first for a product that would end up with two variants of the same colour and size (none did) |
+| English mode showed Arabic inside the colour name: "Black تطعيم Grey", "White في Black" | `COLOR_NAME_EN` held 48 entries and the fallback translated the words it knew, leaving the rest in Arabic | The dictionary covers every word the catalogue uses, and `getLocalizedColorName` builds English word order for compounds: «أبيض تطعيم ذهبي» is "White with Gold Trim", «أسود أبيض خطوط» is "Black with White Stripes" |
+
+All 272 colour names in the database now render with no Arabic in English mode; 131 did before. The
+Arabic side renders exactly as it did. The stored Arabic names were not rewritten into a new format:
+the supplier's colourway names («أسود اسود ابيض», «بيج AF-8 رمادي») are accurate descriptions, and the
+supplier codes stay in them because they are what tells one colourway from another on a product that
+sells six of them off four photos.
+
+### Before the next product import
+
+Open one product from the import on the **English** page and look at its colour buttons. A new colour
+name whose words are not in `COLOR_NAME_EN` (`src/data/en-catalog.ts`) will show those words in Arabic
+on the English site, and nothing will crash or warn. Add the missing words to the dictionary, then run
+the sweep that prints any name still containing Arabic characters:
+
+```bash
+# one colour name per line, e.g. select distinct color from product_variants order by color;
+npx tsx scripts/check-colors.ts /tmp/colour-names.txt
+```
+
+It prints every name whose English reading still contains an Arabic character and exits non-zero
+while any do. On 24 December it reported `272 names, 0 still contain Arabic`.
+
 ## Handover — admin usable on a phone, December 2026
 
 **Status:** merged to `main` (54cf462) and deployed to https://outfitzone-eg.vercel.app. Admin only; no
