@@ -881,6 +881,16 @@ html.oz-reveal-ready [data-reveal] {
   box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.45);
 }
 
+/* The grid cards already lift 4px on hover; this adds the shadow that makes
+   the lift read as depth. Desktop pointers only, so a phone never pays for it,
+   and the lift itself stays with the existing utility so nothing fights over
+   the transform property. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .oz-product-card-panel:hover {
+    box-shadow: 0 20px 40px -26px rgba(0, 0, 0, 0.45);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .oz-card-depth,
   .oz-card-depth[data-revealed] {
