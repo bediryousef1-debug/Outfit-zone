@@ -219,7 +219,7 @@ export const SizeCalculatorSheet: React.FC<SizeCalculatorSheetProps> = ({
             min={min}
             max={max}
             onChange={(e) => setValue(e.target.value)}
-            className="w-16 bg-transparent text-center text-xl font-black outline-none"
+            className="w-16 bg-transparent text-center text-xl font-black outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
             placeholder="—"
           />
           <span className={`text-[11px] font-semibold ${muted}`}>{unit}</span>
