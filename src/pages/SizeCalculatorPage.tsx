@@ -145,7 +145,7 @@ export const SizeCalculatorPage: React.FC<SizeCalculatorPageProps> = ({ onNaviga
             <span>
               {isAr
                 ? 'تقدير مبدئي فقط. راجع جدول المقاسات في صفحة المنتج قبل الطلب، والاستبدال متاح لو المقاس مش مظبوط.'
-                : 'This is a rough estimate only. Please check the size chart on each product page before ordering — 14-day size exchange is available.'}
+                : 'This is a rough estimate only. Please check the size chart on each product page before ordering. If the size is not right, message us on WhatsApp.'}
             </span>
           </p>
         </div>

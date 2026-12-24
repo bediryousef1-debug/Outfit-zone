@@ -59,16 +59,16 @@ const CONTENT: Record<PolicyKey, { title: string; intro: string; sections: { hea
     ],
   },
   exchange: {
-    title: 'استبدال المقاس',
-    intro: 'لو المقاس طلع مش مظبوط، بنستبدله لك خلال 14 يوم من الاستلام.',
+    title: 'الاستبدال',
+    intro: 'لو المقاس طلع مش مظبوط، كلّمنا على واتساب وبنشوف الحل معاك.',
     sections: [
       {
-        heading: 'المدة والشروط',
-        body: 'الاستبدال متاح خلال 14 يوم من يوم الاستلام، بشرط إن القطعة متلبستش بره البيت ولسه بحالتها ومعاها تغليفها.',
+        heading: 'بنعمل إيه',
+        body: 'ابعت رقم الطلب والمقاس اللي محتاجه على واتساب، وبنأكد معاك لو التغيير متاح للموديل ده قبل أي خطوة.',
       },
       {
-        heading: 'توفر المقاس',
-        body: 'الاستبدال مرتبط بتوفر المقاس المطلوب. لو المقاس مش موجود، بنقترح عليك مقاس بديل أو موديل تاني بنفس القيمة، أو بنرجع المبلغ لو مش عايز حاجة.',
+        heading: 'حالة القطعة',
+        body: 'بنقبل القطعة بشرط إنها متلبستش بره البيت ولسه بحالتها ومعاها تغليفها.',
       },
       {
         heading: 'مصاريف الاستبدال',
@@ -132,16 +132,16 @@ const CONTENT_EN: Record<PolicyKey, { title: string; intro: string; sections: { 
     ],
   },
   exchange: {
-    title: 'Size Exchange',
-    intro: 'If the size does not fit quite right, we can exchange it within 14 days of delivery.',
+    title: 'Exchanges',
+    intro: 'If the size does not fit quite right, message us on WhatsApp and we will sort it out with you.',
     sections: [
       {
-        heading: 'Window & Conditions',
-        body: 'Exchanges are available within 14 days of delivery, provided the item has not been worn outdoors and remains in original condition with its packaging.',
+        heading: 'What We Do',
+        body: 'Send the order number and the size you need on WhatsApp, and we confirm whether a change is possible for that model before anything else.',
       },
       {
-        heading: 'Size Availability',
-        body: 'Exchanges depend on stock availability. If your preferred size is unavailable, we can suggest an alternative size or model of the same value, or issue a refund.',
+        heading: 'Item Condition',
+        body: 'We accept the item as long as it has not been worn outdoors and remains in original condition with its packaging.',
       },
       {
         heading: 'Exchange Shipping Costs',
@@ -164,7 +164,7 @@ export const PolicyPage: React.FC<PolicyPageProps> = ({ policy, onNavigate }) =>
   const otherPolicies: { key: PolicyKey; label: string }[] = [
     { key: 'returns', label: isAr ? 'سياسة الاسترجاع' : 'Returns Policy' },
     { key: 'shipping', label: isAr ? 'الشحن والتوصيل' : 'Shipping & Delivery' },
-    { key: 'exchange', label: isAr ? 'استبدال المقاس' : 'Size Exchange' },
+    { key: 'exchange', label: isAr ? 'الاستبدال والإرجاع' : 'Exchanges & Returns' },
   ].filter((item) => item.key !== policy) as { key: PolicyKey; label: string }[];
 
   return (

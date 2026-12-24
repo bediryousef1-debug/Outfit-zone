@@ -374,8 +374,8 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
           ? slide.subtitle_ar || slide.title_line1_ar || 'مجتمع Outfit Zone'
           : slide.subtitle_en || slide.title_line1_en || 'Outfit Zone Community',
         subtitle: isAr
-          ? slide.description_ar || 'معاينة مجانية قبل الدفع · استبدال 14 يوم'
-          : slide.description_en || 'Free inspection before pay · 14-day exchange',
+          ? slide.description_ar || 'معاينة مجانية قبل الدفع · تتبع الطلب على واتساب'
+          : slide.description_en || 'Free inspection before pay · Track your order on WhatsApp',
         ctaLabel: isAr ? 'استكشف الآن' : 'Explore now',
         link: slide.button_link || '/about',
       }));

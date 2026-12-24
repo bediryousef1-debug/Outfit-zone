@@ -63,9 +63,14 @@ const customerCopy = (value?: string | null): string => {
   const raw = String(value || '').trim();
   if (!raw) return '';
   if (/^https?:\/\//i.test(raw)) return '';
+  // He does not know how long his suppliers allow exchanges, so no product copy
+  // may promise a 14-day window, whatever the stored description still says.
+  const promisesExchangeWindow = (line: string) =>
+    /(استبدال|الاستبدال|exchange)/i.test(line) && /(14|١٤)/.test(line);
   return raw
     .split('\n')
     .filter((line) => !/^\s*المصدر\s*[:：]/.test(line))
+    .filter((line) => !promisesExchangeWindow(line))
     .map((line) =>
       line
         .replace(/^\s*الخامة كما يذكرها المورد\s*[:：]\s*/, '')
@@ -1463,19 +1468,15 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
             )}
 
             <div className="flex items-center gap-2.5">
-              <RotateCcw className="w-4 h-4 text-neutral-400 shrink-0" />
+              <MessageCircle className="w-4 h-4 text-neutral-400 shrink-0" />
 
               <span>
-                {language === 'en'
-                  ? t(
-                      'product.size_exchange_14',
-                      'Size exchange available within 14 days'
-                    )
-                  : settings?.exchange_policy ||
-                    t(
-                      'product.size_exchange_14',
-                      'استبدال المقاس متاح خلال 14 يوم'
-                    )}
+                {t(
+                  'product.track_whatsapp',
+                  language === 'en'
+                    ? 'Send your order number on WhatsApp and we will tell you where it is.'
+                    : 'ابعت رقم الطلب على واتساب وهنقولك هو وصل فين.'
+                )}
               </span>
             </div>
           </div>

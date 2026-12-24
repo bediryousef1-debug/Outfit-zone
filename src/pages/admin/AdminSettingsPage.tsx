@@ -36,7 +36,7 @@ export const AdminSettingsPage: React.FC = () => {
   const [shippingFee, setShippingFee] = useState('65');
   const [inspectionAvailable, setInspectionAvailable] = useState(true);
   const [exchangePolicy, setExchangePolicy] = useState(
-    'استبدال المقاس متاح خلال 14 يوم من تاريخ الاستلام.'
+    'استبدال المقاس بيتم بالتواصل معانا على واتساب، وبنأكد معاك لو التغيير متاح للموديل قبل أي خطوة.'
   );
   const [returnPolicy, setReturnPolicy] = useState(
     'إرجاع المنتج متاح خلال 3 أيام في حالته الأصلية وبطاقة المنتج.'

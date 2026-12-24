@@ -887,7 +887,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                   {[
                     { path: '/policies/returns', label: isRtl ? 'سياسة الاسترجاع' : 'Returns Policy' },
                     { path: '/policies/shipping', label: isRtl ? 'الشحن والتوصيل' : 'Shipping & Delivery' },
-                    { path: '/policies/exchange', label: isRtl ? 'استبدال المقاس' : 'Size Exchange' },
+                    { path: '/policies/exchange', label: isRtl ? 'الاستبدال والإرجاع' : 'Exchanges & Returns' },
                   ].map((item) => (
                     <a
                       key={item.path}
@@ -1284,7 +1284,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
             <p className="text-[10px] text-center text-neutral-400">
               {t(
                 'checkout.policy_agreement',
-                'By confirming your order, you agree to Outfit Zone exchange and return policies.'
+                'By confirming your order, you agree to Outfit Zone shipping, payment and returns policies.'
               )}
             </p>
           </div>

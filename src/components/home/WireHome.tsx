@@ -1073,11 +1073,11 @@ export const WireHome: React.FC<WireHomeProps> = ({
             </p>
           </div>
           <div className="oz-wire-stat-cell">
-            <h3>{isAr ? 'استبدال خلال 14 يوم' : '14-Day Exchange'}</h3>
+            <h3>{isAr ? 'تتبع طلبك على واتساب' : 'Track your order on WhatsApp'}</h3>
             <p>
               {isAr
-                ? 'لو المقاس مش مظبوط، تقدر تستبدله بسهولة خلال 14 يوم.'
-                : 'Need another size? Exchange easily within 14 days of delivery.'}
+                ? 'ابعت رقم الطلب على واتساب وهنقولك هو وصل فين.'
+                : 'Send your order number on WhatsApp and we will tell you where it is.'}
             </p>
           </div>
         </div>

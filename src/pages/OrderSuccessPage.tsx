@@ -210,7 +210,7 @@ export const OrderSuccessPage: React.FC<OrderSuccessPageProps> = ({ orderNumber,
           </div>
           <div className="p-3.5 rounded-xl bg-neutral-900/60 border border-neutral-800/60 flex items-center gap-2.5 text-neutral-300">
             <Truck className="w-4 h-4 text-neutral-300 shrink-0" />
-            <span>{t("order.exchange_notice", "Free size exchange available within 14 days")}</span>
+            <span>{t("order.track_notice", "Send your order number on WhatsApp and we will tell you where it is.")}</span>
           </div>
         </div>
 

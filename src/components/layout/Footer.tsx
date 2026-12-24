@@ -93,14 +93,11 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                   show: Boolean(settings?.inspection_available ?? true),
                 },
                 {
-                  icon: RotateCcw,
-                  title: t('footer.exchange_title', 'استبدال المقاس'),
+                  icon: Truck,
+                  title: t('footer.shipping_title', 'الشحن لكل المحافظات'),
                   text: isAr
-                    ? content?.exchange_policy ||
-                      settings?.exchange_policy ||
-                      'استبدال المقاس متاح خلال 14 يوم من الاستلام بكل سهولة.'
-                    : content?.exchange_policy_en ||
-                      'Easy size replacement within 14 days of delivery.',
+                    ? `التوصيل بيوصل لكل محافظات مصر بـ ${Number(settings?.shipping_fee ?? 80)} جنيه، والدفع عند الاستلام.`
+                    : `Delivery reaches every governorate in Egypt for ${Number(settings?.shipping_fee ?? 80)} EGP, paid cash on arrival.`,
                   show: true,
                 },
               ]

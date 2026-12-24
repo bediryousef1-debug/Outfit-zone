@@ -48,7 +48,7 @@ export const SEO_GUIDES_EN: Record<string, SeoGuide> = {
       {
         h2: 'Between two sizes: what to pick',
         paragraphs: [
-          'If you like comfort for walking all day, take the larger one. If the shoe is a sports model worn with thick socks, take the larger one too. If it is a classic and you like it close, take the smaller one. Whichever you pick, the size exchange is there if it turns out wrong.',
+          'If you like comfort for walking all day, take the larger one. If the shoe is a sports model worn with thick socks, take the larger one too. If it is a classic and you like it close, take the smaller one. Whichever you pick, message us on WhatsApp if it turns out wrong.',
         ],
       },
     ],
@@ -63,7 +63,7 @@ export const SEO_GUIDES_EN: Record<string, SeoGuide> = {
       },
       {
         q: 'What if the size turns out wrong?',
-        a: 'Size exchange is available within 14 days of delivery, and the item has to be in its condition.',
+        a: 'If the size is not right, message us on WhatsApp and we will sort it with you.',
       },
     ],
   },
@@ -159,7 +159,7 @@ export const SEO_GUIDES_EN: Record<string, SeoGuide> = {
       {
         h2: 'If the size is not right',
         paragraphs: [
-          'Size exchange is available within 14 days of delivery. Message us on WhatsApp with the order number and the size you need, and we will tell you the steps.',
+          'If the size is not right, message us on WhatsApp and we will sort it with you. Message us on WhatsApp with the order number and the size you need, and we will tell you the steps.',
         ],
       },
     ],

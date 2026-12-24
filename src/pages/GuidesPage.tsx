@@ -22,7 +22,7 @@ const GUIDE_EN_META: Record<string, { title: string; description: string }> = {
   },
   'cash-on-delivery-guide': {
     title: 'Cash on Delivery & Inspection Guide',
-    description: 'Everything about paying in cash, inspecting your order with the courier, and our 14-day size exchange.',
+    description: 'Everything about paying in cash, inspecting your order with the courier, and how we handle a size change on WhatsApp.',
   },
 };
 

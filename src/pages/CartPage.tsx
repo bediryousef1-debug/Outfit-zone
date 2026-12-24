@@ -422,7 +422,7 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
               <span>
                 {t(
                   'cart.exchange',
-                  '14-day size exchange'
+                  'Track your order on WhatsApp'
                 )}
               </span>
             </div>
