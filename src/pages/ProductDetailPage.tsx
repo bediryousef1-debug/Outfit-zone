@@ -31,6 +31,7 @@ import {
   getLocalizedProductName,
 } from '../utils/constants';
 import { VariantSelector } from '../components/product/VariantSelector';
+import { SizeCalculatorSheet } from '../components/product/SizeCalculatorSheet';
 import { getLocalizedFabricDetails, getLocalizedProductDescription } from '../utils/productCopy';
 import { resolveImageUrl, getResponsiveImageSrcSet } from '../utils/imageHelper';
 
@@ -1420,22 +1421,36 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               </span>
             </button>
 
-            {/* WhatsApp Assistance */}
-            <a
-              href={whatsappInquiryUrl}
-              target="_blank"
-              rel="noreferrer noopener"
-              className="w-full py-2.5 text-center text-xs text-neutral-400 hover:text-emerald-500 flex items-center justify-center gap-1.5 transition-colors"
-            >
-              <MessageCircle className="w-4 h-4 text-[#25D366]" />
+            {/* Size help row: the calculator and WhatsApp sit together, on one
+                line, so the order button above stays where it is. */}
+            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 pt-1">
+              <SizeCalculatorSheet
+                variants={variants}
+                copyText={[
+                  product?.description,
+                  product?.description_en,
+                  product?.fabric_details,
+                  product?.fabric_details_en,
+                ]}
+                onSelectSize={handleSelectSize}
+              />
 
-              <span>
-                {t(
-                  'product.whatsapp_help',
-                  'Need size help via WhatsApp?'
-                )}
-              </span>
-            </a>
+              <a
+                href={whatsappInquiryUrl}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="py-2 text-center text-xs text-neutral-400 hover:text-emerald-500 flex items-center justify-center gap-1.5 transition-colors"
+              >
+                <MessageCircle className="w-4 h-4 text-[#25D366]" />
+
+                <span>
+                  {t(
+                    'product.whatsapp_help',
+                    'Need size help via WhatsApp?'
+                  )}
+                </span>
+              </a>
+            </div>
           </div>
 
           {/* Trust Highlights */}
