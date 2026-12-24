@@ -84,3 +84,41 @@ export function normaliseSize(size: string): string {
   if (m) return `${m[1].length}XL`;
   return s;
 }
+
+/**
+ * Trousers.
+ *
+ * Weight drives the base size, the same weight bands as the tops estimate.
+ * Height never moves it down, and only moves it up when the weight is already
+ * high - his rule: 3/3 goes to 32, 3/2 stays at 30. Tops keep the two-way height
+ * nudge they have always had; this path does not.
+ */
+export function estimateBottomSize(heightCm: number, weightKg: number, isAr: boolean): TopEstimate | null {
+  if (!heightCm || !weightKg) return null;
+  const bands: Array<[number, string]> = [
+    [60, 'S'],
+    [70, 'M'],
+    [82, 'L'],
+    [95, 'XL'],
+    [Number.POSITIVE_INFINITY, 'XXL'],
+  ];
+  let size = bands.find(([limit]) => weightKg < limit)?.[1] || 'XXL';
+  const order = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'];
+  let index = order.indexOf(size);
+  if (heightCm >= 185) index += 1;
+  index = Math.max(0, Math.min(order.length - 1, index));
+  const note = isAr
+    ? 'تقدير من الوزن، والطول بيزوّد مقاس واحد بس لو الوزن عالي أصلاً.'
+    : 'Estimated from weight; height only adds a size when the weight is already high.';
+  return { size: order[index], note };
+}
+
+/** The next size above this one on the product's own ladder, or null at the top. */
+export function stepUpRung(size: string, ladder: string[]): string | null {
+  const idx = ladder.indexOf(size);
+  if (idx < 0 || idx >= ladder.length - 1) return null;
+  return ladder[idx + 1];
+}
+
+/** A standard waist ladder, for the guide page which has no product in hand. */
+export const WAIST_LADDER = ['28', '30', '32', '34', '36', '38', '40', '42'];

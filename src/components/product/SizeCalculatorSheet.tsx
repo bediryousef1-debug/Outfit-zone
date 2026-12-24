@@ -5,16 +5,20 @@ import { ProductVariant } from '../../types';
 import { useLanguage } from '../../context/LanguageContext';
 import { useTheme } from '../../context/ThemeContext';
 import {
+  estimateBottomSize,
   estimateShoeSize,
   estimateTopSize,
   ladderIndex,
   normaliseSize,
+  stepUpRung,
 } from '../../utils/sizeEstimate';
 
 interface SizeCalculatorSheetProps {
   variants: ProductVariant[];
   /** True only for the shoes category. Foot length is a shoe question, nothing else. */
   isShoe: boolean;
+  /** True for the trousers categories: numeric waist sizes get one rung up. */
+  isTrousers?: boolean;
   onSelectSize: (size: string) => void;
 }
 
@@ -40,6 +44,7 @@ interface Resolved {
 export const SizeCalculatorSheet: React.FC<SizeCalculatorSheetProps> = ({
   variants,
   isShoe,
+  isTrousers = false,
   onSelectSize,
 }) => {
   const { t, language } = useLanguage();
@@ -148,8 +153,29 @@ export const SizeCalculatorSheet: React.FC<SizeCalculatorSheetProps> = ({
     // The guide page needs both numbers; with only one we say nothing rather
     // than guess a height.
     if (!h || h <= 0) return null;
+
+    if (isTrousers) {
+      const base = estimateBottomSize(h, w, isAr)?.size || null;
+      const plain = resolve(base);
+      // Only a numeric waist ladder gets the deliberate step up: a 32 runs
+      // tight, an L does not, and that is his rule in his words.
+      if (!plain || numericSizes.length === 0) return plain;
+      const up = stepUpRung(plain.size, numericSizes);
+      if (!up) return plain;
+      const stock = stockBySize[up] ?? 0;
+      let inStock: string | null = null;
+      if (stock <= 0) {
+        const idx = numericSizes.indexOf(up);
+        const candidates = numericSizes
+          .slice(idx + 1)
+          .filter((x) => (stockBySize[x] ?? 0) > 0);
+        inStock = candidates[0] || null;
+      }
+      return { size: up, adjusted: false, atTop: false, atBottom: false, outOfStock: stock <= 0, inStockSize: inStock };
+    }
+
     return resolve(estimateTopSize(h, w, isAr)?.size || null);
-  }, [isShoe, foot, height, weight, isAr, numericSizes, letterSizes, stockBySize]);
+  }, [isShoe, isTrousers, foot, height, weight, isAr, numericSizes, letterSizes, stockBySize]);
 
   useEffect(() => {
     if (!open) return;
@@ -318,6 +344,12 @@ export const SizeCalculatorSheet: React.FC<SizeCalculatorSheetProps> = ({
                     {result.inStockSize
                       ? t('product.size_calc_oos_alt', 'المقاس ده مش متوفر دلوقتي. أقرب مقاس متوفر: ') + result.inStockSize
                       : t('product.size_calc_oos', 'المقاس ده مش متوفر دلوقتي.')}
+                  </p>
+                )}
+
+                {isTrousers && numericSizes.length > 0 && !result.atTop && !result.atBottom && (
+                  <p className={`text-[11px] mt-2 font-semibold ${muted}`}>
+                    {t('product.size_calc_trousers_note', 'المقاس ده مقاس واحد أكبر عشان البنطلون ميجيش ضيّق.')}
                   </p>
                 )}
 

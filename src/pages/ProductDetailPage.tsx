@@ -561,6 +561,14 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   // Foot length is a shoe question and only a shoe question: trousers carry
   // numeric sizes too, and asking for a foot length for a pair of trousers is
   // the wrong question. The category decides, not the shape of the label.
+  const categorySlug = String(product?.category?.slug || '').toLowerCase();
+  const isTrousersCategory = Boolean(
+    product &&
+      (categorySlug === 'pants' ||
+        categorySlug === 'jeans' ||
+        /بنطلون/.test(String(product.category?.name || '')))
+  );
+
   const isShoeCategory = Boolean(
     product &&
       (product.category_id === SHOES_CATEGORY_ID ||
@@ -1439,6 +1447,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               <SizeCalculatorSheet
                 variants={variants}
                 isShoe={isShoeCategory}
+                isTrousers={isTrousersCategory}
                 onSelectSize={handleSelectSize}
               />
 

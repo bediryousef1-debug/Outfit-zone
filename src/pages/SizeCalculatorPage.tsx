@@ -3,7 +3,7 @@ import { ChevronLeft, Ruler } from 'lucide-react';
 import { SIZE_CALCULATOR_COPY } from '../data/seoGuides';
 import { SIZE_CALCULATOR_COPY_EN } from '../data/seoGuidesEn';
 import { useLanguage } from '../context/LanguageContext';
-import { estimateTopSize, estimateShoeSize } from '../utils/sizeEstimate';
+import { estimateTopSize, estimateShoeSize, estimateBottomSize, stepUpRung, WAIST_LADDER } from '../utils/sizeEstimate';
 
 interface SizeCalculatorPageProps {
   onNavigate: (path: string) => void;
@@ -18,6 +18,15 @@ export const SizeCalculatorPage: React.FC<SizeCalculatorPageProps> = ({ onNaviga
   const [foot, setFoot] = useState('');
 
   const top = useMemo(() => estimateTopSize(Number(height), Number(weight), isAr), [height, weight, isAr]);
+
+  // Trousers: the weight estimate, then one rung up the waist ladder - only for
+  // numeric waists, which is his rule.
+  const bottom = useMemo(() => {
+    const base = estimateBottomSize(Number(height), Number(weight), isAr);
+    if (!base) return null;
+    const up = stepUpRung(base.size, WAIST_LADDER);
+    return { size: up || base.size, stepped: Boolean(up) };
+  }, [height, weight, isAr]);
   const shoe = useMemo(() => estimateShoeSize(Number(foot)), [foot]);
 
   const inputClass =
@@ -86,6 +95,21 @@ export const SizeCalculatorPage: React.FC<SizeCalculatorPageProps> = ({ onNaviga
               : isAr ? 'اكتب الطول والوزن لتقدير المقاس العلوي' : 'Enter height and weight to estimate your top size'}
           </p>
           {top && <p className="text-xs text-[#f5f2eb]/70 mb-3">{top.note}</p>}
+          <p className="text-base sm:text-lg font-bold">
+            {bottom
+              ? isAr
+                ? `مقاس البنطلون التقديري: ${bottom.size}${bottom.stepped ? ' (مقاس واحد أكبر)' : ''}`
+                : `Estimated trouser size: ${bottom.size}${bottom.stepped ? ' (one size up)' : ''}`
+              : isAr ? 'اكتب الطول والوزن لتقدير مقاس البنطلون' : 'Enter height and weight to estimate your trouser size'}
+          </p>
+          {bottom && bottom.stepped && (
+            <p className="text-xs text-[#f5f2eb]/70 mb-3">
+              {isAr
+                ? 'مقاس البنطلون بنزوّده مقاس واحد عشان ميجيش ضيّق.'
+                : 'Trouser sizes are stepped up one, so they do not come out tight.'}
+            </p>
+          )}
+
           <p className="text-base sm:text-lg font-bold">
             {shoe
               ? isAr ? `مقاس الحذاء التقديري: ${shoe}` : `Estimated shoe size: ${shoe}`
