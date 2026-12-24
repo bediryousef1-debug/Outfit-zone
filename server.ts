@@ -167,6 +167,15 @@ const supabaseAuthClient = Boolean(hasSupabase && (supabaseAnonKey || supabaseSe
     )
   : null;
 
+// The admin product save runs as one database call (admin_save_product), so a
+// failure part way through rolls back instead of leaving a live product with
+// its pictures or sizes deleted. It is called with the admin's own token, not
+// the service key: the function gates on is_admin(), which reads auth.uid().
+// Set to false to fall back to the step-by-step path in the route below.
+const USE_ATOMIC_PRODUCT_SAVE = true;
+
+// ==============================================================================
+
 // ==============================================================================
 // Live store sale
 //
@@ -5196,9 +5205,13 @@ app.post(
   async (req: Request, res: Response) => {
     const {
       name,
+      name_en,
       slug,
       description,
+      description_en,
       fabric_details,
+      fabric_details_en,
+      sort_order,
       price,
       compare_at_price,
       category_id,
@@ -5484,9 +5497,13 @@ app.put(
 
     const {
       name,
+      name_en,
       slug,
       description,
+      description_en,
       fabric_details,
+      fabric_details_en,
+      sort_order,
       price,
       compare_at_price,
       category_id,
@@ -5498,6 +5515,77 @@ app.put(
     } = req.body;
 
     if (supabaseClient) {
+      // One call, the admin's own token. The function writes every field the
+      // form sends, so a key that is missing here would blank it: send them all.
+      const callerToken =
+        String(req.headers.authorization || '')
+          .replace(/^Bearer\s+/i, '')
+          .trim();
+
+      if (USE_ATOMIC_PRODUCT_SAVE && callerToken && supabaseAnonKey) {
+        try {
+          const adminClient = createClient(supabaseUrl, supabaseAnonKey, {
+            auth: { persistSession: false, autoRefreshToken: false },
+            global: { headers: { Authorization: `Bearer ${callerToken}` } },
+          });
+
+          const { error: rpcError } = await adminClient.rpc('admin_save_product', {
+            p_product: {
+              id,
+              name,
+              name_en: name_en ?? null,
+              slug,
+              description: description ?? '',
+              description_en: description_en ?? null,
+              fabric_details: fabric_details ?? '',
+              fabric_details_en: fabric_details_en ?? null,
+              sort_order: sort_order ?? null,
+              category_id: category_id || null,
+              price,
+              compare_at_price: compare_at_price ?? null,
+              is_active: is_active ?? true,
+              is_featured: is_featured ?? false,
+              is_new: is_new ?? false,
+            },
+            p_images: Array.isArray(images)
+              ? images.map((img: any, idx: number) => ({
+                  image_url: img.image_url,
+                  color: img.color || null,
+                  sort_order: idx,
+                  is_primary: idx === 0 || Boolean(img.is_primary),
+                }))
+              : null,
+            p_variants: Array.isArray(variants)
+              ? variants.map((v: any) => ({
+                  id: v.id || null,
+                  color: v.color,
+                  color_hex: v.color_hex || '#333333',
+                  size: v.size,
+                  stock_quantity: Number(v.stock_quantity) || 0,
+                }))
+              : null,
+          });
+
+          if (rpcError) throw rpcError;
+
+          const { data: saved } = await supabaseClient
+            .from('products')
+            .select('*, category:categories(*), images:product_images(*), variants:product_variants(*)')
+            .eq('id', id)
+            .maybeSingle();
+
+          const pIdx = db.products.findIndex((p) => p.id === id);
+          if (pIdx > -1 && saved) {
+            db.products[pIdx] = saved as any;
+            saveToFile('products.json', db.products);
+          }
+
+          return res.json(saved || { id });
+        } catch (err) {
+          console.warn('Supabase atomic product save warning:', err);
+        }
+      }
+
       try {
         const {
           data: updatedProd,
