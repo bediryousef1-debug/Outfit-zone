@@ -87,7 +87,7 @@ const BodyFigure: React.FC<{ heightCm: number; weightKg: number; className?: str
  * heel counter, laced instep, rounded toe box.
  */
 const ShoeFigure: React.FC<{ footCm: number; className?: string }> = ({ footCm, className }) => {
-  const t = clamp01((footCm - 20) / 13);
+  const t = clamp01((footCm - 20) / 16);
   const cx = 30;
   const baseY = 84;
   const len = 34 + 22 * t;
@@ -520,7 +520,7 @@ export const SizeAdvisor: React.FC<SizeAdvisorProps> = ({
       onUnit: (key) => setFootUnit(key as 'cm' | 'in'),
       value: isIn ? Number((footCm / 2.54).toFixed(1)) : Number(footCm.toFixed(1)),
       min: isIn ? 7.9 : 20,
-      max: isIn ? 13 : 33,
+      max: isIn ? 14.2 : 36,
       step: 0.1,
       onChange: (value) => {
         setTouched(true);

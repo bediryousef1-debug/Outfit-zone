@@ -106,6 +106,15 @@ const SHOE_TABLE: Array<[number, string]> = [
   [27.7, '44'],
   [28.5, '45'],
   [29.2, '46'],
+  // The slider runs to 36 cm because the store sells past 45, and the table has
+  // to keep telling the truth across the whole range: one EU size is two thirds
+  // of a centimetre of last, which is the same 0.7 cm step the rows above use.
+  [30.0, '47'],
+  [30.7, '48'],
+  [31.4, '49'],
+  [32.1, '50'],
+  [32.8, '51'],
+  [33.5, '52'],
 ];
 
 export interface ShoeEstimate {
@@ -131,7 +140,7 @@ export function estimateShoe(footCm: number): ShoeEstimate | null {
   // not a number, so it used to fall through to the bottom of the item's ladder
   // and answer 38 for a 33 cm foot. The edge flag keeps the "or above" meaning
   // in the panel's explanation.
-  return { size: '46', edges: [{ on: 'measure', side: 'up' }] };
+  return { size: SHOE_TABLE[SHOE_TABLE.length - 1][1], edges: [{ on: 'measure', side: 'up' }] };
 }
 
 /** Shoe size from foot length in cm, rounded to the nearest common EU size. */
