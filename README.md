@@ -717,3 +717,46 @@ recommendation, the out-of-stock fallback, the shoes question, and the size page
 `tsc --noEmit` and `npm run build` are clean.
 
 **Next step:** his call on merging and deploying. Nothing is on production.
+
+### Fit preference, snug to roomy (December 2026)
+
+The result screen carries a five-stop preference - snug, a bit snug, just right, a bit roomy, roomy -
+with just right as the default. It is allowed exactly one rung of movement, and only where the store's
+own rule lands on a boundary: a weight within 4% of a band limit (never less than 2 kg), a height
+within 2.5 cm of the 185 / 165 nudge, or a foot within 0.15 cm of a shoe-table limit. In the middle of
+a band it changes nothing, and the panel says so instead of pretending to a precision the rule does
+not have. The bands and the shoe table live in `sizeEstimate.ts` and nowhere else; `sizeAdvisor.ts`
+applies the single rung to the final sold size, never to the raw estimate, so it cannot walk off the
+item's own ladder. When it moves, the line reads like the reference: "بين L و XL: L أقرب للجسم و XL
+أوسع. انت اخترت أوسع، فالمقاس XL."
+
+There is no fit percentage and no per-size Room / Loose / Fitted label. Both need per-garment
+measurements, which is the next section.
+
+### Supplier size charts - research, December 2026
+
+Checked the supplier pages behind the live catalogue, in the account sessions, one platform at a time.
+
+- **Vendoor** (229 of the 240 live products). No chart field, no chart API: size information lives as
+  free text in the product description. In a 13-product sample across categories it came in three
+  shapes - weight bands («المقاس بالوزن: M 60-75، L 75-85، XL 85-95، 2XL 95-110»), which is the
+  same rule the store's estimator already encodes; a real per-size table in the text (sweatshirt
+  6192: size, length cm, width cm, approximate weight, S to 6XL); and a link to a Google Drive folder
+  holding the chart images (jeans 6044: «جدول التلبيس: drive.google.com/...»). The rest carry nothing.
+  Parsing is possible per product, but the shapes are not consistent enough to run over the
+  catalogue unattended.
+- **Target Affiliate** (11 live products). The marketing copy carries a clean, parseable chart:
+  «M — عرض الصدر 60 سم | الطول 70 سم | مناسب تقريبًا 50–65 كجم» for each size, followed by a line
+  saying the weights are indicative and chest and length should decide. This one can be parsed.
+- **Taager** (2 live products). Not checked: the product page needs a sign-in this browser session did
+  not have. Two products out of 240, so it did not seem worth a separate sign-in.
+- **Ledger & Logic**: 83 supplier links are stored, but none of them is attached to a live product -
+  the live catalogue's supplier field holds vendoor and target only.
+- **The store's own copy** does not help either: 0 of 240 products carry a number with سم or cm, and
+  the 197 that mention sizes only name the ladder («المقاسات: 41، 42، 43»).
+
+**What would unlock the chest / waist / hips ticks:** a chart per product stored on the product row -
+size, chest width, length, and waist and hips where they apply, in cm. Target's copy can be parsed
+into it automatically; Vendoor's needs a person or a one-off pass per product, because the chart is
+either free text, an image in a Drive folder, or absent. Until that exists the panel keeps to the
+answers, the rule and the stock, and says so.

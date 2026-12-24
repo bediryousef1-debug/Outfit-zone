@@ -15,6 +15,14 @@ import {
   lbToKg,
 } from '../../utils/sizeAdvisor';
 
+/**
+ * Size labels are Latin letters (L, XL) dropped into Arabic sentences. Without
+ * isolation the bidi algorithm reorders two of them around the "و" between
+ * them and the sentence reads "XL ... XL" when it means "L ... XL". U+2066 and
+ * U+2069 keep each token atomic and in its own slot, in both languages.
+ */
+const iso = (token: string) => `\u2066${token}\u2069`;
+
 const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
 const round1 = (value: number) => Math.round(value * 10) / 10;
 
@@ -134,18 +142,28 @@ const COPY = {
     oos: 'مش متوفر دلوقتي',
     closest: 'أقرب مقاس متوفر',
     scale: 'المقاسات اللي بنبيعها في الموديل ده',
+    preference: 'الميل',
+    prefSnug: 'ضيّق',
+    prefIdeal: 'مظبوط',
+    prefRoomy: 'واسع',
+    prefWords: ['ضيّق', 'ضيّق شوية', 'مظبوط', 'واسع شوية', 'واسع'],
+    prefIdle: 'مقاسك واقع في نص المدى بتاع المقاس ده، فالميل مش بيغيّره.',
+    prefTradeoff: (closer: string, roomier: string) =>
+      `بين ${iso(closer)} و${iso(roomier)}: ${iso(closer)} أقرب للجسم و${iso(roomier)} أوسع.`,
+    prefChosen: (dir: 'up' | 'down', size: string) =>
+      dir === 'up' ? `انت اخترت أوسع، فالمقاس ${iso(size)}.` : `انت اخترت أضيق، فالمقاس ${iso(size)}.`,
     guide: 'ده دليل مبني على طولك ووزنك وجدول مقاسات المتجر، مش ضمان. راجع جدول المقاسات في صفحة المنتج قبل الطلب، والاستبدال متاح لو المقاس مش مظبوط.',
-    addToBag: (s: string) => `ضيف مقاس ${s} للسلة`,
-    pick: (s: string) => `اختر مقاس ${s}`,
-    pickOnPage: (s: string) => `اختر ${s} في الصفحة`,
+    addToBag: (s: string) => `ضيف مقاس ${iso(s)} للسلة`,
+    pick: (s: string) => `اختر مقاس ${iso(s)}`,
+    pickOnPage: (s: string) => `اختر ${iso(s)} في الصفحة`,
     browse: 'تصفح الموديلات',
     unavailable: 'المقاس ده مش متوفر دلوقتي',
     largest: 'ده أكبر مقاس بنبيعه في الموديل ده.',
     smallest: 'ده أصغر مقاس بنبيعه في الموديل ده.',
-    nearest: (a: string, b: string) => `المقاس ${a} مش موجود في الموديل ده، فأقرب مقاس بنبيعه هو ${b}.`,
-    oosWhy: (a: string, b: string) => `المقاس ${a} مش متوفر دلوقتي، وأقرب مقاس متوفر هو ${b}.`,
-    oosNone: (a: string) => `المقاس ${a} مش متوفر دلوقتي.`,
-    fits: (s: string) => `${s} هو الأنسب لقصّة الموديل ده على طولك ووزنك.`,
+    nearest: (a: string, b: string) => `المقاس ${iso(a)} مش موجود في الموديل ده، فأقرب مقاس بنبيعه هو ${iso(b)}.`,
+    oosWhy: (a: string, b: string) => `المقاس ${iso(a)} مش متوفر دلوقتي، وأقرب مقاس متوفر هو ${iso(b)}.`,
+    oosNone: (a: string) => `المقاس ${iso(a)} مش متوفر دلوقتي.`,
+    fits: (s: string) => `${iso(s)} هو الأنسب لقصّة الموديل ده على طولك ووزنك.`,
     trousers: 'بنزوّد مقاس واحد على مقاس الوسط عشان البنطلون ميجيش ضيّق.',
     top: 'تيشيرتات وهوديز',
     bottom: 'بناطيل',
@@ -181,6 +199,16 @@ const COPY = {
     oos: 'Out of stock right now',
     closest: 'Closest size in stock',
     scale: 'Every size this item is sold in',
+    preference: 'Fit preference',
+    prefSnug: 'Snug',
+    prefIdeal: 'Just right',
+    prefRoomy: 'Roomy',
+    prefWords: ['Snug', 'A bit snug', 'Just right', 'A bit roomy', 'Roomy'],
+    prefIdle: 'Your measurements sit in the middle of this size band, so the preference does not move it.',
+    prefTradeoff: (closer: string, roomier: string) =>
+      `Between ${closer} and ${roomier}: ${closer} sits closer, ${roomier} gives more ease.`,
+    prefChosen: (dir: 'up' | 'down', size: string) =>
+      dir === 'up' ? `You asked for roomier, so it is ${size}.` : `You asked for closer, so it is ${size}.`,
     guide: "This is a guide built from your height, your weight and the store's size chart, not a guarantee. Check the size chart on the product page before ordering; if the size is not right, message us on WhatsApp.",
     addToBag: (s: string) => `Add size ${s} to bag`,
     pick: (s: string) => `Choose size ${s}`,
@@ -227,10 +255,12 @@ export const SizeAdvisor: React.FC<SizeAdvisorProps> = ({
   const [weightUnit, setWeightUnit] = useState<'kg' | 'lb'>('kg');
   const [footUnit, setFootUnit] = useState<'cm' | 'in'>('cm');
   const [touched, setTouched] = useState(false);
+  // 0 snug ... 2 just right ... 4 roomy. The middle is the store's own answer.
+  const [preference, setPreference] = useState(2);
 
   const advisor = useMemo(
-    () => advise({ kind, heightCm, weightKg, footCm, isAr, variants, color }),
-    [kind, heightCm, weightKg, footCm, isAr, variants, color]
+    () => advise({ kind, heightCm, weightKg, footCm, preference, isAr, variants, color }),
+    [kind, heightCm, weightKg, footCm, preference, isAr, variants, color]
   );
 
   const ink = isDark ? 'bg-[#f5f2eb] text-[#0d0d10]' : 'bg-[#0d0d10] text-white';
@@ -238,6 +268,11 @@ export const SizeAdvisor: React.FC<SizeAdvisorProps> = ({
   const line = isDark ? 'border-white/10' : 'border-black/10';
   const muted = isDark ? 'text-neutral-400' : 'text-neutral-500';
   const chip = isDark ? 'bg-white/[0.06] text-neutral-200' : 'bg-white text-[#0d0d10] shadow-xs';
+  // In the sheet the actions ride the bottom of the scroll container, so the
+  // customer never has to hunt for the button after reading the panel.
+  const actions = variant === 'sheet'
+    ? `sticky bottom-0 -mx-5 px-5 pt-3 pb-1 ${isDark ? 'bg-[#101014]' : 'bg-white'}`
+    : '';
 
   const resolution = advisor?.resolution || null;
   const target =
@@ -248,7 +283,11 @@ export const SizeAdvisor: React.FC<SizeAdvisorProps> = ({
   const why = (() => {
     if (!resolution) return '';
     const lines: string[] = [];
-    if (resolution.outOfStock) {
+    if (resolution.moved) {
+      const closer = resolution.moved === 'up' ? resolution.baseSize : resolution.size;
+      const roomier = resolution.moved === 'up' ? resolution.size : resolution.baseSize;
+      lines.push(copy.prefTradeoff(closer, roomier), copy.prefChosen(resolution.moved, resolution.size));
+    } else if (resolution.outOfStock) {
       lines.push(
         resolution.inStockSize ? copy.oosWhy(resolution.size, target) : copy.oosNone(resolution.size)
       );
@@ -504,15 +543,17 @@ export const SizeAdvisor: React.FC<SizeAdvisorProps> = ({
 
           <p className={`mt-3 text-[10px] leading-relaxed text-center ${muted}`}>{copy.privacy}</p>
 
-          <button
-            type="button"
-            onClick={() => setStep(2)}
-            disabled={!resolution}
-            className={`mt-4 w-full h-12 rounded-2xl font-black text-sm flex items-center justify-center gap-2 transition-opacity cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${ink}`}
-          >
-            {copy.cont}
-            <span aria-hidden="true">{isAr ? '←' : '→'}</span>
-          </button>
+          <div className={`mt-4 ${actions}`}>
+            <button
+              type="button"
+              onClick={() => setStep(2)}
+              disabled={!resolution}
+              className={`w-full h-12 rounded-2xl font-black text-sm flex items-center justify-center gap-2 transition-opacity cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${ink}`}
+            >
+              {copy.cont}
+              <span aria-hidden="true">{isAr ? '←' : '→'}</span>
+            </button>
+          </div>
         </>
       )}
 
@@ -537,6 +578,34 @@ export const SizeAdvisor: React.FC<SizeAdvisorProps> = ({
           </div>
 
           <p className="mt-4 text-center text-[12px] leading-relaxed">{why}</p>
+
+          <div className="mt-4">
+            <div className="flex items-center justify-between gap-2">
+              <span className={`text-[10px] font-bold uppercase tracking-[0.16em] ${muted}`}>
+                {copy.preference}
+              </span>
+              <span className="text-[11px] font-bold">{copy.prefWords[preference]}</span>
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={4}
+              step={1}
+              value={preference}
+              onChange={(e) => setPreference(Number(e.target.value))}
+              aria-label={copy.preference}
+              aria-valuetext={copy.prefWords[preference]}
+              className="oz-range mt-2.5"
+            />
+            <div className={`mt-1.5 flex justify-between text-[10px] font-bold ${muted}`}>
+              <span>{copy.prefSnug}</span>
+              <span>{copy.prefIdeal}</span>
+              <span>{copy.prefRoomy}</span>
+            </div>
+            {preference !== 2 && !resolution?.moved && (
+              <p className={`mt-1.5 text-[10px] leading-relaxed ${muted}`}>{copy.prefIdle}</p>
+            )}
+          </div>
 
           <div className={`mt-5 rounded-2xl border ${line} ${field}`}>
             <div className={`flex items-center justify-between gap-3 px-3.5 py-2.5 border-b ${line}`}>
@@ -610,13 +679,7 @@ export const SizeAdvisor: React.FC<SizeAdvisorProps> = ({
 
           <p className={`mt-4 text-[10px] leading-relaxed ${muted}`}>{copy.guide}</p>
 
-          <div
-            className={
-              variant === 'sheet'
-                ? `sticky bottom-0 -mx-5 mt-4 px-5 pt-3 pb-1 ${isDark ? 'bg-[#101014]' : 'bg-white'}`
-                : ''
-            }
-          >
+          <div className={`mt-4 ${actions}`}>
           <button
             type="button"
             onClick={() => {

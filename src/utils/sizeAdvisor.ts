@@ -17,7 +17,7 @@ import { ProductVariant } from '../types';
 import {
   WAIST_LADDER,
   estimateBottomSize,
-  estimateShoeSize,
+  estimateShoe,
   estimateTopSize,
   ladderIndex,
   normaliseSize,
@@ -137,12 +137,18 @@ export interface AdvisorResolution {
   inStockSize: string | null;
   /** The trousers rule added one rung on a numeric waist ladder. */
   stepped: boolean;
+  /** The customer's fit preference moved the answer one rung. */
+  moved: 'up' | 'down' | null;
+  /** The size the store's rule landed on, before the preference moved it. */
+  baseSize: string;
 }
 
 export function resolveSize(
   estimate: string | null,
   ladder: AdvisorLadder,
-  kind: AdvisorKind
+  kind: AdvisorKind,
+  /** -1 or +1 when the customer's fit preference gets to move the answer. */
+  preferenceDelta = 0
 ): AdvisorResolution | null {
   if (!estimate) return null;
   const { sizes, stock } = ladder;
@@ -204,6 +210,20 @@ export function resolveSize(
     }
   }
 
+  // The preference moves the final size, never the raw estimate: one rung on
+  // the item's own ladder, and only when the store's rule landed on a boundary.
+  const baseSize = chosen;
+  let moved: 'up' | 'down' | null = null;
+  if (preferenceDelta !== 0) {
+    const idx = pool.indexOf(chosen);
+    const next = idx >= 0 ? pool[idx + preferenceDelta] : undefined;
+    if (next) {
+      chosen = next;
+      moved = preferenceDelta > 0 ? 'up' : 'down';
+      stepped = false;
+    }
+  }
+
   const stockOf = (size: string) => stock[size] ?? 0;
   let inStockSize: string | null = null;
   let outOfStock = false;
@@ -222,7 +242,7 @@ export function resolveSize(
     }
   }
 
-  return { size: chosen, adjusted, atTop, atBottom, outOfStock, inStockSize, stepped };
+  return { size: chosen, adjusted, atTop, atBottom, outOfStock, inStockSize, stepped, moved, baseSize };
 }
 
 /* ------------------------------------------------------------------ */
@@ -244,6 +264,8 @@ export interface AdvisorInput {
   heightCm: number;
   weightKg: number;
   footCm: number;
+  /** 0 = as close as it goes, 2 = just right, 4 = as roomy as it goes. */
+  preference?: number;
   isAr: boolean;
   variants?: ProductVariant[];
   color?: string;
@@ -254,6 +276,7 @@ export function advise({
   heightCm,
   weightKg,
   footCm,
+  preference = 2,
   isAr,
   variants,
   color,
@@ -262,10 +285,14 @@ export function advise({
 
   let estimate: string | null = null;
   let note = '';
+  let edges: Array<{ on: 'measure' | 'height'; side: 'up' | 'down' }> = [];
 
   if (kind === 'shoe') {
     if (!footCm || footCm <= 0) return null;
-    estimate = estimateShoeSize(footCm);
+    const shoe = estimateShoe(footCm);
+    if (!shoe) return null;
+    estimate = shoe.size;
+    edges = shoe.edges;
     note = isAr ? 'من طول قدمك لمقاس EU.' : 'From your foot length to an EU size.';
   } else {
     if (!heightCm || !weightKg || heightCm <= 0 || weightKg <= 0) return null;
@@ -275,10 +302,19 @@ export function advise({
         : estimateTopSize(heightCm, weightKg, isAr);
     if (!result) return null;
     estimate = result.size;
+    edges = result.edges;
     note = result.note;
   }
 
-  const resolution = resolveSize(estimate, ladder, kind);
+  // The preference is allowed exactly one rung, and only where the rule landed
+  // on a boundary. In the middle of a band it changes nothing, and the panel
+  // says so rather than pretending to a precision we do not have.
+  const edge = edges[0] || null;
+  let preferenceDelta = 0;
+  if (preference >= 3 && edge?.side === 'up') preferenceDelta = 1;
+  else if (preference <= 1 && edge?.side === 'down') preferenceDelta = -1;
+
+  const resolution = resolveSize(estimate, ladder, kind, preferenceDelta);
   if (!resolution || !estimate) return null;
 
   return { kind, ladder, resolution, estimate, note };

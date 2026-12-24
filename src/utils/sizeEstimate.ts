@@ -6,29 +6,81 @@
  * same functions on purpose: a customer who reads the guide page and then opens a
  * product page must not be told two different sizes for the same height and
  * weight. Change the numbers here and both places change together.
+ *
+ * Each estimate also reports where the rule landed on a boundary ("this weight
+ * is 2 kg under the top of the L band"), which is the only thing the customer's
+ * snug / roomy preference is allowed to act on. The bands and the shoe table
+ * live here and nowhere else.
  */
+
+export interface EstimateEdge {
+  /** What the customer is sitting on the edge of: a measurement or a height threshold. */
+  on: 'measure' | 'height';
+  /** Which way the neighbouring size is. */
+  side: 'up' | 'down';
+}
 
 export interface TopEstimate {
   size: string;
   note: string;
+  /** Empty when the measurement sits in the middle of its band. */
+  edges: EstimateEdge[];
+}
+
+/** The weight bands, in kg, and the letters in order. One table each. */
+export const WEIGHT_BANDS: Array<[number, string]> = [
+  [60, 'S'],
+  [70, 'M'],
+  [82, 'L'],
+  [95, 'XL'],
+  [Number.POSITIVE_INFINITY, 'XXL'],
+];
+
+export const SIZE_ORDER = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'];
+
+/**
+ * A weight within 4% of a band limit (and never less than 2 kg) is sitting on
+ * the edge of that band: one size up or down would still be a fair answer, and
+ * that is where the customer's preference gets to decide.
+ */
+function weightEdge(weightKg: number): EstimateEdge | null {
+  const margin = Math.max(2, weightKg * 0.04);
+  const index = WEIGHT_BANDS.findIndex(([limit]) => weightKg < limit);
+  if (index < 0) return null;
+  const upper = WEIGHT_BANDS[index][0];
+  const lower = index === 0 ? 0 : WEIGHT_BANDS[index - 1][0];
+  if (Number.isFinite(upper) && upper - weightKg <= margin) return { on: 'measure', side: 'up' };
+  if (lower > 0 && weightKg - lower <= margin) return { on: 'measure', side: 'down' };
+  return null;
+}
+
+/** The height nudge fires at 185 cm and 165 cm; within 2.5 cm of one is its edge. */
+function heightEdge(heightCm: number): EstimateEdge | null {
+  if (heightCm >= 185 && heightCm <= 187.5) return { on: 'height', side: 'down' };
+  if (heightCm <= 165 && heightCm >= 162.5) return { on: 'height', side: 'up' };
+  return null;
+}
+
+function clampIndex(index: number): number {
+  return Math.max(0, Math.min(SIZE_ORDER.length - 1, index));
 }
 
 /** Men's tops: a coarse estimate from weight, nudged by height. */
 export function estimateTopSize(heightCm: number, weightKg: number, isAr: boolean): TopEstimate | null {
   if (!heightCm || !weightKg) return null;
-  const bands: Array<[number, string]> = [
-    [60, 'S'],
-    [70, 'M'],
-    [82, 'L'],
-    [95, 'XL'],
-    [Number.POSITIVE_INFINITY, 'XXL'],
-  ];
-  let size = bands.find(([limit]) => weightKg < limit)?.[1] || 'XXL';
-  const order = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'];
-  let index = order.indexOf(size);
+  const size = WEIGHT_BANDS.find(([limit]) => weightKg < limit)?.[1] || 'XXL';
+  let index = SIZE_ORDER.indexOf(size);
+
+  const edges: EstimateEdge[] = [];
+  const fromWeight = weightEdge(weightKg);
+  if (fromWeight) edges.push(fromWeight);
+  const fromHeight = heightEdge(heightCm);
+  if (fromHeight) edges.push(fromHeight);
+
   if (heightCm >= 185) index += 1;
   else if (heightCm <= 165) index -= 1;
-  index = Math.max(0, Math.min(order.length - 1, index));
+  index = clampIndex(index);
+
   const note = isAr
     ? heightCm >= 185
       ? 'الطول بياخد مقاس أكبر عادةً في القصّات المظبوطة.'
@@ -40,27 +92,46 @@ export function estimateTopSize(heightCm: number, weightKg: number, isAr: boolea
       : heightCm <= 165
         ? 'Shorter frames usually fit better one size down in regular cuts.'
         : 'Estimate based on weight with a slight adjustment for height.';
-  return { size: order[index], note };
+  return { size: SIZE_ORDER[index], note, edges };
+}
+
+/** The shoe table: foot length in cm to the nearest common EU size. */
+const SHOE_TABLE: Array<[number, string]> = [
+  [24.2, '38'],
+  [24.7, '39'],
+  [25.2, '40'],
+  [25.7, '41'],
+  [26.2, '42'],
+  [27.0, '43'],
+  [27.7, '44'],
+  [28.5, '45'],
+  [29.2, '46'],
+];
+
+export interface ShoeEstimate {
+  size: string;
+  edges: EstimateEdge[];
+}
+
+/** Shoe size from foot length, plus where the foot sits on the table's limits. */
+export function estimateShoe(footCm: number): ShoeEstimate | null {
+  if (!footCm) return null;
+  let previous = 0;
+  for (const [limit, size] of SHOE_TABLE) {
+    if (footCm <= limit) {
+      const edges: EstimateEdge[] = [];
+      if (limit - footCm <= 0.15) edges.push({ on: 'measure', side: 'up' });
+      else if (previous > 0 && footCm - previous <= 0.15) edges.push({ on: 'measure', side: 'down' });
+      return { size, edges };
+    }
+    previous = limit;
+  }
+  return { size: '46+', edges: [] };
 }
 
 /** Shoe size from foot length in cm, rounded to the nearest common EU size. */
 export function estimateShoeSize(footCm: number): string | null {
-  if (!footCm) return null;
-  const table: Array<[number, string]> = [
-    [24.2, '38'],
-    [24.7, '39'],
-    [25.2, '40'],
-    [25.7, '41'],
-    [26.2, '42'],
-    [27.0, '43'],
-    [27.7, '44'],
-    [28.5, '45'],
-    [29.2, '46'],
-  ];
-  for (const [limit, size] of table) {
-    if (footCm <= limit) return size;
-  }
-  return '46+';
+  return estimateShoe(footCm)?.size ?? null;
 }
 
 /** S, M, L, XL, 2XL ... 6XL in order. Anything else returns -1. */
@@ -95,22 +166,21 @@ export function normaliseSize(size: string): string {
  */
 export function estimateBottomSize(heightCm: number, weightKg: number, isAr: boolean): TopEstimate | null {
   if (!heightCm || !weightKg) return null;
-  const bands: Array<[number, string]> = [
-    [60, 'S'],
-    [70, 'M'],
-    [82, 'L'],
-    [95, 'XL'],
-    [Number.POSITIVE_INFINITY, 'XXL'],
-  ];
-  let size = bands.find(([limit]) => weightKg < limit)?.[1] || 'XXL';
-  const order = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'];
-  let index = order.indexOf(size);
+  const size = WEIGHT_BANDS.find(([limit]) => weightKg < limit)?.[1] || 'XXL';
+  let index = SIZE_ORDER.indexOf(size);
+
+  const edges: EstimateEdge[] = [];
+  const fromWeight = weightEdge(weightKg);
+  if (fromWeight) edges.push(fromWeight);
+  if (heightCm >= 185 && heightCm <= 187.5) edges.push({ on: 'height', side: 'down' });
+
   if (heightCm >= 185) index += 1;
-  index = Math.max(0, Math.min(order.length - 1, index));
+  index = clampIndex(index);
+
   const note = isAr
     ? 'تقدير من الوزن، والطول بيزوّد مقاس واحد بس لو الوزن عالي أصلاً.'
     : 'Estimated from weight; height only adds a size when the weight is already high.';
-  return { size: order[index], note };
+  return { size: SIZE_ORDER[index], note, edges };
 }
 
 /** The next size above this one on the product's own ladder, or null at the top. */
