@@ -19,6 +19,27 @@ View your app in AI Studio: https://ai.studio/apps/e12086fe-488b-4f0c-87f5-d19d3
 3. Run the app:
    `npm run dev`
 
+## Handover — the home page keeps its 23 December 20:40 render, December 2026
+
+**Why:** the owner asked for the home page, on phone and desktop, to look the way it did at
+20:40 on 23 December. The earlier revert (`c9d6182`) had already taken the hero drift and the
+gold depth veil out, but one thing added after that timestamp still sat above the home layout:
+the sale strip, which `b690481` had put on the landing page at 00:12 on 24 December because the
+home page draws its own bar and never received the header's strip.
+
+**What changed** (`2da2e8c`, one file, `src/App.tsx`): the home route no longer renders
+`SaleStrip`. Every other route still gets it from the header, and the home page's own prices
+still show the live sale price through `priceView`, so the sale itself is untouched. The
+WhatsApp tracking cell (asked for at 11:43 on 24 December) and the sale prices stay as they are.
+
+**What is intentionally still different from 20:40 on 23 December**, because each was the owner's
+own instruction afterwards: the sale price in the hero spotlight callout, and the WhatsApp
+tracking cell that replaced the 14-day exchange promise. Reverting those would put a shelf price
+and an exchange promise back on a live sale page.
+
+**Checked on the live URL:** at 360 and at 1280 the sale strip is gone from the home page, the
+`/products` page still shows it, and the served bundle is `index-AKgLxYuR.js`.
+
 ## Handover — security and build hygiene pass, December 2026
 
 **Why:** a third-party audit of the public repository found an internal test-account password written
