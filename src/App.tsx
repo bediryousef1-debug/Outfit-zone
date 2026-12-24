@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import './styles/cinematic-motion.css';
 import { CartProvider, useCart } from './context/CartContext';
 import { StoreProvider, useStore } from './context/StoreContext';
 import { AdminAuthProvider, useAdminAuth } from './context/AdminAuthContext';
@@ -6,18 +7,14 @@ import { ThemeProvider, useTheme } from './context/ThemeContext';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { Header } from './components/layout/Header';
-import { SaleProvider } from './context/SaleContext';
 import { Footer } from './components/layout/Footer';
 import { MobileBottomNav } from './components/layout/MobileBottomNav';
 import { SocialBar } from './components/layout/SocialBar';
 import { WhatsAppFloatingButton } from './components/layout/WhatsAppFloatingButton';
 import { HomePage } from './pages/HomePage';
-import { useTiltSurfaces } from './hooks/useTilt3D';
-import { useScrollReveal } from './motion/reveal';
 import { initSourceTracker } from './utils/sourceTracker';
 import { getSeoCategory } from './data/seoCategories';
 import { getSeoGuide } from './data/seoGuides';
-import { PAGE_DESCRIPTIONS_AR, PAGE_DESCRIPTIONS_EN, POLICY_PAGES, getPolicyFromPath } from './data/pageSeo';
 import type { AdminTab } from './pages/admin/AdminLayout';
 
 const CartDrawer = React.lazy(() => import('./components/cart/CartDrawer').then(m => ({ default: m.CartDrawer })));
@@ -58,15 +55,62 @@ function AdminLoadingSpinner() {
   return (
     <div className="min-h-screen bg-[#09090b] flex items-center justify-center text-xs text-neutral-400">
       <div className="flex flex-col items-center gap-3">
-        <div className="w-6 h-6 border-2 border-[#d8ae73]/30 border-t-[#d8ae73] rounded-full animate-spin" />
-        <span>جاري تحميل الصفحة...</span>
+        <div className="w-6 h-6 border-2 border-white/20 border-t-white rounded-full animate-spin" />
+        <span>جاري تحميل لوحة التحكم...</span>
       </div>
     </div>
   );
 }
 
-function StorefrontScrollProgress() {
-  return <div className="oz-scroll-progress" aria-hidden="true" />;
+function StorefrontMotionEffects({ pathname }: { pathname: string }) {
+  const progressRef = React.useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const main = document.querySelector('main');
+    if (!main) return;
+
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const progress = progressRef.current;
+    let ticking = false;
+    const updateProgress = () => {
+      if (!progress || ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(() => {
+        const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+        const amount = scrollable > 0 ? window.scrollY / scrollable : 0;
+        progress.style.transform = 'scaleX(' + Math.max(0, Math.min(1, amount)) + ')';
+        ticking = false;
+      });
+    };
+    updateProgress();
+    window.addEventListener('scroll', updateProgress, { passive: true });
+    window.addEventListener('resize', updateProgress);
+
+    if (!reduceMotion && 'IntersectionObserver' in window) {
+      const sections = main.querySelectorAll<HTMLElement>('.oz-page-motion section, .oz-page-motion [data-oz-scroll-scene]');
+      const revealObserver = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) entry.target.classList.add('oz-scroll-visible');
+          else entry.target.classList.remove('oz-scroll-visible');
+        });
+      }, { threshold: 0.14, rootMargin: '0px 0px -6% 0px' });
+      sections.forEach((section) => { section.classList.add('oz-scroll-reveal'); revealObserver.observe(section); });
+      const mutationObserver = new MutationObserver(() => {
+        main.querySelectorAll<HTMLElement>('.oz-page-motion section:not(.oz-scroll-reveal), .oz-page-motion [data-oz-scroll-scene]:not(.oz-scroll-reveal)').forEach((section) => {
+          section.classList.add('oz-scroll-reveal');
+          revealObserver.observe(section);
+        });
+      });
+      mutationObserver.observe(main, { childList: true, subtree: true });
+      return () => {
+        window.removeEventListener('scroll', updateProgress);
+        window.removeEventListener('resize', updateProgress);
+        mutationObserver.disconnect(); revealObserver.disconnect();
+      };
+    }
+    return () => { window.removeEventListener('scroll', updateProgress); window.removeEventListener('resize', updateProgress); };
+  }, [pathname]);
+
+  return <div ref={progressRef} className="oz-scroll-progress" aria-hidden="true" />;
 }
 function AppContent() {
   const { isAuthenticated, isLoading: authLoading } = useAdminAuth();
@@ -76,11 +120,6 @@ function AppContent() {
   useEffect(() => { if (isCartOpen) setCartDrawn(true); }, [isCartOpen]);
   const { isDark } = useTheme();
   const { language } = useLanguage();
-
-  // Site-wide depth layer: 3D tilt on marked surfaces and scroll reveal on
-  // marked blocks. Both no-op under prefers-reduced-motion.
-  useTiltSurfaces();
-  useScrollReveal();
 
   // currentPath always includes the query string (e.g. /products?category=polo),
   // both after in-app navigation AND after a browser refresh / back button.
@@ -147,7 +186,6 @@ function AppContent() {
       pathname === '/checkout' ||
       pathname.startsWith('/order-success/') ||
       pathname === '/track' ||
-      pathname.startsWith('/account') ||
       pathname.startsWith('/admin');
 
     if (!isKnownRoute) {
@@ -192,8 +230,6 @@ function AppContent() {
         : 'Policies | Outfit Zone';
     } else if (pathname === '/track') {
       document.title = isAr ? 'تتبع حالة طلبك | Outfit Zone' : 'Track Your Order | Outfit Zone';
-    } else if (pathname.startsWith('/account')) {
-      document.title = isAr ? 'حسابي | Outfit Zone' : 'My account | Outfit Zone';
     } else if (pathname.startsWith('/admin')) {
       document.title = 'لوحة التحكم | Outfit Zone Admin';
     }
@@ -223,13 +259,19 @@ function AppContent() {
       setMeta('meta[property="og:url"]', 'property', 'og:url', canonical.href);
     }
 
-    const policyDescriptions: Record<string, string> = {};
-    const policyPage = getPolicyFromPath(pathname);
-    if (policyPage) policyDescriptions[policyPage.path] = POLICY_PAGES[policyPage.key].description;
-
     const descriptions: Record<string, string> = isAr
-      ? { ...PAGE_DESCRIPTIONS_AR, ...policyDescriptions }
-      : { ...PAGE_DESCRIPTIONS_EN, ...policyDescriptions };
+      ? {
+          '/': 'Outfit Zone متجر أحذية وسنيكرز وملابس رجالي في مصر. أحذية من مقاس 38، سنيكرز وملابس مختارة، الدفع عند الاستلام ومعاينة المنتج قبل الدفع.',
+          '/products': 'تصفح أحذية وسنيكرز وملابس Outfit Zone الرجالي في مصر: موديلات مختارة بمقاسات حقيقية وصور للمنتج نفسه، مع الدفع عند الاستلام.',
+          '/about': 'تعرف على Outfit Zone: متجر مصري للأحذية والسنيكرز والملابس الرجالي بمقاسات حقيقية وصور للمنتج نفسه.',
+          '/contact': 'تواصل مع Outfit Zone للاستفسار عن المنتجات والمقاسات والطلبات.',
+        }
+      : {
+          '/': 'Outfit Zone is an Egyptian store for shoes, sneakers and men’s clothing, with sizes from 38, cash on delivery and a look at the product before you pay.',
+          '/products': 'Browse Outfit Zone men’s clothing and streetwear collection in Egypt, including available T-shirts, polos and shirts.',
+          '/about': 'Learn about Outfit Zone and our approach to modern men’s streetwear.',
+          '/contact': 'Contact Outfit Zone about products, sizing and orders.',
+        };
     if (!privateRoute) {
       // The server renders a description that belongs to this page (category, guide,
       // size calculator, product). Only fill one in when the page has none, so the
@@ -247,6 +289,53 @@ function AppContent() {
       setMeta('meta[property="og:type"]', 'property', 'og:type', pathname.startsWith('/products/') ? 'product' : 'website');
     }
   }, [pathname, language]);
+
+  // Observe product cards as they enter/leave the viewport, including async-loaded grids.
+  useEffect(() => {
+    const main = document.querySelector('main');
+    if (!main) return;
+
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (reduceMotion.matches) return;
+
+    const observedCards = new WeakSet<Element>();
+
+    if (!('IntersectionObserver' in window)) {
+      main.querySelectorAll<HTMLElement>('[data-oz-motion-card]').forEach((card) => {
+        card.classList.add('oz-card-motion-in-view');
+      });
+      return;
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        const card = entry.target as HTMLElement;
+        if (entry.isIntersecting) {
+          card.classList.add('oz-card-motion-in-view');
+        } else {
+          card.classList.remove('oz-card-motion-in-view');
+        }
+      });
+    }, { threshold: 0.12, rootMargin: '0px' });
+
+    const observeCards = () => {
+      main.querySelectorAll<HTMLElement>('[data-oz-motion-card]').forEach((card) => {
+        if (observedCards.has(card)) return;
+        observedCards.add(card);
+        observer.observe(card);
+      });
+    };
+
+    observeCards();
+
+    const mutationObserver = new MutationObserver(observeCards);
+    mutationObserver.observe(main, { childList: true, subtree: true });
+
+    return () => {
+      mutationObserver.disconnect();
+      observer.disconnect();
+    };
+  }, [pathname]);
 
   // Route Parsers
   // The slug is passed on exactly as it appears in the URL; the API layer decodes it,
@@ -427,28 +516,24 @@ function AppContent() {
   // ==============================================================================
   return (
     <div
-      className={`min-h-screen flex flex-col font-sans transition-colors w-full max-w-full overflow-x-clip ${
+      className={`min-h-screen flex flex-col font-sans transition-colors w-full max-w-full overflow-x-hidden ${
         isDark
-          ? 'bg-[#09090b] text-[#f4f3ef]'
-          : 'bg-[#f7f6f2] text-[#111114]'
+          ? 'bg-[#09090b] text-[#f4f4f5] selection:bg-neutral-800 selection:text-white'
+          : 'bg-[#f9f9fb] text-[#09090b] selection:bg-neutral-200 selection:text-black'
       }`}
     >
-      {/* Customer Header. The home page carries its own bar, drawn to the
-          approved render, so the site header steps out of the way there and the
-          cart moves into that bar. */}
-      {pathname !== '/' && (
-        <Header
-          itemCount={itemCount}
-          setIsCartOpen={setIsCartOpen}
-          onNavigate={(path) => navigate(path)}
-          currentPath={pathname}
-          announcementText={content?.announcement_text}
-        />
-      )}
+      {/* Customer Header */}
+      <Header
+        itemCount={itemCount}
+        setIsCartOpen={setIsCartOpen}
+        onNavigate={(path) => navigate(path)}
+        currentPath={pathname}
+        announcementText={content?.announcement_text}
+      />
 
       {/* Main Storefront Views */}
-      <main className="flex-1 w-full max-w-full overflow-x-clip">
-        <StorefrontScrollProgress />
+      <main className="flex-1 pb-24 md:pb-16 w-full max-w-full overflow-x-hidden">
+        <StorefrontMotionEffects pathname={pathname} />
         {/* / (Home) */}
         <ErrorBoundary resetKey={currentPath}>
         <React.Suspense fallback={<AdminLoadingSpinner />}>
@@ -460,8 +545,6 @@ function AppContent() {
           <HomePage
             onNavigate={(path) => navigate(path)}
             onSelectProduct={(slug) => navigate(`/products/${slug}`)}
-            cartCount={itemCount}
-            onOpenCart={() => setIsCartOpen(true)}
           />
         )}
 
@@ -593,10 +676,7 @@ function AppContent() {
       <Footer onNavigate={(path) => navigate(path)} />
 
       {/* Floating Elements (WhatsApp, Social Bar & Cart Drawer) */}
-      <WhatsAppFloatingButton
-        hideOnMobile={Boolean(productSlug)}
-        standDownWhileSelector={pathname === '/' ? '#oz-hero' : undefined}
-      />
+      <WhatsAppFloatingButton />
       <SocialBar variant="floating-mobile" />
       <MobileBottomNav currentPath={currentPath} onNavigate={(path) => navigate(path)} />
       {(isCartOpen || cartDrawn) && <React.Suspense fallback={null}><CartDrawer onNavigate={navigate} /></React.Suspense>}
@@ -609,7 +689,6 @@ export function App() {
     <ThemeProvider>
       <LanguageProvider>
         <StoreProvider>
-          <SaleProvider>
           <CartProvider>
             <AdminAuthProvider>
               <ErrorBoundary>
@@ -617,7 +696,6 @@ export function App() {
               </ErrorBoundary>
             </AdminAuthProvider>
           </CartProvider>
-          </SaleProvider>
         </StoreProvider>
       </LanguageProvider>
     </ThemeProvider>
