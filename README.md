@@ -667,7 +667,7 @@ Every generated clip must start from `ref-front.jpg`, with the other three used 
 
 ## Handover - size advisor, December 2026
 
-**Status:** on branch `feat/size-advisor`, one commit, **not merged and not deployed**. Production is untouched.
+**Status:** merged to `main` (3386985) and deployed to https://outfitzone-eg.vercel.app.
 
 **What it is.** The product page's «حاسبة المقاسات» button now opens a two-step size advisor
 modelled on the reel he sent (Instagram `DhHOqR8x6km`). Step 1 is the measurements: height and
@@ -716,7 +716,15 @@ layout put their full stops at the wrong end of the line.
 recommendation, the out-of-stock fallback, the shoes question, and the size page inline.
 `tsc --noEmit` and `npm run build` are clean.
 
-**Next step:** his call on merging and deploying. Nothing is on production.
+**On production, checked from the deployed site rather than the build log**, at 360 wide:
+
+- the size page (`/size-calculator`) renders the advisor inline: step 1 of 2, the
+  Tops / Trousers / Sneakers switch, height and weight sliders with the body figure, the live
+  estimate, and the continue button
+- the product page's «حاسبة المقاسات» button opens the same advisor in its sheet: step 1 of 2, the
+  foot-length slider, the estimate (42 for 26.0 cm), and the continue button
+
+Both read Arabic on the Arabic page and the numbers match what the sliders show.
 
 ### Fit preference, snug to roomy (December 2026)
 
