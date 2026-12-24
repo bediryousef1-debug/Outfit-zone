@@ -22,6 +22,9 @@ import {
 import { supabase, isSupabaseConfigured, optimizeImageForUpload } from '../lib/supabase';
 import { EGYPTIAN_GOVERNORATES } from '../utils/constants';
 
+/** Admin product saves go through one transactional database function. */
+const USE_ATOMIC_PRODUCT_SAVE = true;
+
 const API_BASE = '/api';
 
 // Every metadata request gets a hard deadline. A request that hangs instead of
@@ -2159,6 +2162,61 @@ export const api = {
       isSupabaseConfigured &&
       supabase
     ) {
+      // One database call writes the product, its images and its variants, so a
+      // failure part way through rolls the whole save back instead of leaving a
+      // live product with its pictures or sizes deleted. Set this to false to
+      // fall back to the step-by-step path below.
+      if (USE_ATOMIC_PRODUCT_SAVE) {
+        const { error: rpcError } = await supabase.rpc('admin_save_product', {
+          p_product: {
+            id,
+            name: productData.name,
+            name_en: productData.name_en ?? null,
+            slug: productData.slug,
+            description: productData.description,
+            description_en: productData.description_en ?? null,
+            fabric_details: productData.fabric_details,
+            fabric_details_en: productData.fabric_details_en ?? null,
+            sort_order: productData.sort_order ?? null,
+            category_id: productData.category_id || null,
+            price: productData.price,
+            compare_at_price: productData.compare_at_price ?? null,
+            is_active: productData.is_active,
+            is_featured: productData.is_featured,
+            is_new: productData.is_new,
+          },
+          p_images: Array.isArray(productData.images)
+            ? productData.images.map((img: any, idx: number) => ({
+                image_url: img.image_url,
+                color: img.color || null,
+                sort_order: idx,
+                is_primary: idx === 0 || Boolean(img.is_primary),
+              }))
+            : null,
+          p_variants: Array.isArray(productData.variants)
+            ? productData.variants.map((v: any) => ({
+                id: v.id || null,
+                color: v.color,
+                color_hex: v.color_hex || '#333333',
+                size: v.size,
+                stock_quantity: Number(v.stock_quantity) || 0,
+              }))
+            : null,
+        });
+
+        if (rpcError) throw rpcError;
+
+        invalidateApiCache('product');
+
+        const { data: saved } = await supabase
+          .from('products')
+          .select('*, category:categories(*), images:product_images(*), variants:product_variants(*)')
+          .eq('id', id)
+          .maybeSingle();
+
+        return (saved || { id }) as unknown as Product;
+      }
+
       try {
         const {
           data: updatedProd,
