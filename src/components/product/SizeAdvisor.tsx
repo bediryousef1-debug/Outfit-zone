@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Check, Footprints, Minus, Plus, Weight, X } from 'lucide-react';
+import { Check, Minus, Plus, Weight, X } from 'lucide-react';
 import { ProductVariant } from '../../types';
 import { useLanguage } from '../../context/LanguageContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -71,6 +71,80 @@ const BodyFigure: React.FC<{ heightCm: number; weightKg: number; className?: str
         <path d={`M ${round1(cx + shoulder)} ${shoulderY} L ${round1(cx + shoulder + 3)} ${armEndY}`} />
         <path d={`M ${round1(cx - hip * 0.55)} ${hipY} L ${round1(cx - hip * 0.6)} ${feetY}`} />
         <path d={`M ${round1(cx + hip * 0.55)} ${hipY} L ${round1(cx + hip * 0.6)} ${feetY}`} />
+      </g>
+    </svg>
+  );
+};
+
+/**
+ * The shoe that grows with the foot slider.
+ *
+ * Same drawing language as the figure above it: one small SVG, currentColor, a
+ * 2.4 stroke, round caps, no animation loop. It scales off the foot-length
+ * slider (20-33 cm), the only measurement that decides a shoe size, so the
+ * drawing and the number move together the way the body figure does with the
+ * height and weight sliders. The geometry is a side profile: sole with a seam,
+ * heel counter, laced instep, rounded toe box.
+ */
+const ShoeFigure: React.FC<{ footCm: number; className?: string }> = ({ footCm, className }) => {
+  const t = clamp01((footCm - 20) / 13);
+  const cx = 30;
+  const baseY = 84;
+  const len = 34 + 22 * t;
+  const bodyH = 15 + 10 * t;
+  const heelX = cx - len / 2;
+  const toeX = cx + len / 2;
+  const soleY = baseY - (4 + 1.2 * t);
+  const collarY = soleY - bodyH;
+  const vampX = heelX + len * 0.5;
+  const toeTopY = soleY - 0.42 * bodyH;
+  // Keep the drawing in the middle of the box whatever its size, so the chip
+  // does not look bottom-heavy at 20 cm and top-heavy at 33.
+  const offsetY = round1(60 - (collarY + baseY) / 2);
+
+  // Lace ticks run across the instep, square to it.
+  const ax = vampX + 2;
+  const ay = collarY + 4;
+  const instepDx = toeX - ax;
+  const instepDy = toeTopY - ay;
+  const seg = Math.hypot(instepDx, instepDy) || 1;
+  const nx = -instepDy / seg;
+  const ny = instepDx / seg;
+  const laces = [0.28, 0.46, 0.64].map((f) => {
+    const mx = ax + instepDx * f;
+    const my = ay + instepDy * f;
+    return `M ${round1(mx - nx * 3)} ${round1(my - ny * 3)} L ${round1(mx + nx * 3)} ${round1(my + ny * 3)}`;
+  });
+
+  const outline = [
+    `M ${round1(heelX + 2)} ${round1(collarY + 1)}`,
+    `Q ${round1(heelX - 0.5)} ${round1((collarY + baseY) / 2)} ${round1(heelX + 1)} ${round1(baseY - 4)}`,
+    `Q ${round1(heelX + 1)} ${baseY} ${round1(heelX + 5)} ${baseY}`,
+    `L ${round1(toeX - 8)} ${baseY}`,
+    `Q ${round1(toeX)} ${baseY} ${round1(toeX)} ${round1(baseY - 6)}`,
+    `L ${round1(toeX)} ${round1(toeTopY)}`,
+    `Q ${round1(toeX - len * 0.16)} ${round1(toeTopY - 2)} ${round1(vampX + 2)} ${round1(collarY + 4)}`,
+    `Q ${round1(heelX + len * 0.44)} ${round1(collarY + 8)} ${round1(heelX + len * 0.28)} ${round1(collarY + 3)}`,
+    `Q ${round1(heelX + 5)} ${round1(collarY - 1)} ${round1(heelX + 2)} ${round1(collarY + 1)} Z`,
+  ].join(' ');
+
+  const seam = `M ${round1(heelX + 3)} ${round1(baseY - 4)} Q ${cx} ${round1(baseY - 5.5)} ${round1(toeX - 3)} ${round1(baseY - 5)}`;
+
+  return (
+    <svg viewBox="0 0 60 120" className={className} aria-hidden="true" focusable="false">
+      <g
+        transform={`translate(0 ${offsetY})`}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d={outline} />
+        <path d={seam} />
+        {laces.map((d) => (
+          <path key={d} d={d} />
+        ))}
       </g>
     </svg>
   );
@@ -435,7 +509,8 @@ export const SizeAdvisor: React.FC<SizeAdvisorProps> = ({
     const isIn = footUnit === 'in';
     return control({
       label: copy.foot,
-      icon: <Footprints className="w-5 h-5" />,
+      icon: <ShoeFigure footCm={footCm} className="w-9 h-[72px]" />,
+      iconBox: 'w-12 h-20 rounded-2xl py-1',
       display: formatFoot(footCm, isIn ? 'in' : 'cm'),
       units: [
         { key: 'cm', label: copy.cm },

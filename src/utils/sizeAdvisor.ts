@@ -318,7 +318,13 @@ export function advise({
     if (!shoe) return null;
     estimate = shoe.size;
     edges = shoe.edges;
-    note = isAr ? 'من طول قدمك لمقاس EU.' : 'From your foot length to an EU size.';
+    // The catalogue holds no size chart from the supplier for any of the shoe
+    // models (135 of them, checked: no chart in the description, no chart page),
+    // so the panel says the estimate is ours rather than claiming the supplier's
+    // table. If a chart is ever stored per model, this line changes with it.
+    note = isAr
+      ? 'من طول قدمك على جدول EU. مفيش جدول مقاسات من المورد للموديل ده، فخدها نقطة بداية.'
+      : 'From your foot length on the EU table. No supplier size chart is stored for this model, so treat it as a starting point.';
   } else {
     if (!heightCm || !weightKg || heightCm <= 0 || weightKg <= 0) return null;
     const result =

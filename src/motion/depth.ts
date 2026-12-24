@@ -24,10 +24,14 @@ export function useScrollDepth(active = true) {
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     if (reduceMotion.matches) return;
 
-    // The phone keeps his layout exactly as drawn: anything marked calm stays at
-    // rest on a coarse-pointer, narrow screen.
+    // The phone moves too, just less: a layer marked calm travels at 42% of its
+    // desktop travel on a coarse-pointer, narrow screen. He asked for motion on
+    // phones, and a phone that stands still while the desktop drifts reads as
+    // the animation being broken. Same transform, same single frame, smaller
+    // amplitude - and reduced motion above still wins over all of it.
     const phone = window.matchMedia('(pointer: coarse) and (max-width: 767px)');
-    const isCalm = (el: Element) => el.hasAttribute('data-oz-depth-calm') && phone.matches;
+    const travelScale = (el: Element) =>
+      el.hasAttribute('data-oz-depth-calm') && phone.matches ? 0.42 : 1;
 
     const tracked = new Set<HTMLElement>();
     let frame = 0;
@@ -36,7 +40,7 @@ export function useScrollDepth(active = true) {
       frame = 0;
       const viewport = window.innerHeight || 1;
       tracked.forEach((el) => {
-        const travel = Number(el.dataset.ozDepth) || 12;
+        const travel = (Number(el.dataset.ozDepth) || 12) * travelScale(el);
         const rect = el.getBoundingClientRect();
         // -1 when the element sits below the fold, 1 when it has passed above.
         const progress = (rect.top + rect.height / 2 - viewport / 2) / viewport;
@@ -73,10 +77,6 @@ export function useScrollDepth(active = true) {
     const register = () => {
       document.querySelectorAll(DEPTH_SELECTOR).forEach((el) => {
         if (seen.has(el)) return;
-        if (isCalm(el)) {
-          (el as HTMLElement).style.setProperty('--oz-depth-y', '0px');
-          return;
-        }
         seen.add(el);
         if (observer) {
           observer.observe(el);

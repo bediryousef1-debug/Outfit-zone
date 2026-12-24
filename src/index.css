@@ -618,13 +618,13 @@ html.light footer .text-neutral-400 {
     will-change: auto;
   }
 }
-/* The phone keeps his composition: a calm layer is at rest and the hero image
-   drops its over-scan, so nothing shifts or crops differently than he drew it. */
+/* The phone keeps his composition and still moves: a calm layer drifts at a
+   little under half its desktop travel (the scale is applied in depth.ts), and
+   the hero image keeps a small over-scan so the travel never shows an edge.
+   5px of travel needs 5px of cover, so 1.05 is enough here. */
 @media (pointer: coarse) and (max-width: 767px) {
   [data-oz-depth][data-oz-depth-calm] {
-    transform: none;
-    --oz-depth-scale: 1;
-    will-change: auto;
+    --oz-depth-scale: 1.05;
   }
 }
 
