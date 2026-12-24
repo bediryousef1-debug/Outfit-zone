@@ -787,13 +787,17 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
 
   // Re-validates the selection against the loaded variants and adds it to the cart.
   // Returns true only when the exact variant is really in the cart afterwards.
-  const addSelectionToCart = (): boolean => {
+  // `sizeOverride` exists for the size advisor: it picks the size and adds it in
+  // one tap, and the state it just set is not readable yet in this tick.
+  const addSelectionToCart = (sizeOverride?: string): boolean => {
     setOrderError(null);
+
+    const wantedSize = sizeOverride ?? selectedSize;
 
     const variant = variants.find(
       (v) =>
         v.color === selectedColor &&
-        v.size === selectedSize
+        v.size === wantedSize
     );
 
     if (
@@ -842,6 +846,17 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
 
     if (addSelectionToCart()) {
       onNavigate('/checkout');
+    }
+  };
+
+  // The size advisor's primary button: set the size on the page and put it in
+  // the bag together, the way the reference reel does it.
+  const handleAddToBagWithSize = (size: string) => {
+    setSelectedSize(size);
+
+    if (addSelectionToCart(size)) {
+      setJustAdded(true);
+      setTimeout(() => setJustAdded(false), 2000);
     }
   };
 
@@ -1540,7 +1555,14 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 variants={variants}
                 isShoe={isShoeCategory}
                 isTrousers={isTrousersCategory}
+                color={selectedColor}
+                product={{
+                  name: getLocalizedProductName(product, language),
+                  imageUrl: displayedImageUrl,
+                  priceLabel: formatPrice(livePrice, language),
+                }}
                 onSelectSize={handleSelectSize}
+                onAddToBag={handleAddToBagWithSize}
               />
 
               <a

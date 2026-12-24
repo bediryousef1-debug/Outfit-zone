@@ -665,33 +665,55 @@ rule; it is not something to change silently.
 
 Every generated clip must start from `ref-front.jpg`, with the other three used as reference images, so the face stays the same man from beat to beat. Do not start a clip from another face, and do not let the model drift between outfits.
 
-## Size calculator
+## Handover - size advisor, December 2026
 
-The product page carries a «حاسبة المقاسات» / "Size calculator" button beside
-the WhatsApp size help. It opens a bottom sheet (portal to `document.body`, so
-the reveal transform on the block around it cannot trap it), takes height and
-weight for garments or foot length for shoes, and names one size.
+**Status:** on branch `feat/size-advisor`, one commit, **not merged and not deployed**. Production is untouched.
 
-Where the numbers come from, and nothing else:
+**What it is.** The product page's «حاسبة المقاسات» button now opens a two-step size advisor
+modelled on the reel he sent (Instagram `DhHOqR8x6km`). Step 1 is the measurements: height and
+weight sliders with a CM / FT-IN toggle and +/- steppers, a live estimate that moves as the slider
+moves, and the line that the answers stay on the device. Step 2 is the recommendation: the size in
+a ring, one line saying why, the answers and the rule behind them, the item's whole size ladder
+with the pick marked, then a primary button that sets the size on the page and puts it in the bag.
+Under it, "select it on the page" (sets the size only) and "edit details" (back to step 1).
 
-- **A product's own chart** is read from its copy at runtime
-  (`parseChartFromCopy` in `src/data/sizeCharts.ts`). Four products carry the
-  supplier's table today, all the oversize sets:
-  «المقاسات حسب الوزن: L من 50 إلى 70 كجم، XL من 70 إلى 80، XXL من 80 إلى 95،
-  XXXL من 95 إلى 110، XXXXL من 110 إلى 125» — set-freedom-hoodie-oversize,
-  set-normal-club-striped-oversize, set-vibes-half-zip-oversize,
-  set-aez-hoodie-oversize. The panel says «حسب جدول المورد للموديل ده».
-- **Everything else** uses `SUPPLIER_CHARTS`, the supplier's own two tables:
-  the oversize one above, and the tracksuit one from
-  tracksuit-adidas-soft-imported ("M fits 55 to 65 kg, L 65 to 75, XL 75 to 85,
-  2XL 85 to 90"). The panel says «تقدير من جدول مقاسات المورد» so a borrowed
-  chart never reads as exact.
-- **Shoes** use foot length to EU size, the same table as the size page.
+The little figure beside the height slider is the body the customer is describing. It is one small
+SVG whose coordinates come from both sliders, so it gets taller with height and wider with weight.
+No canvas and no animation loop: a drag rewrites about ten attributes inside a 60x120 viewBox, so it
+costs no frame on a mid-range phone.
 
-Rules the calculator follows: it never offers a size the product does not sell;
-above the top band it names the largest size the product sells («أكبر مقاس
-متاح»), below the bottom band the smallest («أصغر مقاس متاح»); "outside" is only
-for a ladder that does not overlap the chart at all. Height does not move the
-band — the supplier charts are weight-only — it only adds a caution above 185 cm
-in the lowest band. 5XL and 6XL fall above the oversize chart, so they resolve
-to «أكبر مقاس متاح» rather than being refused.
+**One engine, three surfaces.** `src/utils/sizeEstimate.ts` still holds the store's numbers - the
+weight bands, the height nudge, the shoe table, the waist step-up - and is unchanged.
+`src/utils/sizeAdvisor.ts` is new and holds the other half: which of the sizes an item actually sells
+the estimate lands on, and what is in stock there. That logic was lifted out of the old sheet
+unchanged. The sheet (`SizeCalculatorSheet.tsx`), the panel (`SizeAdvisor.tsx`) and the size page
+(`SizeCalculatorPage.tsx`) all run that one copy, so the guide page and a product page can never
+name different sizes for the same height and weight.
+
+**The size page** now runs the same component inline with a Tops / Trousers / Sneakers switch: with
+no item in hand it uses the store's standard ladder for that kind. Its old three-input form is gone.
+The page was also forcing `dir="rtl"` on the English version; it now follows the language.
+
+**What the panel refuses to say, and why.** The reel's breakdown ticks "chest fits", "waist fits",
+"hips", "length". We cannot: the catalogue holds no per-garment measurement table. A product has a
+size ladder and stock, and nothing about how wide its chest is cut. So the breakdown lists only what
+the store can stand behind - the height and weight the customer gave, the store's own rule that
+turned them into a size, and whether that size is in stock. When the estimated size is sold out the
+panel says so, names the closest size in stock, and the button adds that one instead.
+
+**What data would let it go further.** For every product, for every size: chest, waist, hips and
+length in cm, sleeve and inseam where they apply, and the fit it is cut for (slim / regular /
+oversized). With that the panel can compare the customer's own measurements with the garment's and
+tick a row honestly. Until a supplier or the owner supplies it, a tick would be invented.
+
+**Deviations from the reel, on purpose.** The reel has a Menswear / Womenswear toggle; the store
+sells menswear only, so there is no toggle. The reel says "Step 1 of 3"; this is two steps, because
+its third step is the add-to-bag action itself. The panel follows the page language for its reading
+direction - RTL in Arabic, LTR in English - because English sentences set inside the site's RTL
+layout put their full stops at the wrong end of the line.
+
+**Verified** at 360 and 1280, Arabic and English, light and dark: sliders, live estimate,
+recommendation, the out-of-stock fallback, the shoes question, and the size page inline.
+`tsc --noEmit` and `npm run build` are clean.
+
+**Next step:** his call on merging and deploying. Nothing is on production.

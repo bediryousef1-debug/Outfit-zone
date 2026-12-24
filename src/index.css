@@ -1175,3 +1175,61 @@ html.dark .oz-surface-stone {
   font-variant-numeric: tabular-nums;
 }
 
+
+/* ------------------------------------------------------------------ */
+/* Size advisor sliders                                                */
+/* ------------------------------------------------------------------ */
+
+/* A thin track with a round thumb, the same on Chrome, Firefox and Safari, and
+   one that keeps a comfortable touch target on a phone. The accent colour comes
+   from the store's own token, so light and dark both follow it. */
+.oz-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(13, 13, 16, 0.12);
+  outline: none;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+html.dark .oz-range {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.oz-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--oz-accent);
+  border: 3px solid #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+}
+
+html.dark .oz-range::-webkit-slider-thumb {
+  border-color: #101014;
+}
+
+.oz-range::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--oz-accent);
+  border: 3px solid #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+}
+
+html.dark .oz-range::-moz-range-thumb {
+  border-color: #101014;
+}
+
+.oz-range:focus-visible {
+  outline: 2px solid var(--oz-accent);
+  outline-offset: 4px;
+}

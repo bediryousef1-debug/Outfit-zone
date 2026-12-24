@@ -1,41 +1,30 @@
-import React, { useMemo, useState } from 'react';
-import { ChevronLeft, Ruler } from 'lucide-react';
+import React from 'react';
+import { ChevronLeft } from 'lucide-react';
 import { SIZE_CALCULATOR_COPY } from '../data/seoGuides';
 import { SIZE_CALCULATOR_COPY_EN } from '../data/seoGuidesEn';
 import { useLanguage } from '../context/LanguageContext';
-import { estimateTopSize, estimateShoeSize, estimateBottomSize, stepUpRung, waistForLetter, WAIST_LADDER } from '../utils/sizeEstimate';
+import { SizeAdvisor } from '../components/product/SizeAdvisor';
 
 interface SizeCalculatorPageProps {
   onNavigate: (path: string) => void;
 }
 
+/**
+ * The size page.
+ *
+ * It runs the same component and the same engine as the product page's sheet
+ * (src/components/product/SizeAdvisor.tsx, src/utils/sizeAdvisor.ts) - there is
+ * no second calculator to drift. With no product in hand the advisor asks the
+ * customer what they are sizing, then uses the store's standard ladder for that
+ * kind instead of one item's sizes.
+ */
 export const SizeCalculatorPage: React.FC<SizeCalculatorPageProps> = ({ onNavigate }) => {
   const { language } = useLanguage();
   const isAr = language === 'ar';
   const copy = isAr ? SIZE_CALCULATOR_COPY : SIZE_CALCULATOR_COPY_EN;
-  const [height, setHeight] = useState('');
-  const [weight, setWeight] = useState('');
-  const [foot, setFoot] = useState('');
-
-  const top = useMemo(() => estimateTopSize(Number(height), Number(weight), isAr), [height, weight, isAr]);
-
-  // Trousers: the weight estimate, then one rung up the waist ladder - only for
-  // numeric waists, which is his rule.
-  const bottom = useMemo(() => {
-    const base = estimateBottomSize(Number(height), Number(weight), isAr);
-    if (!base) return null;
-    const waist = waistForLetter(base.size, WAIST_LADDER);
-    if (!waist) return { size: base.size, stepped: false };
-    const up = stepUpRung(waist, WAIST_LADDER);
-    return { size: up || waist, stepped: Boolean(up) };
-  }, [height, weight, isAr]);
-  const shoe = useMemo(() => estimateShoeSize(Number(foot)), [foot]);
-
-  const inputClass =
-    'w-full rounded-full border border-black/10 dark:border-white/15 bg-white dark:bg-[#0d0d10] px-4 h-[44px] text-sm outline-none focus:border-[#0d0d10] dark:focus:border-[#d8ae73]';
 
   return (
-    <div className="max-w-4xl mx-auto px-2.5 sm:px-6 py-3 sm:py-10" dir="rtl">
+    <div className="max-w-4xl mx-auto px-2.5 sm:px-6 py-3 sm:py-10" dir={isAr ? 'rtl' : 'ltr'}>
       <div className="oz-page-hero px-5 py-6 sm:px-10 sm:py-12 mb-5 sm:mb-8">
         <nav aria-label={isAr ? 'مسار التصفح' : 'Breadcrumb'} className="text-[11px] sm:text-xs mb-3 text-[#f5f2eb]/65">
           <ol className="flex flex-wrap items-center gap-1">
@@ -71,62 +60,13 @@ export const SizeCalculatorPage: React.FC<SizeCalculatorPageProps> = ({ onNaviga
         </div>
       </div>
 
-      <form className="oz-surface-stone p-6 sm:p-8 my-6" onSubmit={(e) => e.preventDefault()}>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <label className="text-xs font-bold">
-            <span className="block mb-2 opacity-80">{isAr ? 'الطول (سم)' : 'Height (cm)'}</span>
-            <input className={inputClass} type="number" inputMode="decimal" min="120" max="220" value={height}
-              onChange={(e) => setHeight(e.target.value)} placeholder="175" />
-          </label>
-          <label className="text-xs font-bold">
-            <span className="block mb-2 opacity-80">{isAr ? 'الوزن (كجم)' : 'Weight (kg)'}</span>
-            <input className={inputClass} type="number" inputMode="decimal" min="35" max="200" value={weight}
-              onChange={(e) => setWeight(e.target.value)} placeholder="75" />
-          </label>
-          <label className="text-xs font-bold">
-            <span className="block mb-2 opacity-80">{isAr ? 'طول القدم (سم)' : 'Foot length (cm)'}</span>
-            <input className={inputClass} type="number" inputMode="decimal" min="20" max="33" step="0.1" value={foot}
-              onChange={(e) => setFoot(e.target.value)} placeholder="26" />
-          </label>
-        </div>
-
-        <div className="mt-6 rounded-[20px] bg-[#0d0d10] text-[#f5f2eb] p-5 sm:p-6" aria-live="polite">
-          <p className="text-base sm:text-lg font-bold mb-1">
-            {top
-              ? isAr ? `المقاس العلوي التقديري: ${top.size}` : `Estimated top size: ${top.size}`
-              : isAr ? 'اكتب الطول والوزن لتقدير المقاس العلوي' : 'Enter height and weight to estimate your top size'}
-          </p>
-          {top && <p className="text-xs text-[#f5f2eb]/70 mb-3">{top.note}</p>}
-          <p className="text-base sm:text-lg font-bold">
-            {bottom
-              ? isAr
-                ? `مقاس البنطلون التقديري: ${bottom.size}${bottom.stepped ? ' (مقاس واحد أكبر)' : ''}`
-                : `Estimated trouser size: ${bottom.size}${bottom.stepped ? ' (one size up)' : ''}`
-              : isAr ? 'اكتب الطول والوزن لتقدير مقاس البنطلون' : 'Enter height and weight to estimate your trouser size'}
-          </p>
-          {bottom && bottom.stepped && (
-            <p className="text-xs text-[#f5f2eb]/70 mb-3">
-              {isAr
-                ? 'مقاس البنطلون بنزوّده مقاس واحد عشان ميجيش ضيّق.'
-                : 'Trouser sizes are stepped up one, so they do not come out tight.'}
-            </p>
-          )}
-
-          <p className="text-base sm:text-lg font-bold">
-            {shoe
-              ? isAr ? `مقاس الحذاء التقديري: ${shoe}` : `Estimated shoe size: ${shoe}`
-              : isAr ? 'اكتب طول القدم لتقدير مقاس الحذاء' : 'Enter your foot length to estimate your shoe size'}
-          </p>
-          <p className="text-xs mt-3 text-[#d8ae73] flex items-start gap-1.5">
-            <Ruler size={14} className="mt-0.5 shrink-0" />
-            <span>
-              {isAr
-                ? 'تقدير مبدئي فقط. راجع جدول المقاسات في صفحة المنتج قبل الطلب، والاستبدال متاح لو المقاس مش مظبوط.'
-                : 'This is a rough estimate only. Please check the size chart on each product page before ordering. If the size is not right, message us on WhatsApp.'}
-            </span>
-          </p>
-        </div>
-      </form>
+      <div className="my-6 max-w-xl">
+        <SizeAdvisor
+          variant="inline"
+          kinds={['top', 'bottom', 'shoe']}
+          onBrowse={() => onNavigate('/products')}
+        />
+      </div>
 
       {isAr && (
         <>
