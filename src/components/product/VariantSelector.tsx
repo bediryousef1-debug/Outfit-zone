@@ -194,7 +194,15 @@ export const VariantSelector: React.FC<VariantSelectorProps> = ({
           </span>
         </div>
 
-        <div className="grid grid-cols-4 sm:grid-cols-5 gap-2">
+        {/* Sizes are numbers: on the English page they run smallest first from
+            the left, as an English reader expects. The Arabic page keeps the
+            document's own direction and reads 41 from the right, exactly as
+            before. Nothing about the layout moves, only the order inside this
+            one grid. */}
+        <div
+          dir={language === 'en' ? 'ltr' : 'rtl'}
+          className="grid grid-cols-4 sm:grid-cols-5 gap-2"
+        >
           {productSizes.map((size) => {
             const stock = sizesForColor[size] || 0;
             const isAvailable = stock > 0;
@@ -252,7 +260,12 @@ export const VariantSelector: React.FC<VariantSelectorProps> = ({
           )}
         </div>
 
+        {/* Minus, value, plus in that order. On the Arabic page the row is RTL,
+            so it reads right to left as minus then plus; on the English page it
+            is LTR so it reads minus first from the left. Same buttons, same
+            handlers, only the reading order follows the language. */}
         <div
+          dir={language === 'en' ? 'ltr' : 'rtl'}
           className={`flex items-center rounded-xl border p-1 transition-all ${
             isDark
               ? 'border-neutral-800 bg-neutral-900/90'

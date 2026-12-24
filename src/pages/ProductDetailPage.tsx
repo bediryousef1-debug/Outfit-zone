@@ -175,8 +175,11 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
       // -1 below the fold, 0 centred, +1 above it.
       const travel = (viewport + box.height) / 2;
       const progress = Math.max(-1, Math.min(1, (box.top + box.height / 2 - viewport / 2) / travel));
-      frame.style.setProperty('--oz-tilt', `${(progress * 2.4).toFixed(2)}deg`);
-      frame.style.setProperty('--oz-shift', `${(progress * 12).toFixed(1)}px`);
+      // 4.5deg and 24px: at 2.4deg the frame read as nothing at 1280, where the
+      // gallery is tall enough that its centre never travels far from the
+      // viewport centre.
+      frame.style.setProperty('--oz-tilt', `${(progress * 4.5).toFixed(2)}deg`);
+      frame.style.setProperty('--oz-shift', `${(progress * 24).toFixed(1)}px`);
     };
     const schedule = () => {
       if (!raf) raf = window.requestAnimationFrame(update);
