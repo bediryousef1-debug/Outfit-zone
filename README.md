@@ -631,3 +631,34 @@ rule; it is not something to change silently.
 `brand/model/` holds Outfit Zone's standing brand model: `ref-front.jpg`, `ref-threequarter.jpg`, `ref-profile.jpg` and `ref-fullbody.jpg`. The four frames were pulled from the leather-jacket ad he sent, and they replace the earlier street clips.
 
 Every generated clip must start from `ref-front.jpg`, with the other three used as reference images, so the face stays the same man from beat to beat. Do not start a clip from another face, and do not let the model drift between outfits.
+
+## Size calculator
+
+The product page carries a «حاسبة المقاسات» / "Size calculator" button beside
+the WhatsApp size help. It opens a bottom sheet (portal to `document.body`, so
+the reveal transform on the block around it cannot trap it), takes height and
+weight for garments or foot length for shoes, and names one size.
+
+Where the numbers come from, and nothing else:
+
+- **A product's own chart** is read from its copy at runtime
+  (`parseChartFromCopy` in `src/data/sizeCharts.ts`). Four products carry the
+  supplier's table today, all the oversize sets:
+  «المقاسات حسب الوزن: L من 50 إلى 70 كجم، XL من 70 إلى 80، XXL من 80 إلى 95،
+  XXXL من 95 إلى 110، XXXXL من 110 إلى 125» — set-freedom-hoodie-oversize,
+  set-normal-club-striped-oversize, set-vibes-half-zip-oversize,
+  set-aez-hoodie-oversize. The panel says «حسب جدول المورد للموديل ده».
+- **Everything else** uses `SUPPLIER_CHARTS`, the supplier's own two tables:
+  the oversize one above, and the tracksuit one from
+  tracksuit-adidas-soft-imported ("M fits 55 to 65 kg, L 65 to 75, XL 75 to 85,
+  2XL 85 to 90"). The panel says «تقدير من جدول مقاسات المورد» so a borrowed
+  chart never reads as exact.
+- **Shoes** use foot length to EU size, the same table as the size page.
+
+Rules the calculator follows: it never offers a size the product does not sell;
+above the top band it names the largest size the product sells («أكبر مقاس
+متاح»), below the bottom band the smallest («أصغر مقاس متاح»); "outside" is only
+for a ladder that does not overlap the chart at all. Height does not move the
+band — the supplier charts are weight-only — it only adds a caution above 185 cm
+in the lowest band. 5XL and 6XL fall above the oversize chart, so they resolve
+to «أكبر مقاس متاح» rather than being refused.
