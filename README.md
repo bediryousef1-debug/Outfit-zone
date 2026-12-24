@@ -198,15 +198,19 @@ then publish" after seeing the first preview.
 
 ## Handover — two-day year-end sale, December 2026
 
-**Status:** merged to `main` in `23cc642` (squash of PR #61) and deployed to https://outfitzone-eg.vercel.app
-straight after the merge. Coupons are blocked for the whole window (see below), and the Target sale prices
-were raised to base + 80 on the owner's instruction so a Target order is never out of pocket. The sale rows are in the database and dormant: they start on their own at 00:00
-Cairo on Thursday 24 December 2026 and stop on their own at 00:00 on Saturday 26 December 2026.
+**Status:** live. Merged to `main` in `23cc642` (squash of PR #61), repriced for Target, given a coupon block and a
+home-page fix, and deployed to https://outfitzone-eg.vercel.app. The sale switched itself on at 00:00 Cairo on
+Thursday 24 December 2026 and switches itself off at 00:00 on Saturday 26 December 2026 with nothing to undo.
 
-Checked on the live link right after the deploy: `/api/sale` answers `active: false`, home, a product page,
-the cart and checkout load with no console errors, and every price is the normal one (the sneakers show 550,
-not the 430 they will show on Thursday). The 32 products that discount by under 3 percent stay in the sale as
-seeded, by the owner's decision.
+Verified on the live link after 00:00 on 24 December, not on a branch:
+- `/api/sale` answers `active: true` with 204 prices; `products.price` is untouched.
+- At 360 and 1280 the shop and a product page show the red strip with the countdown, the sale price as the live
+  price and the normal price struck through (the Harley jacket shows 900 struck from 1,200).
+- `POST /api/coupons/validate` refuses OZ10 and WELCOME50 with the sale message and `sale_active: true`.
+- A real order on a far governorate through `create_guest_order`: the Harley jacket charged 900 + 80 shipping =
+  980, stored with `unit_price` 900 and `original_unit_price` 1,200. Target's cost for that order is 820 + 160 =
+  980, so the margin is zero, never negative. The test order, its items, its status history and its customer row
+  were deleted afterwards and the stock restored.
 
 **Why:** the owner asked for Thursday 24 and Friday 25 December to sell at the supplier's own price, with the
 normal price struck through next to it, a strip that says when the sale ends, and no manual step to put the
@@ -223,6 +227,7 @@ prices back afterwards.
 | `src/context/SaleContext.tsx` | Loads the sale once, flips itself at `ends_at`, re-checks on focus | The storefront cannot keep showing sale prices after the window closes |
 | `src/context/CartContext.tsx` | Cart lines are re-priced from the live sale before the subtotal, the pairs offer and checkout | A cart saved before the sale (or during it) always agrees with what the order will be charged |
 | `ProductCard`, `ProductDetailPage`, `CartPage`, `Header` | Live price + struck normal price, discount badge, red sale strip with countdown | The discount reads as a discount, and the strip says when it ends |
+| `App.tsx`, `WireHome.tsx` | The home page draws its own top bar and skips the site header, so the strip is rendered above the home bar while a sale is live, and the hero callout reads the live price through `SaleContext` | Without this the busiest page announced no sale and its callout showed the shelf price (400) while the product page charged 300 |
 
 ### Where the sale prices come from
 
@@ -260,14 +265,17 @@ its supplier floor).
 
 ### Coupons during the sale
 
-**Deploy status:** the code for this is merged in `ee3fdf0` (PR #75) but Vercel refused to build it
-(`build-rate-limit`, the Hobby plan's 100 deployments a day, used up by today's admin work). Production is
-still on `54cf462`, which has no coupon block. Until that deploy goes out, coupons are switched off at the
-data level instead: `supabase/migrations/018_temporary_coupons_view.sql` creates a `coupons` view that reports
-both live coupons as inactive for the whole of any live sale window and active again outside it. Verified on
-production: with a live window both coupons answer inactive and `/api/coupons/validate` refuses OZ10, and
-they return to active once the window closes. Drop that view once the coupon block is deployed; while it
-exists, creating or editing a coupon in the admin writes to the `coupons` table and will fail.
+**How it landed.** The code is `ee3fdf0` (PR #75), and it is what blocks coupons today. Vercel refused to build
+that commit on the night of 23 December (`build-rate-limit`: the Hobby plan allows 100 deployments per rolling
+24 hours and that day's admin work used them), so for a few hours the block was done at the data level
+instead: `supabase/migrations/018_temporary_coupons_view.sql` created a `coupons` view reporting both live
+coupons inactive inside any live sale window and active outside it. The view also made creating or editing a
+coupon in the admin fail.
+
+Once a build went through on the night of 24 December and the deployed code was confirmed to refuse OZ10 with
+`sale_active: true`, the view was dropped, so coupon editing in the admin is back to normal and the block is
+the code alone. Re-checked after the drop: OZ10, WELCOME50 and a made-up code all answer with the sale
+message and `sale_active: true`.
 
 Coupons do not apply while the sale runs. `POST /api/coupons/validate` answers with a clear message and
 `create_guest_order`'s caller ignores any coupon in the request, both keyed off the same live sale window, so
@@ -278,7 +286,14 @@ floor. The customer is told the prices are already at their lowest and the coupo
 
 - the far governorates on Target orders are accepted by the owner: the +80 rule covers the worst band;
 - `jacket-6186` has a dead supplier link and should be hidden or relinked;
-- 32 products discount by less than 3 percent, which reads as a very small sale.
+- 32 products discount by less than 3 percent, which reads as a very small sale;
+- **37 active products have no sale price and sell at their normal price through the sale.** They were left
+  that way deliberately rather than priced on a guess: 32 of them were added after the sale was seeded and
+  carry no supplier link at all (their `fabric_details_en` holds only a private Telegram post link), and no
+  supplier price is recorded for them anywhere - the admin's «سعر المورد» column reads the hard-coded list in
+  `src/data/supplierFloors.ts`, which has no entry for any of the 37. `jacket-6186`'s Vendoor page 404s,
+  `bundle-leather-look` is four items with no single supplier row, and `tracksuit-adidas-soft-imported`,
+  `shoe-990464` and `shoe-990469` need a signed-in supplier dashboard to read a floor.
 
 ### Known gap, not introduced here
 
