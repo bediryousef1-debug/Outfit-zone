@@ -2167,6 +2167,28 @@ export const api = {
       // live product with its pictures or sizes deleted. Set this to false to
       // fall back to the step-by-step path below.
       if (USE_ATOMIC_PRODUCT_SAVE) {
+        // A save that arrives with no variants must not wipe the ones the
+        // product already has. The function prunes anything it is not given,
+        // so an empty list is only honoured when the database is empty too -
+        // otherwise the variants are left alone and the caller is told.
+        let variantsPayload = Array.isArray(productData.variants)
+          ? productData.variants
+          : null;
+        if (variantsPayload && variantsPayload.length === 0) {
+          const { count } = await supabase
+            .from('product_variants')
+            .select('id', { count: 'exact', head: true })
+            .eq('product_id', id);
+          if ((count || 0) > 0) {
+            variantsPayload = null;
+            console.warn(
+              'adminUpdateProduct: the form sent no variants but the product has ' +
+                count +
+                '. Variants left untouched.'
+            );
+          }
+        }
+
         const { error: rpcError } = await supabase.rpc('admin_save_product', {
           p_product: {
             id,
@@ -2194,8 +2216,8 @@ export const api = {
                 is_primary: idx === 0 || Boolean(img.is_primary),
               }))
             : null,
-          p_variants: Array.isArray(productData.variants)
-            ? productData.variants.map((v: any) => ({
+          p_variants: Array.isArray(variantsPayload)
+            ? variantsPayload.map((v: any) => ({
                 id: v.id || null,
                 color: v.color,
                 color_hex: v.color_hex || '#333333',
