@@ -468,7 +468,10 @@ export const SizeAdvisor: React.FC<SizeAdvisorProps> = ({
             <img
               src={product.imageUrl}
               alt=""
-              className="w-11 h-11 rounded-xl object-cover shrink-0 bg-black/5"
+              // object-contain, not cover: on a product whose photo is the
+              // supplier's collage, a centre crop lands between the panels and
+              // shows a sliver of two shoes. Contained, the whole photo reads.
+              className="w-11 h-11 rounded-xl object-contain shrink-0 bg-black/5"
               loading="lazy"
             />
           )}

@@ -24,7 +24,7 @@ export const SizeCalculatorPage: React.FC<SizeCalculatorPageProps> = ({ onNaviga
   const copy = isAr ? SIZE_CALCULATOR_COPY : SIZE_CALCULATOR_COPY_EN;
 
   return (
-    <div className="max-w-4xl mx-auto px-2.5 sm:px-6 py-3 sm:py-10" dir={isAr ? 'rtl' : 'ltr'}>
+    <div className="max-w-4xl mx-auto px-2.5 sm:px-6 pt-5 pb-3 sm:py-10" dir={isAr ? 'rtl' : 'ltr'}>
       <div className="oz-page-hero px-5 py-6 sm:px-10 sm:py-12 mb-5 sm:mb-8">
         <nav aria-label={isAr ? 'مسار التصفح' : 'Breadcrumb'} className="text-[11px] sm:text-xs mb-3 text-[#f5f2eb]/65">
           <ol className="flex flex-wrap items-center gap-1">
