@@ -38,7 +38,13 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
   const quickLinks = [
     { path: '/', label: t('nav.home', 'الرئيسية') },
     { path: '/products', label: t('footer.all_products', 'جميع المنتجات') },
-    ...Object.values(SEO_CATEGORIES).map((category) => {
+    // «طقم كامل» (bundles) left the quick nav at his request. New Arrivals takes
+    // the slot: it is a real shelf (/products?filter=new) with stock behind it,
+    // and the big sizes the store does better than most live there.
+    { path: '/products?filter=new', label: isAr ? 'وصل حديثًا' : 'New Arrivals' },
+    ...Object.values(SEO_CATEGORIES)
+      .filter((category) => category.slug !== 'bundles')
+      .map((category) => {
       const storeMatch = categories.find(
         (c) => (c.slug || '').trim().toLowerCase() === category.slug.toLowerCase()
       );
