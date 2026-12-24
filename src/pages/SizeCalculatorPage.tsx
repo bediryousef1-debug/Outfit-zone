@@ -3,59 +3,10 @@ import { ChevronLeft, Ruler } from 'lucide-react';
 import { SIZE_CALCULATOR_COPY } from '../data/seoGuides';
 import { SIZE_CALCULATOR_COPY_EN } from '../data/seoGuidesEn';
 import { useLanguage } from '../context/LanguageContext';
+import { estimateTopSize, estimateShoeSize } from '../utils/sizeEstimate';
 
 interface SizeCalculatorPageProps {
   onNavigate: (path: string) => void;
-}
-
-/** Men's tops: a coarse estimate from weight, nudged by height. Labelled as an estimate on the page. */
-function estimateTopSize(heightCm: number, weightKg: number, isAr: boolean): { size: string; note: string } | null {
-  if (!heightCm || !weightKg) return null;
-  const bands: Array<[number, string]> = [
-    [60, 'S'],
-    [70, 'M'],
-    [82, 'L'],
-    [95, 'XL'],
-    [Number.POSITIVE_INFINITY, 'XXL'],
-  ];
-  let size = bands.find(([limit]) => weightKg < limit)?.[1] || 'XXL';
-  const order = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'];
-  let index = order.indexOf(size);
-  if (heightCm >= 185) index += 1;
-  else if (heightCm <= 165) index -= 1;
-  index = Math.max(0, Math.min(order.length - 1, index));
-  const note = isAr
-    ? heightCm >= 185
-      ? 'الطول بياخد مقاس أكبر عادةً في القصّات المظبوطة.'
-      : heightCm <= 165
-        ? 'الطول القصير بيخلي المقاس الأصغر أنسب في القصّات المظبوطة.'
-        : 'تقدير مبني على الوزن مع تعديل بسيط للطول.'
-    : heightCm >= 185
-      ? 'Taller frames usually take one size up in regular cuts.'
-      : heightCm <= 165
-        ? 'Shorter frames usually fit better one size down in regular cuts.'
-        : 'Estimate based on weight with a slight adjustment for height.';
-  return { size: order[index], note };
-}
-
-/** Shoe size from foot length in cm, rounded to the nearest common EU size. */
-function estimateShoeSize(footCm: number): string | null {
-  if (!footCm) return null;
-  const table: Array<[number, string]> = [
-    [24.2, '38'],
-    [24.7, '39'],
-    [25.2, '40'],
-    [25.7, '41'],
-    [26.2, '42'],
-    [27.0, '43'],
-    [27.7, '44'],
-    [28.5, '45'],
-    [29.2, '46'],
-  ];
-  for (const [limit, size] of table) {
-    if (footCm <= limit) return size;
-  }
-  return '46+';
 }
 
 export const SizeCalculatorPage: React.FC<SizeCalculatorPageProps> = ({ onNavigate }) => {

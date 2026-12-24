@@ -5,34 +5,46 @@ import { ProductVariant } from '../../types';
 import { useLanguage } from '../../context/LanguageContext';
 import { useTheme } from '../../context/ThemeContext';
 import {
-  isLetterSize,
-  isNumericSize,
-  parseChartFromCopy,
-  recommendSize,
-  shoeSizeFromFoot,
-  Recommendation,
-} from '../../data/sizeCharts';
+  estimateShoeSize,
+  estimateTopSize,
+  ladderIndex,
+  normaliseSize,
+} from '../../utils/sizeEstimate';
 
 interface SizeCalculatorSheetProps {
   variants: ProductVariant[];
-  /** Copy the product carries; a weight table in here beats the default chart. */
-  copyText?: Array<string | null | undefined>;
+  /** True only for the shoes category. Foot length is a shoe question, nothing else. */
+  isShoe: boolean;
   onSelectSize: (size: string) => void;
 }
 
+interface Resolved {
+  size: string;
+  /** The size shown is not the estimate itself, only the closest one sold. */
+  adjusted: boolean;
+  /** Above the top of the product's ladder. */
+  atTop: boolean;
+  /** Below the bottom of the product's ladder. */
+  atBottom: boolean;
+  outOfStock: boolean;
+  inStockSize: string | null;
+}
+
 /**
- * The size calculator that sits beside the size row.
+ * The product page's size calculator.
  *
- * Height and weight for garments, foot length for shoes. It never offers a size
- * the product does not sell, and it says when a number is an estimate.
+ * It asks the same question the size guide page asks and calls the same
+ * functions (src/utils/sizeEstimate.ts), so the two can never disagree. Height
+ * and weight everywhere except shoes, where foot length is the right question.
  */
 export const SizeCalculatorSheet: React.FC<SizeCalculatorSheetProps> = ({
   variants,
-  copyText = [],
+  isShoe,
   onSelectSize,
 }) => {
   const { t, language } = useLanguage();
   const { isDark } = useTheme();
+  const isAr = language === 'ar';
   const [open, setOpen] = useState(false);
   const [height, setHeight] = useState('');
   const [weight, setWeight] = useState('');
@@ -42,7 +54,8 @@ export const SizeCalculatorSheet: React.FC<SizeCalculatorSheetProps> = ({
   const sizes = useMemo(() => {
     const seen = new Set<string>();
     variants.forEach((v) => {
-      if (v.size && v.size.trim()) seen.add(v.size.trim());
+      const s = (v.size || '').trim();
+      if (s) seen.add(s);
     });
     return Array.from(seen);
   }, [variants]);
@@ -57,41 +70,86 @@ export const SizeCalculatorSheet: React.FC<SizeCalculatorSheetProps> = ({
     return map;
   }, [variants]);
 
-  const letterSizes = sizes.filter(isLetterSize);
-  const numericSizes = sizes.filter(isNumericSize);
-  const mode: 'letters' | 'shoes' | 'none' =
-    letterSizes.length > 0 ? 'letters' : numericSizes.length > 0 ? 'shoes' : 'none';
+  /** Sizes that carry a number (waist inches, EU shoe sizes). */
+  const numericSizes = useMemo(
+    () => sizes.filter((s) => /^\d{2,3}$/.test(s)).sort((a, b) => Number(a) - Number(b)),
+    [sizes]
+  );
+  const letterSizes = useMemo(
+    () => sizes.filter((s) => ladderIndex(s) >= 0).sort((a, b) => ladderIndex(a) - ladderIndex(b)),
+    [sizes]
+  );
 
-  const ownBands = useMemo(() => parseChartFromCopy(...copyText), [copyText]);
+  const hasSomethingToSay = isShoe ? numericSizes.length > 0 : sizes.length > 0;
 
-  const result: Recommendation | null = useMemo(() => {
-    if (mode !== 'letters') return null;
+  const resolve = (estimate: string | null): Resolved | null => {
+    if (!estimate) return null;
+    const pool = isShoe ? numericSizes : letterSizes.length > 0 ? letterSizes : numericSizes;
+    if (pool.length === 0) return null;
+
+    const target = normaliseSize(estimate);
+    const exact = pool.find((s) => normaliseSize(s) === target);
+
+    let chosen = exact || pool[0];
+    let adjusted = false;
+    let atTop = false;
+    let atBottom = false;
+
+    if (!exact) {
+      adjusted = true;
+      if (letterSizes.length > 0 && ladderIndex(estimate) >= 0) {
+        const idx = ladderIndex(estimate);
+        const top = ladderIndex(pool[pool.length - 1]);
+        const bottom = ladderIndex(pool[0]);
+        if (idx > top) {
+          chosen = pool[pool.length - 1];
+          atTop = true;
+          adjusted = false;
+        } else if (idx < bottom) {
+          chosen = pool[0];
+          atBottom = true;
+          adjusted = false;
+        } else {
+          chosen = pool.reduce((best, s) =>
+            Math.abs(ladderIndex(s) - idx) < Math.abs(ladderIndex(best) - idx) ? s : best
+          , pool[0]);
+        }
+      } else {
+        // A numeric ladder (waist inches): place the estimate by its position on
+        // the standard letter ladder rather than inventing a measurement.
+        const idx = Math.max(0, Math.min(6, ladderIndex(estimate)));
+        const pos = Math.round((idx / 6) * (pool.length - 1));
+        chosen = pool[pos];
+      }
+    }
+
+    const stock = stockBySize[chosen] ?? 0;
+    let inStockSize: string | null = null;
+    if (stock <= 0) {
+      const chosenIdx = pool.indexOf(chosen);
+      const candidates = pool
+        .filter((s) => (stockBySize[s] ?? 0) > 0)
+        .sort((a, b) => Math.abs(pool.indexOf(a) - chosenIdx) - Math.abs(pool.indexOf(b) - chosenIdx));
+      inStockSize = candidates[0] || null;
+    }
+
+    return { size: chosen, adjusted, atTop, atBottom, outOfStock: stock <= 0, inStockSize };
+  };
+
+  const result = useMemo<Resolved | null>(() => {
+    if (isShoe) {
+      const f = Number(foot);
+      if (!f || f <= 0) return null;
+      return resolve(estimateShoeSize(f));
+    }
     const w = Number(weight);
+    const h = Number(height);
     if (!w || w <= 0) return null;
-    return recommendSize({
-      heightCm: Number(height) || undefined,
-      weightKg: w,
-      sizes: letterSizes,
-      stockBySize,
-      ownBands,
-    });
-  }, [mode, weight, height, letterSizes, stockBySize, ownBands]);
-
-  const shoeSize = useMemo(() => {
-    if (mode !== 'shoes') return null;
-    const f = Number(foot);
-    if (!f || f <= 0) return null;
-    const guess = shoeSizeFromFoot(f);
-    if (!guess) return null;
-    const available = numericSizes.map((s) => Number(s)).sort((a, b) => a - b);
-    if (available.length === 0) return null;
-    const exact = numericSizes.find((s) => Number(s) === Number(guess));
-    if (exact) return { size: exact, adjusted: false, outOfStock: (stockBySize[exact] || 0) <= 0 };
-    const nearest = available.reduce((best, n) =>
-      Math.abs(n - Number(guess)) < Math.abs(best - Number(guess)) ? n : best
-    , available[0]);
-    return { size: String(nearest), adjusted: true, outOfStock: (stockBySize[String(nearest)] || 0) <= 0 };
-  }, [mode, foot, numericSizes, stockBySize]);
+    // The guide page needs both numbers; with only one we say nothing rather
+    // than guess a height.
+    if (!h || h <= 0) return null;
+    return resolve(estimateTopSize(h, w, isAr)?.size || null);
+  }, [isShoe, foot, height, weight, isAr, numericSizes, letterSizes, stockBySize]);
 
   useEffect(() => {
     if (!open) return;
@@ -109,14 +167,12 @@ export const SizeCalculatorSheet: React.FC<SizeCalculatorSheetProps> = ({
     };
   }, [open]);
 
-  if (mode === 'none') return null;
+  if (!hasSomethingToSay) return null;
 
   const surface = isDark
     ? 'bg-[#101014] text-neutral-100 border-white/10'
     : 'bg-white text-[#0d0d10] border-black/10';
-  const field = isDark
-    ? 'bg-[#17171c] border-white/15 text-white'
-    : 'bg-[#f7f6f3] border-black/10 text-[#0d0d10]';
+  const field = isDark ? 'bg-[#17171c] border-white/15 text-white' : 'bg-[#f7f6f3] border-black/10 text-[#0d0d10]';
   const muted = isDark ? 'text-neutral-400' : 'text-neutral-500';
 
   const step = (value: string, setValue: (v: string) => void, delta: number, min: number, max: number) => {
@@ -124,13 +180,11 @@ export const SizeCalculatorSheet: React.FC<SizeCalculatorSheetProps> = ({
     setValue(String(next));
   };
 
-  const chosenSize = mode === 'letters' ? result?.size || null : shoeSize?.size || null;
-  const chosenOut = mode === 'letters' ? Boolean(result?.outOfStock) : Boolean(shoeSize?.outOfStock);
-  const pickable = chosenSize && (!chosenOut || Boolean(result?.inStockSize));
+  const pickable = Boolean(result && (!result.outOfStock || result.inStockSize));
 
   const apply = () => {
-    if (!pickable) return;
-    const target = chosenOut && result?.inStockSize ? result.inStockSize : chosenSize;
+    if (!result) return;
+    const target = result.outOfStock && result.inStockSize ? result.inStockSize : result.size;
     if (!target) return;
     onSelectSize(target);
     setOpen(false);
@@ -220,9 +274,9 @@ export const SizeCalculatorSheet: React.FC<SizeCalculatorSheetProps> = ({
                   {t('product.size_calc', 'حاسبة المقاسات')}
                 </h2>
                 <p className={`text-[11px] mt-1 ${muted}`}>
-                  {mode === 'letters'
-                    ? t('product.size_calc_hint', 'اكتب طولك ووزنك ونقولك المقاس المناسب للموديل ده.')
-                    : t('product.size_calc_hint_shoes', 'اكتب طول قدمك بالسنتيمتر ونقولك مقاس الحذاء.')}
+                  {isShoe
+                    ? t('product.size_calc_hint_shoes', 'اكتب طول قدمك بالسنتيمتر ونقولك مقاس الحذاء.')
+                    : t('product.size_calc_hint', 'اكتب طولك ووزنك ونقولك المقاس المناسب للموديل ده.')}
                 </p>
               </div>
               <button
@@ -235,85 +289,40 @@ export const SizeCalculatorSheet: React.FC<SizeCalculatorSheetProps> = ({
               </button>
             </div>
 
-            {mode === 'letters' ? (
-              <div className="space-y-3">
-                {stepper(
-                  t('product.size_calc_height', 'الطول'),
-                  t('product.unit_cm', 'سم'),
-                  height,
-                  setHeight,
-                  140,
-                  210,
-                  firstFieldRef
-                )}
-                {stepper(t('product.size_calc_weight', 'الوزن'), t('product.unit_kg', 'كجم'), weight, setWeight, 35, 180)}
-              </div>
-            ) : (
+            {isShoe ? (
               <div className="space-y-3">
                 {stepper(t('product.size_calc_foot', 'طول القدم'), t('product.unit_cm', 'سم'), foot, setFoot, 20, 32, firstFieldRef)}
               </div>
-            )}
-
-            {mode === 'letters' && result && (
-              <div className={`mt-4 rounded-2xl border p-4 ${field}`}>
-                {result.kind === 'outside' || !result.size ? (
-                  <p className="text-sm font-bold">
-                    {t('product.size_calc_outside', 'مقاسات الموديل ده مش داخلة في جدول المقاسات المتاح، كلمنا على واتساب ونظبطه معاك.')}
-                  </p>
-                ) : (
-                  <>
-                    <p className={`text-[11px] font-bold mb-1 ${muted}`}>
-                      {result.kind === 'largest'
-                        ? t('product.size_calc_largest', 'أكبر مقاس متاح')
-                        : result.kind === 'smallest'
-                          ? t('product.size_calc_smallest', 'أصغر مقاس متاح')
-                          : result.kind === 'nearest' || result.adjusted
-                            ? t('product.size_calc_nearest', 'أقرب مقاس متاح')
-                            : t('product.size_calc_your', 'مقاسك المقترح')}
-                    </p>
-                    <p className="text-3xl font-black leading-none">{result.size}</p>
-
-                    {result.outOfStock && (
-                      <p className="text-xs font-semibold text-amber-500 mt-2">
-                        {result.inStockSize
-                          ? t('product.size_calc_oos_alt', 'المقاس ده مش متوفر دلوقتي. أقرب مقاس متوفر: ') + result.inStockSize
-                          : t('product.size_calc_oos', 'المقاس ده مش متوفر دلوقتي.')}
-                      </p>
-                    )}
-
-                    {result.heightCaution && (
-                      <p className={`text-[11px] mt-2 ${muted}`}>
-                        {result.heightUpgrade
-                          ? t('product.size_calc_tall', 'طولك طويل على الوزن ده، جرّب مقاس أكبر: ') + result.heightUpgrade
-                          : t('product.size_calc_tall_plain', 'طولك طويل على الوزن ده، خد المقاس الأكبر لو متاح.')}
-                      </p>
-                    )}
-
-                    <p className={`text-[10px] mt-2 ${muted}`}>
-                      {result.exactChart
-                        ? t('product.size_calc_source_own', 'حسب جدول المورد للموديل ده.')
-                        : t('product.size_calc_source_default', 'تقدير من جدول مقاسات المورد.')}
-                    </p>
-                  </>
-                )}
+            ) : (
+              <div className="space-y-3">
+                {stepper(t('product.size_calc_height', 'الطول'), t('product.unit_cm', 'سم'), height, setHeight, 140, 210, firstFieldRef)}
+                {stepper(t('product.size_calc_weight', 'الوزن'), t('product.unit_kg', 'كجم'), weight, setWeight, 35, 180)}
               </div>
             )}
 
-            {mode === 'shoes' && shoeSize && (
+            {result && (
               <div className={`mt-4 rounded-2xl border p-4 ${field}`}>
                 <p className={`text-[11px] font-bold mb-1 ${muted}`}>
-                  {shoeSize.adjusted
-                    ? t('product.size_calc_nearest', 'أقرب مقاس متاح')
-                    : t('product.size_calc_your', 'مقاسك المقترح')}
+                  {result.atTop
+                    ? t('product.size_calc_largest', 'أكبر مقاس متاح')
+                    : result.atBottom
+                      ? t('product.size_calc_smallest', 'أصغر مقاس متاح')
+                      : result.adjusted
+                        ? t('product.size_calc_nearest', 'أقرب مقاس متاح')
+                        : t('product.size_calc_your', 'مقاسك المقترح')}
                 </p>
-                <p className="text-3xl font-black leading-none">{shoeSize.size}</p>
-                {shoeSize.outOfStock && (
+                <p className="text-3xl font-black leading-none">{result.size}</p>
+
+                {result.outOfStock && (
                   <p className="text-xs font-semibold text-amber-500 mt-2">
-                    {t('product.size_calc_oos', 'المقاس ده مش متوفر دلوقتي.')}
+                    {result.inStockSize
+                      ? t('product.size_calc_oos_alt', 'المقاس ده مش متوفر دلوقتي. أقرب مقاس متوفر: ') + result.inStockSize
+                      : t('product.size_calc_oos', 'المقاس ده مش متوفر دلوقتي.')}
                   </p>
                 )}
+
                 <p className={`text-[10px] mt-2 ${muted}`}>
-                  {t('product.size_calc_source_shoes', 'من طول القدم إلى مقاس EU.')}
+                  {t('product.size_calc_source_default', 'تقدير من جدول مقاسات المتجر.')}
                 </p>
               </div>
             )}
@@ -322,7 +331,7 @@ export const SizeCalculatorSheet: React.FC<SizeCalculatorSheetProps> = ({
               type="button"
               onClick={apply}
               disabled={!pickable}
-              className={`w-full mt-4 h-13 py-3.5 rounded-2xl font-black text-sm transition-colors ${
+              className={`w-full mt-4 py-3.5 rounded-2xl font-black text-sm transition-colors ${
                 pickable
                   ? isDark
                     ? 'bg-[#f5f2eb] text-[#0d0d10]'
@@ -332,7 +341,7 @@ export const SizeCalculatorSheet: React.FC<SizeCalculatorSheetProps> = ({
                     : 'bg-black/5 text-neutral-400'
               }`}
             >
-              {chosenOut && result?.inStockSize
+              {result?.outOfStock && result?.inStockSize
                 ? t('product.size_calc_pick_alt', 'اختر أقرب مقاس متوفر')
                 : t('product.size_calc_pick', 'اختر المقاس ده')}
             </button>

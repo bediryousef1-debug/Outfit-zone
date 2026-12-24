@@ -32,6 +32,7 @@ import {
 } from '../utils/constants';
 import { VariantSelector } from '../components/product/VariantSelector';
 import { SizeCalculatorSheet } from '../components/product/SizeCalculatorSheet';
+import { SHOES_CATEGORY_ID } from '../utils/pairsOffer';
 import { getLocalizedFabricDetails, getLocalizedProductDescription } from '../utils/productCopy';
 import { resolveImageUrl, getResponsiveImageSrcSet } from '../utils/imageHelper';
 
@@ -556,6 +557,17 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
     : null;
 
   const variants = isBundle && bundleVariant ? [bundleVariant] : baseVariants;
+
+  // Foot length is a shoe question and only a shoe question: trousers carry
+  // numeric sizes too, and asking for a foot length for a pair of trousers is
+  // the wrong question. The category decides, not the shape of the label.
+  const isShoeCategory = Boolean(
+    product &&
+      (product.category_id === SHOES_CATEGORY_ID ||
+        product.category?.id === SHOES_CATEGORY_ID ||
+        product.category?.slug === 'shoes' ||
+        product.category?.name === 'أحذية')
+  );
 
   // A product whose only "size" is a placeholder (perfumes, bags, wallets) gets
   // no size selector at all: the single variant is picked for the customer.
@@ -1426,12 +1438,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
             <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 pt-1">
               <SizeCalculatorSheet
                 variants={variants}
-                copyText={[
-                  getLocalizedProductDescription(product, 'ar'),
-                  getLocalizedProductDescription(product, 'en'),
-                  getLocalizedFabricDetails(product, 'ar'),
-                  getLocalizedFabricDetails(product, 'en'),
-                ]}
+                isShoe={isShoeCategory}
                 onSelectSize={handleSelectSize}
               />
 
