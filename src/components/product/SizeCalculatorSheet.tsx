@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Ruler, X, Minus, Plus } from 'lucide-react';
 import { ProductVariant } from '../../types';
 import { useLanguage } from '../../context/LanguageContext';
@@ -196,7 +197,7 @@ export const SizeCalculatorSheet: React.FC<SizeCalculatorSheetProps> = ({
         {t('product.size_calc', 'حاسبة المقاسات')}
       </button>
 
-      {open && (
+      {open && createPortal(
         <div
           className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center"
           role="dialog"
@@ -336,7 +337,8 @@ export const SizeCalculatorSheet: React.FC<SizeCalculatorSheetProps> = ({
                 : t('product.size_calc_pick', 'اختر المقاس ده')}
             </button>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );
