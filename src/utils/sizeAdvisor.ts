@@ -190,6 +190,31 @@ export function resolveSize(
           pool[0]
         );
       }
+    } else if (kind === 'shoe' && isNumericSize(estimate) && numericSizes.length > 0) {
+      // A numeric estimate on a numeric ladder compares numbers. The letter
+      // ladder below cannot place a size above its own top, so a 33 cm foot on
+      // a product that sells 41 to 45 used to land on 41, the smallest size the
+      // product has, instead of 45, the largest.
+      const target = Number(normaliseSize(estimate));
+      const top = numericSizes[numericSizes.length - 1];
+      const bottom = numericSizes[0];
+      if (target > Number(normaliseSize(top))) {
+        chosen = top;
+        atTop = true;
+        adjusted = false;
+      } else if (target < Number(normaliseSize(bottom))) {
+        chosen = bottom;
+        atBottom = true;
+        adjusted = false;
+      } else {
+        chosen = numericSizes.reduce(
+          (best, s) =>
+            Math.abs(Number(normaliseSize(s)) - target) < Math.abs(Number(normaliseSize(best)) - target)
+              ? s
+              : best,
+          numericSizes[0]
+        );
+      }
     } else {
       // A numeric ladder: place the estimate by its position on the standard
       // letter ladder rather than inventing a measurement.

@@ -721,7 +721,10 @@ html.dark .oz-wire-step-tab {
 @media (min-width: 640px) {
   .oz-wire-pills-wrap {
     max-width: none;
-    padding: 0 0 10px 10px;
+    /* The hero's 30px radius clipped the outermost pill's tip by 1.6px where
+       the block sits in the corner. 8px of top padding clears the curve and
+       matches the phone. */
+    padding: 8px 0 10px 10px;
     border-bottom-left-radius: 24px;
   }
   .oz-wire-pills-scroll {

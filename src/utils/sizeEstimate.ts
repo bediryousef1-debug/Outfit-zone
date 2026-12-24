@@ -126,7 +126,12 @@ export function estimateShoe(footCm: number): ShoeEstimate | null {
     }
     previous = limit;
   }
-  return { size: '46+', edges: [] };
+  // Above the table's last limit the answer is the top size it covers, not the
+  // string '46+': the ladder resolver compares sizes numerically, and '46+' is
+  // not a number, so it used to fall through to the bottom of the item's ladder
+  // and answer 38 for a 33 cm foot. The edge flag keeps the "or above" meaning
+  // in the panel's explanation.
+  return { size: '46', edges: [{ on: 'measure', side: 'up' }] };
 }
 
 /** Shoe size from foot length in cm, rounded to the nearest common EU size. */
