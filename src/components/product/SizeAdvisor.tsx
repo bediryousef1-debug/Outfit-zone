@@ -239,7 +239,7 @@ const COPY = {
     nearest: (a: string, b: string) => `المقاس ${iso(a)} مش موجود في الموديل ده، فأقرب مقاس بنبيعه هو ${iso(b)}.`,
     oosWhy: (a: string, b: string) => `المقاس ${iso(a)} مش متوفر دلوقتي، وأقرب مقاس متوفر هو ${iso(b)}.`,
     oosNone: (a: string) => `المقاس ${iso(a)} مش متوفر دلوقتي.`,
-    fits: (s: string) => `${iso(s)} هو الأنسب لقصّة الموديل ده على طولك ووزنك.`,
+    fits: (s: string) => `${iso(s)} هو الأنسب لقصّة الموديل ده على وزنك.`,
     chartWhy: (s: string) => `${iso(s)} هو المقاس اللي جدول مقاسات المورد بيحدده لوزنك.`,
     chartGuide:
       'ده جدول مقاسات المورد للموديل ده، مش تقدير من عندنا. القياسات بالسنتيمتر، وراجع جدول المقاسات في صفحة المنتج قبل الطلب.',
@@ -299,7 +299,7 @@ const COPY = {
     nearest: (a: string, b: string) => `This item does not come in ${a}, so the closest size it sells is ${b}.`,
     oosWhy: (a: string, b: string) => `Size ${a} is out of stock right now, and the closest size in stock is ${b}.`,
     oosNone: (a: string) => `Size ${a} is out of stock right now.`,
-    fits: (s: string) => `${s} is the best fit for the way this piece is cut, on your height and weight.`,
+    fits: (s: string) => `${s} is the best fit for the way this piece is cut, on your weight.`,
     chartWhy: (s: string) => `${s} is the size this item's supplier chart gives for your weight.`,
     chartGuide:
       "This is the supplier's own chart for this item, not an estimate of ours. Measurements are in cm; check the product page before ordering.",
