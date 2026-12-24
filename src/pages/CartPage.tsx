@@ -26,7 +26,7 @@ interface CartPageProps {
 }
 
 export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
-  const { items, removeItem, updateQuantity, subtotal, pairsOffer, itemDiscount } = useCart();
+  const { items, removeItem, updateQuantity, subtotal, pairsOffer, pairsPausedBySale, itemDiscount } = useCart();
   const { priceView } = useSale();
   const { settings } = useStore();
   const { t, language, isRtl } = useLanguage();
@@ -462,6 +462,14 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
                 <span className="font-mono-numbers tabular-nums font-semibold">
                   -{formatPrice(pairsOffer.discount, language)}
                 </span>
+              </div>
+            )}
+
+            {pairsPausedBySale && (
+              <div className="text-[11px] leading-relaxed text-neutral-400">
+                {language === 'ar'
+                  ? 'عرض «اشتري اتنين وخد 10%» متوقف أثناء عرض نهاية العام، الأسعار بالفعل بأقل سعر. يرجع بعد انتهاء العرض.'
+                  : 'Buy 2 get 10% is paused during the year-end sale, prices are already at their lowest. It returns when the sale ends.'}
               </div>
             )}
 

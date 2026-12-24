@@ -40,7 +40,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
 }) => {
   const { t, isRtl, language } = useLanguage();
   const BackIcon = isRtl ? ArrowRight : ArrowLeft;
-  const { items, subtotal, clearCart, removeItem, updateQuantity, pairsOffer, itemDiscount } = useCart();
+  const { items, subtotal, clearCart, removeItem, updateQuantity, pairsOffer, pairsPausedBySale, itemDiscount } = useCart();
   const { settings } = useStore();
   const { isDark } = useTheme();
 
@@ -1148,6 +1148,16 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                   <span>{t('cart.pairs_offer', 'اشتري اتنين وخد 10%')}</span>
                   <span className="font-mono-numbers">
                     -{formatPrice(pairsOffer.discount, language)}
+                  </span>
+                </div>
+              )}
+
+              {pairsPausedBySale && (
+                <div className="flex justify-between text-[11px] leading-relaxed text-neutral-400">
+                  <span>
+                    {language === 'ar'
+                      ? 'عرض «اشتري اتنين وخد 10%» متوقف أثناء عرض نهاية العام، الأسعار بالفعل بأقل سعر. يرجع بعد انتهاء العرض.'
+                      : 'Buy 2 get 10% is paused during the year-end sale, prices are already at their lowest. It returns when the sale ends.'}
                   </span>
                 </div>
               )}

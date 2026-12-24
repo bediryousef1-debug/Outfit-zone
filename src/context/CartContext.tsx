@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { CartItem, Product, ProductVariant } from '../types';
-import { computePairsOffer, PairsOffer } from '../utils/pairsOffer';
+import { computePairsOffer, EMPTY_PAIRS_OFFER, PairsOffer } from '../utils/pairsOffer';
 import { useLanguage } from './LanguageContext';
 import { useSale } from './SaleContext';
 
@@ -21,6 +21,8 @@ interface CartContextType {
   subtotal: number;
   /** اشتري اتنين وخد 10% — 10% off the cheaper pair, shoes only. */
   pairsOffer: PairsOffer;
+  /** True when a sale is live and the pairs offer would otherwise have applied: it is paused for the sale. */
+  pairsPausedBySale: boolean;
   /** Money the pairs offer takes off one cart line (by variant id). */
   itemDiscount: (variantId: string) => number;
   isCartOpen: boolean;
@@ -79,7 +81,7 @@ function loadStoredCart(): CartItem[] {
 
 export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { t } = useLanguage();
-  const { priceView } = useSale();
+  const { priceView, live: saleLive } = useSale();
 
   const [items, setItems] = useState<CartItem[]>(loadStoredCart);
   // Always holds the latest committed cart so addItem can compute its result
@@ -207,7 +209,13 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const subtotal = pricedItems.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
 
   // اشتري اتنين وخد 10%: shoes only, the cheaper pair of every two, automatic.
-  const pairsOffer = React.useMemo(() => computePairsOffer(pricedItems), [pricedItems]);
+  // While a sale runs the prices are already at the supplier floor, so a further
+  // discount would take the order below cost - and the stored order never carried
+  // this discount anyway, so the cart would promise a total the order does not have.
+  // Same rule as coupons: paused for the whole window, back on by itself after it.
+  const rawPairsOffer = React.useMemo(() => computePairsOffer(pricedItems), [pricedItems]);
+  const pairsOffer = saleLive ? EMPTY_PAIRS_OFFER : rawPairsOffer;
+  const pairsPausedBySale = saleLive && rawPairsOffer.discount > 0;
   const itemDiscount = useCallback(
     (variantId: string) => pairsOffer.byVariant[variantId] || 0,
     [pairsOffer]
@@ -224,6 +232,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         itemCount,
         subtotal,
         pairsOffer,
+        pairsPausedBySale,
         itemDiscount,
         isCartOpen,
         setIsCartOpen,
