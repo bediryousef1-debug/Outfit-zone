@@ -842,10 +842,10 @@ export const LanguageProvider: React.FC<{
   const [language, setLanguageState] =
     useState<Language>(getInitialLanguage);
 
-  // Direction is decided once, here, from the active language: Arabic reads right-to-left,
-  // English left-to-right. Nothing below sets its own direction, so the page flips as one
-  // document instead of each component deciding for itself and breaking in patches.
-  const direction: 'rtl' | 'ltr' = language === 'ar' ? 'rtl' : 'ltr';
+  // The owner's rule for every design of his: direction is locked to RTL, in both languages.
+  // It is set once here, on the document, and nothing below overrides it, so the page reads as
+  // one document instead of a dozen containers each deciding a direction of their own.
+  const direction: 'rtl' | 'ltr' = 'rtl';
 
   const isRtl = language === 'ar';
 
@@ -872,7 +872,7 @@ export const LanguageProvider: React.FC<{
       document.documentElement.lang = language;
       localStorage.setItem('oz_lang', language);
     } catch {}
-  }, [language, direction]);
+  }, [language]);
 
   const setLanguage = (lang: Language) => {
     setLanguageState(lang);
