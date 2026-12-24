@@ -451,13 +451,15 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
       defaultSizes[size] = 5;
     });
 
+    // A colourway starts empty on purpose: it should only carry the sizes that
+    // colour actually comes in, and the row offers "+ size" for the rest.
     setVariantGroups((prev) => [
       ...prev,
       {
         color: col,
         color_hex: newColorHex || DEFAULT_COLOR_HEX,
         image_url: images[0]?.image_url || '',
-        sizes: defaultSizes,
+        sizes: {},
       },
     ]);
 
@@ -1462,30 +1464,6 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
             </div>
           )}
 
-          {pendingDeleteVariant && (
-            <div className="p-3.5 rounded-xl bg-red-950/80 border border-red-800 text-red-200 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <span>
-                هل أنت متأكد من حذف مقاس {pendingDeleteVariant.size} للون {pendingDeleteVariant.color}؟
-              </span>
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={handleConfirmDeleteVariant}
-                  className="py-1.5 px-3.5 min-h-[34px] rounded-lg bg-red-600 hover:bg-red-500 text-white font-bold transition-colors cursor-pointer"
-                >
-                  تأكيد الحذف
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPendingDeleteVariant(null)}
-                  className="py-1.5 px-3.5 min-h-[34px] rounded-lg bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-neutral-200 font-semibold transition-colors cursor-pointer"
-                >
-                  إلغاء
-                </button>
-              </div>
-            </div>
-          )}
-
           {/* Custom Size Management */}
           <div>
             <label className="block text-xs font-semibold text-neutral-300 mb-2">
@@ -1821,21 +1799,46 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
                             مقاس {size}
                           </span>
 
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setPendingDeleteVariant({
-                                color: group.color,
-                                size,
-                              })
-                            }
-                            className="px-2 py-1 rounded bg-red-950/60 hover:bg-red-900/90 border border-red-800/80 text-red-300 hover:text-white text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer"
-                            title={`حذف مقاس ${size} من لون ${group.color}`}
-                            aria-label={`حذف مقاس ${size} من لون ${group.color}`}
-                          >
-                            <Trash2 className="w-3 h-3" />
-                            <span>حذف</span>
-                          </button>
+                          {pendingDeleteVariant &&
+                          pendingDeleteVariant.color === group.color &&
+                          pendingDeleteVariant.size === size ? (
+                            <span className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={handleConfirmDeleteVariant}
+                                className="px-2 py-1 rounded bg-red-600 hover:bg-red-500 text-white text-[11px] font-bold transition-colors cursor-pointer"
+                                title={`تأكيد حذف مقاس ${size} من لون ${group.color}`}
+                                aria-label={`تأكيد حذف مقاس ${size} من لون ${group.color}`}
+                              >
+                                تأكيد
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setPendingDeleteVariant(null)}
+                                className="px-2 py-1 rounded bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-neutral-200 text-[11px] font-bold transition-colors cursor-pointer"
+                                title={`إلغاء حذف مقاس ${size} من لون ${group.color}`}
+                                aria-label={`إلغاء حذف مقاس ${size} من لون ${group.color}`}
+                              >
+                                إلغاء
+                              </button>
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setPendingDeleteVariant({
+                                  color: group.color,
+                                  size,
+                                })
+                              }
+                              className="px-2 py-1 rounded bg-red-950/60 hover:bg-red-900/90 border border-red-800/80 text-red-300 hover:text-white text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                              title={`حذف مقاس ${size} من لون ${group.color}`}
+                              aria-label={`حذف مقاس ${size} من لون ${group.color}`}
+                            >
+                              <Trash2 className="w-3 h-3" />
+                              <span>حذف</span>
+                            </button>
+                          )}
                         </div>
 
                         <div className="flex items-center gap-2">
