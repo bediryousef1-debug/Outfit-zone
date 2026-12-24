@@ -857,7 +857,7 @@ html.oz-reveal-ready [data-reveal] {
    only: no layout, no paint, nothing on the main thread per frame beyond a
    getBoundingClientRect in the same rAF the browser is already running. */
 .oz-pdp-frame {
-  transform: perspective(1400px) rotateX(var(--oz-tilt, 0deg)) translate3d(0, var(--oz-shift, 0px), 0);
+  transform: perspective(1400px) rotateX(var(--oz-tilt, 0deg)) rotateY(var(--oz-tilt-y, 0deg)) translate3d(0, var(--oz-shift, 0px), 0);
   transform-origin: 50% 50%;
   will-change: transform;
   backface-visibility: hidden;

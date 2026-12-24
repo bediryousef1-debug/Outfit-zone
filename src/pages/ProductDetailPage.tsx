@@ -168,16 +168,65 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     let raf = 0;
+    const clear = () => {
+      frame.style.setProperty('--oz-tilt', '0deg');
+      frame.style.setProperty('--oz-tilt-y', '0deg');
+      frame.style.setProperty('--oz-shift', '0px');
+    };
+
+    // A mouse can drive the tilt directly, so on a pointer that hovers the
+    // frame follows the pointer: that reads at 1280, where a gallery this tall
+    // never travels far enough on scroll to show more than a degree or two.
+    const hasPointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    if (hasPointer) {
+      let box = frame.getBoundingClientRect();
+      const measure = () => {
+        box = frame.getBoundingClientRect();
+      };
+      const move = (event: PointerEvent) => {
+        if (raf) return;
+        raf = window.requestAnimationFrame(() => {
+          raf = 0;
+          const x = (event.clientX - box.left) / (box.width || 1) - 0.5;
+          const y = (event.clientY - box.top) / (box.height || 1) - 0.5;
+          frame.style.setProperty('--oz-tilt-y', `${(x * 9).toFixed(2)}deg`);
+          frame.style.setProperty('--oz-tilt', `${(-y * 6).toFixed(2)}deg`);
+          frame.style.setProperty('--oz-shift', '0px');
+        });
+      };
+      const leave = () => {
+        if (raf) {
+          window.cancelAnimationFrame(raf);
+          raf = 0;
+        }
+        clear();
+      };
+
+      frame.addEventListener('pointerenter', measure, { passive: true });
+      frame.addEventListener('pointermove', move, { passive: true });
+      frame.addEventListener('pointerleave', leave, { passive: true });
+      window.addEventListener('scroll', measure, { passive: true });
+      window.addEventListener('resize', measure, { passive: true });
+      clear();
+
+      galleryCleanup.current = () => {
+        if (raf) window.cancelAnimationFrame(raf);
+        frame.removeEventListener('pointerenter', measure);
+        frame.removeEventListener('pointermove', move);
+        frame.removeEventListener('pointerleave', leave);
+        window.removeEventListener('scroll', measure);
+        window.removeEventListener('resize', measure);
+      };
+      return;
+    }
+
+    // Touch: no pointer to follow, so the frame tilts as it scrolls past.
     const update = () => {
       raf = 0;
       const box = frame.getBoundingClientRect();
       const viewport = window.innerHeight || 1;
-      // -1 below the fold, 0 centred, +1 above it.
       const travel = (viewport + box.height) / 2;
       const progress = Math.max(-1, Math.min(1, (box.top + box.height / 2 - viewport / 2) / travel));
-      // 4.5deg and 24px: at 2.4deg the frame read as nothing at 1280, where the
-      // gallery is tall enough that its centre never travels far from the
-      // viewport centre.
       frame.style.setProperty('--oz-tilt', `${(progress * 4.5).toFixed(2)}deg`);
       frame.style.setProperty('--oz-shift', `${(progress * 24).toFixed(1)}px`);
     };
