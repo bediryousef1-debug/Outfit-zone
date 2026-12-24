@@ -5616,6 +5616,9 @@ app.put(
                   variants.map((v: any) => ({
                     product_id: id,
                     color: v.color,
+                    // The colour swatch the admin picked has to travel too, or
+                    // the fallback path resets every variant to the default hex.
+                    color_hex: v.color_hex || '#333333',
                     size: v.size,
                     stock_quantity: Number(v.stock_quantity) || 0,
                   }))

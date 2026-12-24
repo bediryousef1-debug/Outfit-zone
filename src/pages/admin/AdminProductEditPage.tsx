@@ -685,6 +685,46 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
     setIsSaving(true);
 
     try {
+      // A colour name typed in the inline rename box has to travel with this
+      // save. Its own small button is easy to miss, and when it was missed the
+      // save rewrote every variant with the old colour and the typed name was
+      // silently thrown away.
+      const pendingRename = (() => {
+        if (!editingColorNameFor) return null;
+        const ar = renameAr.trim();
+        const en = renameEn.trim();
+        if (!ar && !en) return null;
+        const next = formatColorComposite(ar, en);
+        if (!next || next === editingColorNameFor) return null;
+        return { from: editingColorNameFor, to: next };
+      })();
+
+      // On a new product the first colour group is the default "أسود كربوني".
+      // If the colour was typed into the add-colour fields instead, use it.
+      const typedNewColor = (() => {
+        if (isEditing) return null;
+        const ar = newColorInputAr.trim();
+        const en = newColorInputEn.trim();
+        if (!ar && !en) return null;
+        const next = formatColorComposite(ar, en);
+        if (!next) return null;
+        return next;
+      })();
+
+      const groupsForSave = variantGroups.map((group) => {
+        if (pendingRename && group.color === pendingRename.from) {
+          return { ...group, color: pendingRename.to };
+        }
+        if (
+          typedNewColor &&
+          variantGroups.length === 1 &&
+          group.color === 'أسود كربوني'
+        ) {
+          return { ...group, color: typedNewColor };
+        }
+        return group;
+      });
+
       const flattenedVariants: {
         color: string;
         color_hex: string;
@@ -693,7 +733,7 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
         stock_quantity: number;
       }[] = [];
 
-      variantGroups.forEach((group) => {
+      groupsForSave.forEach((group) => {
         Object.entries(group.sizes).forEach(
           ([size, quantity]) => {
             flattenedVariants.push({
@@ -739,14 +779,17 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
           // image, so the colour picked in the "colour photo" dropdown has to
           // travel with the image or the colour buttons have nothing to match.
           color:
-            variantGroups.find(
+            groupsForSave.find(
               (group) => group.image_url && group.image_url === img.image_url
             )?.color || null,
           sort_order: idx,
           is_primary: img.is_primary,
         })),
 
-        variants: isEditing && initialVariants.current === JSON.stringify(variantGroups) ? undefined : flattenedVariants,
+        variants:
+          isEditing && initialVariants.current === JSON.stringify(groupsForSave)
+            ? undefined
+            : flattenedVariants,
       };
 
       if (isEditing && productId) {
@@ -757,6 +800,13 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
       } else {
         await api.adminCreateProduct(payload);
       }
+
+      // The save carried the typed colour, so the form now matches the record.
+      setVariantGroups(groupsForSave);
+      initialVariants.current = JSON.stringify(groupsForSave);
+      setEditingColorNameFor(null);
+      setNewColorInputAr('');
+      setNewColorInputEn('');
 
       onSaved();
     } catch (err: any) {
