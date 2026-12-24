@@ -230,6 +230,118 @@ export function normalizeArabic(value: string): string {
 }
 
 /**
+ * The detail words the imported colour names put last, in the order English
+ * wants them: "أسود أبيض خطوط" is "Black with White Stripes", not "Black White
+ * Stripes". Only the English side is built here; the stored name is untouched.
+ */
+const COLOR_COMPOUND_RULES: Array<{ pattern: RegExp; detail?: string }> = [
+  { pattern: /^(.+?)\s+(?:تطعيم|مطعم)\s+(.+)$/, detail: 'Trim' },
+  { pattern: /^(.+?)\s+خطوط\s+(.+)$/, detail: 'Stripes' },
+  { pattern: /^(.+?)\s+(?:علامة|علامه)\s+(.+)$/, detail: 'Logo' },
+  { pattern: /^(.+?)\s+(?:ظهر|ضهر)\s+(.+)$/, detail: 'Back' },
+  { pattern: /^(.+?)\s+تفاصيل\s+(.+)$/, detail: 'Details' },
+  { pattern: /^(.+?)\s+خلفية\s+(.+)$/, detail: 'Background' },
+  { pattern: /^(.+?)\s+نعل\s+(.+)$/, detail: 'Sole' },
+  { pattern: /^(.+?)\s+في\s+(.+)$/ },
+];
+
+const COLOR_TRAILING_DETAILS = new Set([
+  'Trim',
+  'Logo',
+  'Stripes',
+  'Back',
+  'Rubber',
+  'Leather',
+  'Glossy',
+  'Printed',
+  'Plain',
+  'Details',
+  'Background',
+  'All Over',
+  'Text',
+  'Lace',
+  'Zip',
+  'Panel',
+  'Pattern',
+  'Dots',
+  'Reverse',
+  'Sole',
+  'Soft',
+  'Light',
+  'Dark',
+]);
+
+/** Detail words that keep the colour before them: "أبيض رصاصي خطوط" is
+ * "White with Grey Stripes". */
+const COLOR_ATTACHED_DETAILS = new Set(['Stripes', 'Trim', 'Logo', 'Back', 'Details', 'Background', 'Sole']);
+
+/** Detail words that read better before the colour: "لبني غامق" is Dark Baby Blue. */
+const COLOR_PREFIX_DETAILS = new Set(['Glossy', 'Printed', 'Reverse', 'Dark', 'Light', 'Plain']);
+
+/**
+ * Builds the English reading of a stored colour name. Recursive so that both
+ * halves of a compound ("أبيض في ذهبي وعلامة سوداء") are translated the same way.
+ */
+function translateColorToEnglish(name: string, depth = 0): string {
+  const trimmed = name.trim();
+  if (!trimmed) return '';
+  if (depth > 4) return trimmed;
+
+  const numbered = trimmed.match(/^(.*?)\s+(\d+)$/);
+  const core = numbered ? numbered[1].trim() : trimmed;
+  const suffix = numbered ? ` ${numbered[2]}` : '';
+
+  const exact = COLOR_NAME_EN[core] || COLOR_NAME_EN[normalizeArabic(core)];
+  if (exact) return exact + suffix;
+
+  const folded = COLOR_DICTIONARY[normalizeArabic(core)];
+  if (folded) return folded.en + suffix;
+
+  for (const rule of COLOR_COMPOUND_RULES) {
+    const hit = core.match(rule.pattern);
+    if (hit) {
+      const left = translateColorToEnglish(hit[1], depth + 1);
+      const right = translateColorToEnglish(hit[2], depth + 1);
+      if (!rule.detail) return `${left} with ${right}${suffix}`;
+      // "أسود خطوط سوداء" is just Black with black stripes: print it once.
+      if (left.toLowerCase() === right.toLowerCase()) return `${left} ${rule.detail}${suffix}`;
+      return `${left} with ${right} ${rule.detail}${suffix}`;
+    }
+  }
+
+  const words = core.split(/\s+/).filter(Boolean);
+  const lastWord = words[words.length - 1];
+  const trailing = COLOR_NAME_EN[lastWord] || COLOR_NAME_EN[normalizeArabic(lastWord)];
+  if (words.length > 1 && trailing && COLOR_TRAILING_DETAILS.has(trailing)) {
+    const rest = words.slice(0, -1);
+    const head = translateColorToEnglish(rest.join(' '), depth + 1);
+    if (COLOR_PREFIX_DETAILS.has(trailing)) return `${trailing} ${head}${suffix}`;
+    if (COLOR_ATTACHED_DETAILS.has(trailing) && rest.length > 1) {
+      const colour = translateColorToEnglish(rest[rest.length - 1], depth + 1);
+      const base = translateColorToEnglish(rest.slice(0, -1).join(' '), depth + 1);
+      if (colour.toLowerCase() !== base.toLowerCase()) {
+        return `${base} with ${colour} ${trailing}${suffix}`;
+      }
+    }
+    if (trailing === 'Plain') return `Plain ${head}${suffix}`;
+    return `${head} ${trailing}${suffix}`;
+  }
+
+  // Word by word, and a word repeated inside the same name is printed once.
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const word of words) {
+    const mapped = COLOR_NAME_EN[word] || COLOR_NAME_EN[normalizeArabic(word)] || null;
+    const text = mapped || word;
+    const key = text.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(text);
+  }
+  return out.join(' ') + suffix;
+}
+
+/**
  * Returns the localized color name based on the current active language.
  * Supports composite format (e.g. "أسود / Black" or "أسود|Black") and automatic translation dictionary.
  */
@@ -276,29 +388,7 @@ export function getLocalizedColorName(
   // Colours that come straight from the catalogue rows, including the spelling
   // variants the supplier list mixes (اسود / أسود, زيتى / زيتي).
   if (lang === 'en') {
-    const catalog = COLOR_NAME_EN[trimmed] || COLOR_NAME_EN[normalizeArabic(trimmed)];
-    if (catalog) return catalog;
-    const folded = COLOR_DICTIONARY[normalizeArabic(trimmed)];
-    if (folded) return folded.en;
-
-    // Compound names ("أسود بيج", "أسود LAQ-2") translate word by word, and a
-    // word repeated inside the same name is only printed once.
-    const tokens = trimmed.split(/\s+/).filter(Boolean);
-    const mapped = tokens.map(
-      (token) => COLOR_NAME_EN[token] || COLOR_NAME_EN[normalizeArabic(token)] || null
-    );
-    if (mapped.some(Boolean)) {
-      const seen = new Set<string>();
-      const words = tokens
-        .map((token, index) => mapped[index] || token)
-        .filter((word) => {
-          const key = word.toLowerCase();
-          if (seen.has(key)) return false;
-          seen.add(key);
-          return true;
-        });
-      return words.join(' ');
-    }
+    return translateColorToEnglish(trimmed);
   }
 
   return trimmed;
