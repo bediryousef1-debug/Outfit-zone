@@ -110,7 +110,9 @@ export const VariantSelector: React.FC<VariantSelectorProps> = ({
 
   return (
     <div className="space-y-5">
-      {/* 1. Color Selector */}
+      {/* 1. Color Selector - a product with a single colour has nothing to
+          choose, so the picker is not shown and the colour is already picked. */}
+      {availableColors.length > 1 && (
       <div>
         <div className="flex items-center justify-between mb-2">
           <span className="oz-label text-xs font-bold uppercase tracking-wider text-neutral-400">
@@ -170,6 +172,7 @@ export const VariantSelector: React.FC<VariantSelectorProps> = ({
           })}
         </div>
       </div>
+      )}
 
       {/* 2. Size Selector */}
       <div>
