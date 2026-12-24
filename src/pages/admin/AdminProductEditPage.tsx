@@ -62,7 +62,8 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
   const [descriptionEn, setDescriptionEn] = useState('');
   const [fabricDetails, setFabricDetails] = useState('');
   const [fabricDetailsEn, setFabricDetailsEn] = useState('');
-  const supplierUrl = fabricDetailsEn.trim().startsWith('http') ? fabricDetailsEn.trim() : '';
+  const [supplierUrl, setSupplierUrl] = useState('');
+  // The supplier link has its own column now; it used to share fabric_details_en.
   const [categoryId, setCategoryId] = useState('');
   const [price, setPrice] = useState('450');
   const [compareAtPrice, setCompareAtPrice] = useState('');
@@ -143,6 +144,7 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
             setDescriptionEn(found.description_en || '');
             setFabricDetails(found.fabric_details || '');
             setFabricDetailsEn(found.fabric_details_en || '');
+            setSupplierUrl((found as any).supplier_url || '');
             setCategoryId(found.category_id || cats[0]?.id || '');
             setPrice(String(found.price));
             setCompareAtPrice(
@@ -764,6 +766,7 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
 
         fabric_details: fabricDetails.trim(),
         fabric_details_en: fabricDetailsEn.trim(),
+        supplier_url: supplierUrl.trim(),
 
         category_id: categoryId,
         price: Number(price),
@@ -1214,7 +1217,7 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
 
           <div>
             <label className="block text-xs font-semibold text-neutral-300 mb-1.5">
-              لينك منتج Vendoor (بيظهر في صفحة الأوردر)
+              تفاصيل الخامة (English)
             </label>
 
             <input
@@ -1223,6 +1226,23 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
               value={fabricDetailsEn}
               onChange={(e) =>
                 setFabricDetailsEn(e.target.value)
+              }
+              placeholder="Imported soft nylon blend, treated against pilling..."
+              className="w-full bg-neutral-900 border border-neutral-800 rounded-lg py-2 px-3 text-xs text-white text-left focus:outline-none focus:border-white"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-neutral-300 mb-1.5">
+              لينك منتج Vendoor (بيظهر في صفحة الأوردر)
+            </label>
+
+            <input
+              type="text"
+              dir="ltr"
+              value={supplierUrl}
+              onChange={(e) =>
+                setSupplierUrl(e.target.value)
               }
               placeholder="https://aff.ven-door.com/product/1234"
               className="w-full bg-neutral-900 border border-neutral-800 rounded-lg py-2 px-3 text-xs text-white text-left focus:outline-none focus:border-white"

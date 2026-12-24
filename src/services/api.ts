@@ -2177,6 +2177,7 @@ export const api = {
             description_en: productData.description_en ?? null,
             fabric_details: productData.fabric_details,
             fabric_details_en: productData.fabric_details_en ?? null,
+            supplier_url: productData.supplier_url ?? null,
             sort_order: productData.sort_order ?? null,
             category_id: productData.category_id || null,
             price: productData.price,

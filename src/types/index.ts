@@ -100,6 +100,8 @@ export interface Product {
   is_new: boolean;
   /** Admin-set position in the storefront grid. Lower comes first; null falls to the end. */
   sort_order?: number | null;
+  /** Supplier product page. Was stored in fabric_details_en before it had its own column. */
+  supplier_url?: string | null;
   created_at?: string;
   updated_at?: string;
   category?: Category;
