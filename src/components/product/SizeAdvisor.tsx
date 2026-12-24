@@ -152,6 +152,8 @@ const ShoeFigure: React.FC<{ footCm: number; className?: string }> = ({ footCm, 
 
 export interface SizeAdvisorProduct {
   name: string;
+  /** The item's slug: it is what picks the item's own supplier size chart. */
+  slug?: string;
   imageUrl?: string;
   priceLabel?: string;
 }
@@ -238,6 +240,9 @@ const COPY = {
     oosWhy: (a: string, b: string) => `المقاس ${iso(a)} مش متوفر دلوقتي، وأقرب مقاس متوفر هو ${iso(b)}.`,
     oosNone: (a: string) => `المقاس ${iso(a)} مش متوفر دلوقتي.`,
     fits: (s: string) => `${iso(s)} هو الأنسب لقصّة الموديل ده على طولك ووزنك.`,
+    chartWhy: (s: string) => `${iso(s)} هو المقاس اللي جدول مقاسات المورد بيحدده لوزنك.`,
+    chartGuide:
+      'ده جدول مقاسات المورد للموديل ده، مش تقدير من عندنا. القياسات بالسنتيمتر، وراجع جدول المقاسات في صفحة المنتج قبل الطلب.',
     trousers: 'بنزوّد مقاس واحد على مقاس الوسط عشان البنطلون ميجيش ضيّق.',
     top: 'تيشيرتات وهوديز',
     bottom: 'بناطيل',
@@ -295,6 +300,9 @@ const COPY = {
     oosWhy: (a: string, b: string) => `Size ${a} is out of stock right now, and the closest size in stock is ${b}.`,
     oosNone: (a: string) => `Size ${a} is out of stock right now.`,
     fits: (s: string) => `${s} is the best fit for the way this piece is cut, on your height and weight.`,
+    chartWhy: (s: string) => `${s} is the size this item's supplier chart gives for your weight.`,
+    chartGuide:
+      "This is the supplier's own chart for this item, not an estimate of ours. Measurements are in cm; check the product page before ordering.",
     trousers: 'Trouser sizes are stepped up one, so they do not come out tight.',
     top: 'Tops',
     bottom: 'Trousers',
@@ -333,8 +341,19 @@ export const SizeAdvisor: React.FC<SizeAdvisorProps> = ({
   const [preference, setPreference] = useState(2);
 
   const advisor = useMemo(
-    () => advise({ kind, heightCm, weightKg, footCm, preference, isAr, variants, color }),
-    [kind, heightCm, weightKg, footCm, preference, isAr, variants, color]
+    () =>
+      advise({
+        kind,
+        heightCm,
+        weightKg,
+        footCm,
+        slug: product?.slug,
+        preference,
+        isAr,
+        variants,
+        color,
+      }),
+    [kind, heightCm, weightKg, footCm, product?.slug, preference, isAr, variants, color]
   );
 
   const ink = isDark ? 'bg-[#f5f2eb] text-[#0d0d10]' : 'bg-[#0d0d10] text-white';
@@ -368,7 +387,7 @@ export const SizeAdvisor: React.FC<SizeAdvisorProps> = ({
     } else if (resolution.atTop) lines.push(copy.largest);
     else if (resolution.atBottom) lines.push(copy.smallest);
     else if (resolution.adjusted && advisor) lines.push(copy.nearest(advisor.estimate, target));
-    else lines.push(copy.fits(target));
+    else lines.push(advisor?.chart ? copy.chartWhy(target) : copy.fits(target));
     if (resolution.stepped) lines.push(copy.trousers);
     return lines.join(' ');
   })();
@@ -755,7 +774,10 @@ export const SizeAdvisor: React.FC<SizeAdvisorProps> = ({
             </div>
           </div>
 
-          <p className={`mt-4 text-[10px] leading-relaxed ${muted}`}>{copy.guide}</p>
+          <p className={`mt-4 text-[10px] leading-relaxed ${muted}`}>
+            {advisor?.chart ? `${advisor.chart.caveat} ` : ''}
+            {advisor?.chart ? copy.chartGuide : copy.guide}
+          </p>
 
           <div className={`mt-4 ${actions}`}>
           <button

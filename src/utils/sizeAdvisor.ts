@@ -23,6 +23,7 @@ import {
   normaliseSize,
   stepUpRung,
 } from './sizeEstimate';
+import { ChartRow, SupplierSizeChart, chartForProduct, estimateFromChart } from '../data/sizeCharts';
 
 export type AdvisorKind = 'top' | 'bottom' | 'shoe';
 
@@ -274,14 +275,29 @@ export function resolveSize(
 /* The whole answer                                                    */
 /* ------------------------------------------------------------------ */
 
+export interface AdvisorChartUse {
+  supplier: string;
+  productCode: string;
+  sourceUrl: string;
+  /** The supplier's own caveat, in the reader's language. */
+  caveat: string;
+  /** The row the weight landed on: the measurements behind the answer. */
+  row: ChartRow;
+}
+
 export interface AdvisorResult {
   kind: AdvisorKind;
   ladder: AdvisorLadder;
   resolution: AdvisorResolution;
   /** The raw letter estimate before it was placed on the ladder. */
   estimate: string;
-  /** The store's own line about how the estimate was reached. */
+  /** The line about how the estimate was reached. */
   note: string;
+  /**
+   * Set only when this item's own supplier chart produced the size. Null means
+   * the store's weight rule did, and the panel says so.
+   */
+  chart: AdvisorChartUse | null;
 }
 
 export interface AdvisorInput {
@@ -289,6 +305,8 @@ export interface AdvisorInput {
   heightCm: number;
   weightKg: number;
   footCm: number;
+  /** The item's slug: which supplier chart, if any, decides the size. */
+  slug?: string | null;
   /** 0 = as close as it goes, 2 = just right, 4 = as roomy as it goes. */
   preference?: number;
   isAr: boolean;
@@ -301,6 +319,7 @@ export function advise({
   heightCm,
   weightKg,
   footCm,
+  slug,
   preference = 2,
   isAr,
   variants,
@@ -311,8 +330,27 @@ export function advise({
   let estimate: string | null = null;
   let note = '';
   let edges: Array<{ on: 'measure' | 'height'; side: 'up' | 'down' }> = [];
+  let chart: AdvisorChartUse | null = null;
 
-  if (kind === 'shoe') {
+  // The item's own supplier chart decides first. It is the only source here
+  // that describes this garment; the store's weight rule is the fallback for
+  // the products no supplier chart exists for.
+  const supplierChart: SupplierSizeChart | null = kind === 'shoe' ? null : chartForProduct(slug);
+  if (supplierChart) {
+    if (!weightKg || weightKg <= 0) return null;
+    const fromChart = estimateFromChart(supplierChart, weightKg, heightCm, isAr);
+    if (!fromChart) return null;
+    estimate = fromChart.size;
+    note = fromChart.note;
+    edges = fromChart.edges;
+    chart = {
+      supplier: supplierChart.supplier,
+      productCode: supplierChart.productCode,
+      sourceUrl: supplierChart.sourceUrl,
+      caveat: isAr ? supplierChart.caveatAr : supplierChart.caveatEn,
+      row: fromChart.row,
+    };
+  } else if (kind === 'shoe') {
     if (!footCm || footCm <= 0) return null;
     const shoe = estimateShoe(footCm);
     if (!shoe) return null;
@@ -348,5 +386,5 @@ export function advise({
   const resolution = resolveSize(estimate, ladder, kind, preferenceDelta);
   if (!resolution || !estimate) return null;
 
-  return { kind, ladder, resolution, estimate, note };
+  return { kind, ladder, resolution, estimate, note, chart };
 }

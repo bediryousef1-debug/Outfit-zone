@@ -770,6 +770,44 @@ item's own ladder. When it moves, the line reads like the reference: "بين L �
 There is no fit percentage and no per-size Room / Loose / Fitted label. Both need per-garment
 measurements, which is the next section.
 
+### Sizing from the supplier's chart (December 2026)
+
+The owner's report: the calculator "determines size from height instead of weight", and it should run on a
+size chart taken from a product the store already sells. Both halves are fixed here.
+
+**The defect.** For tops the estimate was the store's weight table with a height override: at 185 cm or
+more it added a full size, at 165 cm or less it took one away. Dragging the height slider moved the size
+by a whole step, which is what he saw. That override is gone from `estimateTopSize` - a top is now sized
+by weight alone. Trousers keep his own rule (weight decides, and height only adds one when the weight is
+already high), and shoes still use foot length.
+
+**The charts.** `src/data/sizeCharts.ts` holds the supplier charts the store actually has, keyed by
+product slug, each row carrying only what the supplier published and each chart carrying the page it was
+read from. Two products have one today, both read off Target Affiliate's own product pages in the owner's
+signed-in marketer account on 25 December 2026:
+
+| Store product | Supplier code | Chart rows |
+| --- | --- | --- |
+| هودي ميلتون قطن ساده (`hoodie-milton-cotton-plain`) | PRD-8960 | M, L, XL, 2XL - chest width, length, approximate weight range |
+| هودي رجالي سوستة كاملة (`hoodie-mens-full-zip-charcoal`) | PRD-6372 | S, M, L, XL - chest width, length, weight range, suitable height range |
+
+**The rule.** A product with a chart is sized by the chart's weight bands, and the panel quotes that size's
+chest width and length as the reason. Height is used in exactly one place: when a weight lands on the
+boundary between two rows of a chart that also publishes height ranges, the row whose height range holds
+the customer wins. On a chart with no height column - which is most of them - height changes nothing.
+Above the chart's top band the answer is its largest row and the panel says so; below the bottom, its
+smallest.
+
+**The fallback, stated honestly.** 238 of the 240 live products have no supplier chart, so they run the
+store's own weight bands, and the panel says that is what it used rather than implying a chart exists.
+Charts are per product and they do not agree on their columns (two other Target products in the catalogue
+publish no chart at all), which is why this is a table of charts and not one store-wide table: a single
+table would have to invent the missing columns.
+
+**Adding one.** Read the supplier's own chart off the product page, add an entry to `SUPPLIER_CHARTS`
+keyed by the store's slug, with `productCode`, `sourceUrl`, `readOn` and one row per size. Leave a column
+undefined when the supplier did not publish it. Never interpolate a row the supplier does not sell.
+
 ### Supplier size charts - research, December 2026
 
 Checked the supplier pages behind the live catalogue, in the account sessions, one platform at a time.

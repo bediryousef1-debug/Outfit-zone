@@ -1558,6 +1558,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 color={selectedColor}
                 product={{
                   name: getLocalizedProductName(product, language),
+                  slug: product.slug,
                   imageUrl: displayedImageUrl,
                   priceLabel: formatPrice(livePrice, language),
                 }}

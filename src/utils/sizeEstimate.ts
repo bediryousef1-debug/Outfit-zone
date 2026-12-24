@@ -54,44 +54,32 @@ function weightEdge(weightKg: number): EstimateEdge | null {
   return null;
 }
 
-/** The height nudge fires at 185 cm and 165 cm; within 2.5 cm of one is its edge. */
-function heightEdge(heightCm: number): EstimateEdge | null {
-  if (heightCm >= 185 && heightCm <= 187.5) return { on: 'height', side: 'down' };
-  if (heightCm <= 165 && heightCm >= 162.5) return { on: 'height', side: 'up' };
-  return null;
-}
-
 function clampIndex(index: number): number {
   return Math.max(0, Math.min(SIZE_ORDER.length - 1, index));
 }
 
-/** Men's tops: a coarse estimate from weight, nudged by height. */
+/**
+ * Men's tops: the size comes from the weight bands and nothing else.
+ *
+ * Height used to move this answer a full size at 185 cm and at 165 cm. The owner
+ * called that out: a size that jumps when you drag the height slider reads as if
+ * the store is sizing you from your height, and height is the weaker of the two
+ * predictors for a top. Where the store has a supplier chart for the item that
+ * chart decides instead (src/data/sizeCharts.ts); where it does not, this weight
+ * table is the answer, and height does not touch it.
+ */
 export function estimateTopSize(heightCm: number, weightKg: number, isAr: boolean): TopEstimate | null {
   if (!heightCm || !weightKg) return null;
   const size = WEIGHT_BANDS.find(([limit]) => weightKg < limit)?.[1] || 'XXL';
-  let index = SIZE_ORDER.indexOf(size);
+  const index = clampIndex(SIZE_ORDER.indexOf(size));
 
   const edges: EstimateEdge[] = [];
   const fromWeight = weightEdge(weightKg);
   if (fromWeight) edges.push(fromWeight);
-  const fromHeight = heightEdge(heightCm);
-  if (fromHeight) edges.push(fromHeight);
-
-  if (heightCm >= 185) index += 1;
-  else if (heightCm <= 165) index -= 1;
-  index = clampIndex(index);
 
   const note = isAr
-    ? heightCm >= 185
-      ? 'الطول بياخد مقاس أكبر عادةً في القصّات المظبوطة.'
-      : heightCm <= 165
-        ? 'الطول القصير بيخلي المقاس الأصغر أنسب في القصّات المظبوطة.'
-        : 'تقدير مبني على الوزن مع تعديل بسيط للطول.'
-    : heightCm >= 185
-      ? 'Taller frames usually take one size up in regular cuts.'
-      : heightCm <= 165
-        ? 'Shorter frames usually fit better one size down in regular cuts.'
-        : 'Estimate based on weight with a slight adjustment for height.';
+    ? 'تقدير من الوزن على مدى المتجر. مفيش جدول مقاسات من المورد للموديل ده.'
+    : 'Estimated from weight on the store\'s bands. No supplier size chart is stored for this item.';
   return { size: SIZE_ORDER[index], note, edges };
 }
 
