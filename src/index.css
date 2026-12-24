@@ -852,6 +852,44 @@ html.oz-reveal-ready [data-reveal] {
   }
 }
 
+/* Scroll depth on the product gallery frame. The transform is driven by one
+   scroll listener writing two custom properties, so this is compositor work
+   only: no layout, no paint, nothing on the main thread per frame beyond a
+   getBoundingClientRect in the same rAF the browser is already running. */
+.oz-pdp-frame {
+  transform: perspective(1400px) rotateX(var(--oz-tilt, 0deg)) translate3d(0, var(--oz-shift, 0px), 0);
+  transform-origin: 50% 50%;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oz-pdp-frame {
+    transform: none;
+    will-change: auto;
+  }
+}
+
+/* Cards lift out of the grid as they scroll in: the reveal observer already
+   marks them, this only adds the depth. Transform and shadow, nothing else. */
+.oz-card-depth {
+  transition: transform 600ms cubic-bezier(0.22, 0.61, 0.36, 1), box-shadow 600ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.oz-card-depth[data-revealed] {
+  transform: perspective(900px) translate3d(0, 0, 14px);
+  box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oz-card-depth,
+  .oz-card-depth[data-revealed] {
+    transition: none;
+    transform: none;
+    box-shadow: none;
+  }
+}
+
 /* Arabic in a monospace face with wide tracking loses its joins, so an Arabic
    eyebrow falls back to the normal Arabic face with no letter-spacing. */
 [dir='rtl'] .oz-eyebrow {

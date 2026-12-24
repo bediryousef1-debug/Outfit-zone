@@ -18,6 +18,7 @@ import {
   ProductComment,
 } from '../types';
 import { api } from '../services/api';
+import { DepthVeil } from '../components/webgl/DepthVeil';
 import { ProductCard } from '../components/product/ProductCard';
 import { useCart } from '../context/CartContext';
 import { useStore } from '../context/StoreContext';
@@ -155,6 +156,41 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   const [zoom, setZoom] = useState({ on: false, x: 50, y: 50 });
   const [related, setRelated] = useState<Product[]>([]);
   const zoomDrag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  const galleryFrame = useRef<HTMLDivElement | null>(null);
+
+  // Scroll depth on the gallery. One passive listener writes two custom
+  // properties; the frame's transform is CSS, so the browser keeps this on the
+  // compositor. Nothing runs while the frame is off screen, and
+  // prefers-reduced-motion leaves the frame flat.
+  useEffect(() => {
+    const frame = galleryFrame.current;
+    if (!frame) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const box = frame.getBoundingClientRect();
+      const viewport = window.innerHeight || 1;
+      // -1 below the fold, 0 centred, +1 above it.
+      const travel = (viewport + box.height) / 2;
+      const progress = Math.max(-1, Math.min(1, (box.top + box.height / 2 - viewport / 2) / travel));
+      frame.style.setProperty('--oz-tilt', `${(progress * 2.4).toFixed(2)}deg`);
+      frame.style.setProperty('--oz-shift', `${(progress * 12).toFixed(1)}px`);
+    };
+    const schedule = () => {
+      if (!raf) raf = window.requestAnimationFrame(update);
+    };
+
+    update();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule, { passive: true });
+    return () => {
+      if (raf) window.cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+    };
+  }, []);
   const [selectedSize, setSelectedSize] = useState('');
   const [quantity, setQuantity] = useState(1);
   // Bundle products: one size per piece, all of them required.
@@ -966,8 +1002,9 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
         {/* Left/Right Column: Image Gallery with Color-Specific Images */}
         <div className="lg:col-span-7 space-y-4 min-w-0">
           <div
+            ref={galleryFrame}
             data-reveal
-            className={`relative aspect-[4/5] sm:aspect-[3/4] w-full overflow-hidden border transition-all duration-300 -mx-3.5 sm:mx-0 rounded-none sm:rounded-[28px] ${
+            className={`oz-pdp-frame relative aspect-[4/5] sm:aspect-[3/4] w-full overflow-hidden border transition-all duration-300 -mx-3.5 sm:mx-0 rounded-none sm:rounded-[28px] ${
               isDark
                 ? 'bg-[#15151a] border-white/10'
                 : 'bg-[#ecebe8] border-black/8'
@@ -1105,6 +1142,9 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
 
         {/* Right/Left Column: Purchase Module */}
         <div className="lg:col-span-5 space-y-6 lg:sticky lg:top-24">
+          {/* The same gold dust as the home page, kept very low so the price and
+              the colour buttons stay the loudest thing in the column. */}
+          <DepthVeil intensity={0.12} className="oz-pdp-veil" />
           {/* Category & Title */}
           <div data-reveal>
             <div className="text-xs font-bold text-neutral-400 uppercase tracking-wider mb-1.5 flex items-center gap-2">

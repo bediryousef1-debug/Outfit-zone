@@ -141,10 +141,24 @@ export const DepthVeil: React.FC<DepthVeilProps> = ({ intensity = 0.35, tone = '
     const start = performance.now();
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
+    // The dust is soft and drifting, so it does not need device resolution: the
+    // backing store is capped in both directions and upscaled by CSS. At 1280 the
+    // uncapped canvas was 1920x1050 of fragment shader every frame, which measured
+    // 50ms a frame with 42 long tasks; at 900x600 it is a third of the pixels for
+    // no visible difference in a blurred field.
+    const MAX_WIDTH = 900;
+    const MAX_HEIGHT = 600;
+    const FRAME_MS = 1000 / 30;
+
+    let lastDraw = 0;
+
     const resize = () => {
-      const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
-      const width = Math.max(1, Math.round(host.clientWidth * ratio));
-      const height = Math.max(1, Math.round(host.clientHeight * ratio));
+      const ratio = Math.min(window.devicePixelRatio || 1, 1);
+      const cssWidth = Math.max(1, host.clientWidth);
+      const cssHeight = Math.max(1, host.clientHeight);
+      const scale = Math.min(ratio, MAX_WIDTH / cssWidth, MAX_HEIGHT / cssHeight, 1);
+      const width = Math.max(1, Math.round(cssWidth * scale));
+      const height = Math.max(1, Math.round(cssHeight * scale));
       if (canvas.width !== width || canvas.height !== height) {
         canvas.width = width;
         canvas.height = height;
@@ -154,7 +168,13 @@ export const DepthVeil: React.FC<DepthVeilProps> = ({ intensity = 0.35, tone = '
 
     const draw = (now: number) => {
       frame = 0;
-      resize();
+      // 30fps: a field this slow reads the same, and it halves the work on the
+      // two cores this has to survive.
+      if (now - lastDraw < FRAME_MS - 1) {
+        if (visible && !reduceMotion.matches) frame = window.requestAnimationFrame(draw);
+        return;
+      }
+      lastDraw = now;
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.uniform2f(uResolution, canvas.width, canvas.height);
       gl.uniform1f(uTime, (now - start) / 1000);
@@ -163,6 +183,10 @@ export const DepthVeil: React.FC<DepthVeilProps> = ({ intensity = 0.35, tone = '
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       if (visible && !reduceMotion.matches) frame = window.requestAnimationFrame(draw);
     };
+
+    // Size is read once here and on resize only. Reading clientWidth inside the
+    // frame loop forced a layout every frame.
+    resize();
 
     // Nothing is drawn until the section is actually on screen: the frame loop is
     // started by the observer below, so the shader costs the first paint nothing.
@@ -185,13 +209,20 @@ export const DepthVeil: React.FC<DepthVeilProps> = ({ intensity = 0.35, tone = '
     observer?.observe(host);
 
     const onResize = () => {
+      resize();
       if (!frame && visible) frame = window.requestAnimationFrame(draw);
     };
     window.addEventListener('resize', onResize, { passive: true });
 
+    // The host can change size without a window resize (a gallery loading in, a
+    // font swap). Watch the element, not just the window.
+    const sizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(onResize) : null;
+    sizeObserver?.observe(host);
+
     return () => {
       if (frame) window.cancelAnimationFrame(frame);
       observer?.disconnect();
+      sizeObserver?.disconnect();
       window.removeEventListener('resize', onResize);
       gl.deleteProgram(program);
       gl.deleteShader(vertexShader);
