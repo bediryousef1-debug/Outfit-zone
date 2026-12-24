@@ -74,10 +74,14 @@
             root.style.colorScheme = 'light';
           }
 
-          // Direction is locked to RTL in both languages; only the language attribute changes.
           var savedLang = localStorage.getItem('oz_lang');
-          root.dir = 'rtl';
-          root.lang = savedLang === 'en' ? 'en' : 'ar';
+          if (savedLang === 'en') {
+            root.dir = 'ltr';
+            root.lang = 'en';
+          } else {
+            root.dir = 'rtl';
+            root.lang = 'ar';
+          }
         } catch (e) {}
       })();
     </script>
