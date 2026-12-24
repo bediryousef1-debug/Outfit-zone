@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   ArrowLeft,
@@ -156,14 +156,14 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   const [zoom, setZoom] = useState({ on: false, x: 50, y: 50 });
   const [related, setRelated] = useState<Product[]>([]);
   const zoomDrag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
-  const galleryFrame = useRef<HTMLDivElement | null>(null);
-
-  // Scroll depth on the gallery. One passive listener writes two custom
-  // properties; the frame's transform is CSS, so the browser keeps this on the
-  // compositor. Nothing runs while the frame is off screen, and
-  // prefers-reduced-motion leaves the frame flat.
-  useEffect(() => {
-    const frame = galleryFrame.current;
+  // Scroll depth on the gallery. The frame only mounts once the product has
+  // loaded, so this is a callback ref: an effect that ran on mount would find
+  // nothing and never try again. One passive listener writes two custom
+  // properties; the transform itself is CSS, so it stays on the compositor.
+  const galleryCleanup = useRef<(() => void) | null>(null);
+  const attachGalleryDepth = useCallback((frame: HTMLDivElement | null) => {
+    galleryCleanup.current?.();
+    galleryCleanup.current = null;
     if (!frame) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
@@ -185,7 +185,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
     update();
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', schedule, { passive: true });
-    return () => {
+    galleryCleanup.current = () => {
       if (raf) window.cancelAnimationFrame(raf);
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', schedule);
@@ -1002,7 +1002,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
         {/* Left/Right Column: Image Gallery with Color-Specific Images */}
         <div className="lg:col-span-7 space-y-4 min-w-0">
           <div
-            ref={galleryFrame}
+            ref={attachGalleryDepth}
             data-reveal
             className={`oz-pdp-frame relative aspect-[4/5] sm:aspect-[3/4] w-full overflow-hidden border transition-all duration-300 -mx-3.5 sm:mx-0 rounded-none sm:rounded-[28px] ${
               isDark
