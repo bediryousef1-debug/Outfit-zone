@@ -142,7 +142,7 @@ export const AccountAuthPage: React.FC<Props> = ({ mode, onNavigate }) => {
   };
 
   return (
-    <div className="mx-auto w-full max-w-md px-4 py-10">
+    <div className="mx-auto w-full max-w-md px-4 py-10" dir="rtl">
       <h1 className="text-2xl font-bold text-neutral-900 dark:text-white">{titles[mode]}</h1>
       <p className="mt-2 text-sm text-neutral-500 dark:text-neutral-400">
         {isAr

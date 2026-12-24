@@ -842,9 +842,9 @@ export const LanguageProvider: React.FC<{
   const [language, setLanguageState] =
     useState<Language>(getInitialLanguage);
 
-  // The owner's rule for every design of his: direction is locked to RTL, in both languages.
-  // It is set once here, on the document, and nothing below overrides it, so the page reads as
-  // one document instead of a dozen containers each deciding a direction of their own.
+  // The application layout geometry is permanently locked to RTL across both Arabic and English.
+  // This guarantees that switching language only changes text content and never reverses or
+  // mirrors the header, navbar, hero slider, product cards, buttons, drawers, or sidebar.
   const direction: 'rtl' | 'ltr' = 'rtl';
 
   const isRtl = language === 'ar';
@@ -867,8 +867,8 @@ export const LanguageProvider: React.FC<{
 
   useEffect(() => {
     try {
-      // The document carries the direction, so everything below inherits it.
-      document.documentElement.dir = direction;
+      // Keep document direction permanently locked to 'rtl' so that layout architecture is fixed
+      document.documentElement.dir = 'rtl';
       document.documentElement.lang = language;
       localStorage.setItem('oz_lang', language);
     } catch {}

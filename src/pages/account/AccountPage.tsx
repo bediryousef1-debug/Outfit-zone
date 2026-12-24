@@ -87,7 +87,7 @@ export const AccountPage: React.FC<Props> = ({ onNavigate }) => {
   }
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-10">
+    <div className="mx-auto w-full max-w-3xl px-4 py-10" dir="rtl">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-neutral-900 dark:text-white">{isAr ? 'حسابي' : 'My Account'}</h1>

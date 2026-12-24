@@ -19,29 +19,13 @@ View your app in AI Studio: https://ai.studio/apps/e12086fe-488b-4f0c-87f5-d19d3
 3. Run the app:
    `npm run dev`
 
-## Handover — one page direction, locked RTL, December 2026
+## Handover — the direction change was reverted in full, December 2026
 
-**Why:** in Arabic the page kept breaking in patches. The cause was not the locked direction, which
-is deliberate: the document is pinned to `dir="rtl"` in `LanguageContext` for both languages, and
-that is the owner's rule for every design of his. The cause was that on top of it the home bar, the
-home hero, the piece cards, the shared site header bar and five page wrappers (category, guides,
-guide, account, account auth) each forced their own `dir`, some `ltr`, some `rtl`.
-
-**What changed** (`877b35a` and its follow-up, nine files): every one of those container-level
-overrides is gone, so the page inherits the single RTL direction from the document. Direction stays
-locked RTL in English too, as he wants.
-
-**What still sets its own direction, deliberately:** content that must not flip. Phone numbers,
-emails, order numbers, Latin percentages, size numbers, the phone/code inputs, the Latin marquee,
-and the hero slide controls (always left = previous, right = next).
-
-**Verified on the live URL:** Arabic and English both report `dir=rtl`, and both read as one
-right-to-left page at 360 and 1280. One known imperfection: the home hero's small paragraph is
-positioned to a physical left edge, so in Arabic it sits at the left with right-aligned text.
-Giving the hero a proper RTL composition is design work on the home page and was left out.
-
-**Admin:** untouched. Its `dir` attributes are per-field (an Arabic text field stays RTL inside an
-English UI), which is the legitimate use.
+`877b35a` (and its follow-up) are reverted in one commit at the owner's request. The document
+direction stays locked to RTL in both languages, exactly as it was, and every per-component `dir`
+override it had removed is back: the home bar, the home hero, the piece cards, the shared site
+header bar, and the category, guides, guide, account and account-auth page wrappers. Nothing else
+changed. The home page revert (`2da2e8c`) stays.
 
 ## Handover — the home page keeps its 23 December 20:40 render, December 2026
 

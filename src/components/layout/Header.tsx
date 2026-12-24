@@ -96,6 +96,7 @@ export const Header: React.FC<HeaderProps> = ({
         <div className="max-w-[1444px] mx-auto relative">
           {/* Mobile: flush dark bar matching phone wireframe. Desktop: floating rounded pill bar */}
           <div
+            dir="ltr"
             className="h-[54px] lg:h-[60px] rounded-b-[18px] lg:rounded-full bg-[#0d0d10] dark:bg-[#141418] border-b lg:border border-transparent dark:border-white/10 text-[#f6f4ef] px-3 lg:px-2.5 lg:ps-6 flex items-center justify-between gap-2 lg:gap-4 shadow-[0_12px_32px_-16px_rgba(0,0,0,0.45)]"
           >
             {/* Zone 1: Circular OZ mark on mobile, full wordmark on desktop */}

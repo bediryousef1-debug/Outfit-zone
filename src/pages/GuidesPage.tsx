@@ -32,7 +32,7 @@ export const GuidesPage: React.FC<GuidesPageProps> = ({ onNavigate }) => {
   const guides = GUIDE_ORDER.map((slug) => (isAr ? SEO_GUIDES[slug] : SEO_GUIDES_EN[slug])).filter(Boolean);
 
   return (
-    <div className="max-w-4xl mx-auto px-2.5 sm:px-6 py-3 sm:py-10">
+    <div className="max-w-4xl mx-auto px-2.5 sm:px-6 py-3 sm:py-10" dir="rtl">
       <div data-reveal className="oz-page-hero px-5 py-6 sm:px-10 sm:py-12 mb-5 sm:mb-8">
         <DepthVeil intensity={0.2} className="oz-hero-veil" />
         <nav aria-label={isAr ? 'مسار التصفح' : 'Breadcrumb'} className="text-[11px] sm:text-xs mb-3 text-[#f5f2eb]/65">
