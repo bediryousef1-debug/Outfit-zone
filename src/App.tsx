@@ -6,8 +6,7 @@ import { ThemeProvider, useTheme } from './context/ThemeContext';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { Header } from './components/layout/Header';
-import { SaleProvider, useSale } from './context/SaleContext';
-import { SaleStrip } from './components/layout/SaleStrip';
+import { SaleProvider } from './context/SaleContext';
 import { Footer } from './components/layout/Footer';
 import { MobileBottomNav } from './components/layout/MobileBottomNav';
 import { SocialBar } from './components/layout/SocialBar';
@@ -73,7 +72,6 @@ function StorefrontScrollProgress() {
 function AppContent() {
   const { isAuthenticated, isLoading: authLoading } = useAdminAuth();
   const { content } = useStore();
-  const { live: saleLive, sale: liveSale } = useSale();
   const { itemCount, isCartOpen, setIsCartOpen } = useCart();
   const [cartDrawn, setCartDrawn] = useState(false);
   useEffect(() => { if (isCartOpen) setCartDrawn(true); }, [isCartOpen]);
@@ -471,12 +469,9 @@ function AppContent() {
       {/* Customer Header. The home page carries its own bar, drawn to the
           approved render, so the site header steps out of the way there and the
           cart moves into that bar. */}
-      {/* The home page carries its own bar, drawn to the approved render, so the
-          site header steps out of the way there and the cart moves into that
-          bar. That also means the header's sale strip never reaches the home
-          page: it is rendered here, full width, so the sale is announced on the
-          landing page like everywhere else. */}
-      {pathname === '/' && saleLive && liveSale && <SaleStrip sale={liveSale} />}
+      {/* The home page keeps the layout approved at 20:40 on 23 Dec, so the
+          site header's sale strip is not repeated above it. The sale still
+          shows on every other page and in the home page's own prices. */}
       {pathname !== '/' && (
         <Header
           itemCount={itemCount}
