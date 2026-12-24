@@ -34,14 +34,31 @@ const SaleCountdown: React.FC<{ endsAt: string }> = ({ endsAt }) => {
 
   if (remaining <= 0) return null;
 
+  const clock = `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+  const dayCount = days > 0
+    ? (language === 'en' ? `${days}d` : `${days} يوم`)
+    : '';
+
   return (
-    <span
-      dir="ltr"
-      className="font-mono-numbers tabular-nums tracking-tight text-[11px] sm:text-xs font-black"
-    >
-      {days > 0 ? days + (language === 'en' ? 'd ' : ' يوم ') : ''}
-      {pad(hours)}:{pad(minutes)}:{pad(seconds)}
-    </span>
+    <>
+      {/* The day count keeps its own direction: inside one left-to-right run the
+          Arabic unit is pushed away from its number, and the strip then reads
+          "day 11:53:51 1" instead of "1 يوم 11:53:51". */}
+      {dayCount && (
+        <span
+          dir={language === 'en' ? 'ltr' : 'rtl'}
+          className="font-mono-numbers tabular-nums tracking-tight text-[11px] sm:text-xs font-black"
+        >
+          {dayCount}
+        </span>
+      )}
+      <span
+        dir="ltr"
+        className="font-mono-numbers tabular-nums tracking-tight text-[11px] sm:text-xs font-black"
+      >
+        {clock}
+      </span>
+    </>
   );
 };
 
