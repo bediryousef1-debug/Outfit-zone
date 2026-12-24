@@ -100,9 +100,14 @@ export function parseChartFromCopy(...texts: Array<string | null | undefined>): 
   }
   if (bands.length >= 2) return dedupe(bands);
 
-  const en = new RegExp(`${sizePattern}[^0-9]{0,12}(\\d{2,3})\\s*(?:to|-|–)\\s*(\\d{2,3})\\s*(?:kg|kgs)`, 'gi');
-  while ((m = en.exec(text)) !== null) {
-    bands.push({ size: normaliseSize(m[1]), minKg: Number(m[2]), maxKg: Number(m[3]) });
+  // English copy usually writes the unit once, at the end of the list:
+  // "M fits 55 to 65 kg, L 65 to 75, XL 75 to 85". So the unit is required on
+  // the first pass and dropped on the second, only when the text says kg.
+  if (/\bkg\b/i.test(text)) {
+    const enLoose = new RegExp(`${sizePattern}[^0-9]{0,12}(\\d{2,3})\\s*(?:to|-|–)\\s*(\\d{2,3})`, 'gi');
+    while ((m = enLoose.exec(text)) !== null) {
+      bands.push({ size: normaliseSize(m[1]), minKg: Number(m[2]), maxKg: Number(m[3]) });
+    }
   }
   return bands.length >= 2 ? dedupe(bands) : null;
 }

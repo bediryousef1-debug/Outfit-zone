@@ -1427,10 +1427,10 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               <SizeCalculatorSheet
                 variants={variants}
                 copyText={[
-                  product?.description,
-                  product?.description_en,
-                  product?.fabric_details,
-                  product?.fabric_details_en,
+                  getLocalizedProductDescription(product, 'ar'),
+                  getLocalizedProductDescription(product, 'en'),
+                  getLocalizedFabricDetails(product, 'ar'),
+                  getLocalizedFabricDetails(product, 'en'),
                 ]}
                 onSelectSize={handleSelectSize}
               />
