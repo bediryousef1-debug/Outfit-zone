@@ -436,6 +436,8 @@ export interface CartQuoteLine {
   variant_id: string;
   product_id: string;
   name: string;
+  slug: string | null;
+  image_url: string | null;
   size: string | null;
   color: string | null;
   quantity: number;

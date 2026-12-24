@@ -40,7 +40,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
 }) => {
   const { t, isRtl, language } = useLanguage();
   const BackIcon = isRtl ? ArrowRight : ArrowLeft;
-  const { items, subtotal, clearCart, removeItem, updateQuantity, pairsOffer, pairsPausedBySale, itemDiscount, refreshQuote } = useCart();
+  const { items, subtotal, clearCart, removeItem, updateQuantity, pairsOffer, pairsPausedBySale, itemDiscount, refreshQuote, quotedLine } = useCart();
   const { settings } = useStore();
   const { isDark } = useTheme();
 
@@ -284,8 +284,11 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
       // If the cart is stale, update it and ask the customer to review before retrying.
       let currentProducts: any[];
       try {
+        // Ask for the product behind each variant, not the product id the cart
+        // saved: after a product is replaced in the admin the saved id points
+        // at the dead product and its variants are not in that answer.
         currentProducts = await api.getProductsByIds(
-          items.map((cartItem) => cartItem.productId),
+          items.map((cartItem) => quotedLine(cartItem.variantId)?.product_id || cartItem.productId),
           { fresh: true }
         );
       } catch {
@@ -310,25 +313,41 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
       let cartWasUpdated = false;
 
       for (const cartItem of items) {
-        const currentProduct = currentProducts.find(
-          (product: any) => String(product.id) === String(cartItem.productId)
-        );
-        const currentVariant = currentProduct?.variants?.find(
-          (variant: any) => String(variant.id) === String(cartItem.variantId)
-        );
+        const quoted = quotedLine(cartItem.variantId);
+        const displayName =
+          getLocalizedProductName(cartItem.product, language) ||
+          cartItem.product?.name ||
+          (isRtl ? 'منتج' : 'Item');
 
-        if (!currentProduct || !currentVariant) {
+        // Find the variant by its own id across the products the server just
+        // returned. The old lookup went cartItem.productId -> product -> variant,
+        // so a line whose product had been replaced was reported as unavailable
+        // and removed even though the variant still sells.
+        const liveEntry = currentProducts
+          .map((product: any) => {
+            const variant = (product.variants || []).find(
+              (entry: any) => String(entry.id) === String(cartItem.variantId)
+            );
+            return variant ? { product, variant } : null;
+          })
+          .find(Boolean) as { product: any; variant: any } | null;
+
+        // The quote is the same source the order charges from, so it is the
+        // fallback when the product payload does not carry the variant.
+        const availableStock = liveEntry
+          ? Math.max(0, Math.floor(Number(liveEntry.variant.stock_quantity) || 0))
+          : quoted
+            ? Math.max(0, Math.floor(Number(quoted.stock) || 0))
+            : null;
+        const sellable = liveEntry ? true : quoted ? quoted.available !== false : false;
+
+        if (availableStock === null || !sellable) {
           removeItem(cartItem.variantId);
-          unavailableItems.push(
-            getLocalizedProductName(cartItem.product, language) ||
-              cartItem.product?.name ||
-              (isRtl ? 'منتج' : 'Item')
-          );
+          unavailableItems.push(displayName);
           cartWasUpdated = true;
           continue;
         }
 
-        const availableStock = Math.max(0, Math.floor(Number(currentVariant.stock_quantity) || 0));
         if (availableStock < cartItem.quantity) {
           if (availableStock === 0) {
             removeItem(cartItem.variantId);
@@ -336,11 +355,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
             updateQuantity(cartItem.variantId, availableStock);
           }
           unavailableItems.push(
-            `${
-              getLocalizedProductName(cartItem.product, language) ||
-              cartItem.product?.name ||
-              (isRtl ? 'منتج' : 'Item')
-            } (${cartItem.size} / ${cartItem.color})`
+            `${displayName} (${cartItem.size} / ${cartItem.color})`
           );
           cartWasUpdated = true;
         }
@@ -371,7 +386,9 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
 
         items: items.map((i) => ({
           variant_id: i.variantId,
-          product_id: i.productId,
+          // The variant's own product, so a line whose saved copy is stale is
+          // recorded against the product that actually ships.
+          product_id: quotedLine(i.variantId)?.product_id || i.productId,
           quantity: i.quantity,
 
           // Store the product name according to the customer's language.

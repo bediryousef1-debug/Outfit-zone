@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { CartItem, Product, ProductVariant } from '../types';
 import { computePairsOffer, EMPTY_PAIRS_OFFER, PairsOffer } from '../utils/pairsOffer';
-import { api, CartQuote } from '../services/api';
+import { api, CartQuote, CartQuoteLine } from '../services/api';
 import { useLanguage } from './LanguageContext';
 import { useSale } from './SaleContext';
 
@@ -26,6 +26,12 @@ interface CartContextType {
   pairsPausedBySale: boolean;
   /** The server's own answer for what this cart costs right now, priced by variant. */
   quote: CartQuote | null;
+  /**
+   * The server's line for one cart line, by variant id. Its product_id, name,
+   * slug and image describe the product that will actually ship, which is not
+   * always the product copy the cart saved when the item was added.
+   */
+  quotedLine: (variantId: string) => CartQuoteLine | null;
   /** Re-ask the server (used after a price change was refused at submit). */
   refreshQuote: () => Promise<void>;
   /** Money the pairs offer takes off one cart line (by variant id). */
@@ -249,6 +255,12 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     [quote]
   );
 
+  const quotedLine = React.useCallback(
+    (variantId: string): CartQuoteLine | null =>
+      quote?.lines?.find((entry) => entry.variant_id === variantId) || null,
+    [quote]
+  );
+
   const pricedItems = React.useMemo(
     () =>
       items.map((item) => {
@@ -288,6 +300,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         pairsOffer,
         pairsPausedBySale,
         quote,
+        quotedLine,
         refreshQuote: async () => {
           await requestQuote();
         },

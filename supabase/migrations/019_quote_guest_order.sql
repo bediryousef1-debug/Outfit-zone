@@ -82,6 +82,7 @@ BEGIN
       pv.color,
       pv.stock_quantity,
       p.name AS product_name,
+      p.slug AS product_slug,
       p.price AS shelf_price,
       p.is_active AS product_active
     INTO v_variant
@@ -103,6 +104,17 @@ BEGIN
       'variant_id', v_variant.variant_id,
       'product_id', v_variant.product_id,
       'name', v_variant.product_name,
+      -- The live product's slug and image, so a cart line whose saved copy of
+      -- the product is out of date still links and shows the product that will
+      -- actually ship.
+      'slug', v_variant.product_slug,
+      'image_url', (
+        SELECT pi.image_url
+        FROM public.product_images pi
+        WHERE pi.product_id = v_variant.product_id
+        ORDER BY pi.is_primary DESC NULLS LAST, pi.sort_order ASC
+        LIMIT 1
+      ),
       'size', v_variant.size,
       'color', v_variant.color,
       'quantity', v_qty,

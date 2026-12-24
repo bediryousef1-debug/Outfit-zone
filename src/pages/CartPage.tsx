@@ -26,7 +26,7 @@ interface CartPageProps {
 }
 
 export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
-  const { items, removeItem, updateQuantity, subtotal, pairsOffer, pairsPausedBySale, itemDiscount } = useCart();
+  const { items, removeItem, updateQuantity, subtotal, pairsOffer, pairsPausedBySale, itemDiscount, quotedLine } = useCart();
   const { priceView } = useSale();
   const { settings } = useStore();
   const { t, language, isRtl } = useLanguage();
@@ -166,14 +166,25 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
         {/* Cart Items List */}
         <div className="lg:col-span-8 space-y-4 min-w-0">
           {items.map((item) => {
+            const quoted = quotedLine(item.variantId);
+            // The quote describes the product that will actually ship. When the
+            // cart's saved copy points at a product that was replaced in the
+            // admin, the copy's name, image and link are the old product's.
+            const identityIsStale = Boolean(
+              quoted && String(quoted.product_id) !== String(item.productId)
+            );
+            const productSlug =
+              identityIsStale && quoted?.slug ? quoted.slug : item.product.slug;
             const primaryImg = resolveImageUrl(
-              item.product.images?.[0]?.image_url
+              identityIsStale && quoted?.image_url
+                ? quoted.image_url
+                : item.product.images?.[0]?.image_url
             );
 
-            const localizedProductName = getLocalizedProductName(
-              item.product,
-              language
-            );
+            const localizedProductName =
+              identityIsStale && quoted?.name
+                ? quoted.name
+                : getLocalizedProductName(item.product, language);
 
             const localizedColor = getLocalizedColorName(
               item.color,
@@ -195,7 +206,7 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
                     className="w-20 h-24 sm:w-24 sm:h-28 object-cover rounded-[16px] bg-black/5 shrink-0 cursor-pointer"
                     onClick={() =>
                       onNavigate(
-                        `/products/${item.product.slug}`
+                        `/products/${productSlug}`
                       )
                     }
                   />
@@ -204,7 +215,7 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
                     <button
                       onClick={() =>
                         onNavigate(
-                          `/products/${item.product.slug}`
+                          `/products/${productSlug}`
                         )
                       }
                       className={`font-bold text-sm transition-colors text-start line-clamp-2 cursor-pointer ${
