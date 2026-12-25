@@ -2972,10 +2972,16 @@ app.get('/products/:slug', async (req: Request, res: Response) => {
       'width:72px;height:88px;object-fit:cover;border-radius:10px;' +
       'border:1px solid rgba(128,128,128,.28);background:rgba(128,128,128,.08);';
 
+    // Uploaded photos ship as a 1200px file with a 640px sibling. The shell is
+    // painted before the app hydrates, so its thumbs must not pull the 1200px
+    // originals into a 72px box: that alone was ~520 KB on a five-photo gallery.
+    const widthSibling = (url: string, width: number): string =>
+      url.replace(/-1200\.webp(\?|$)/, '-' + width + '.webp$1');
+
     const thumbsHtml = galleryImages
       .slice(1)
-      .map((url: string, index: number) => '<img src="' + escapeHtml(url) + '" alt="' +
-        escapeHtml(name + ' — صورة ' + (index + 2)) + '" style="' + thumbStyle + '">')
+      .map((url: string, index: number) => '<img src="' + escapeHtml(widthSibling(url, 640)) + '" alt="' +
+        escapeHtml(name + ' — صورة ' + (index + 2)) + '" loading="lazy" decoding="async" style="' + thumbStyle + '">')
       .join('');
 
     const sizeChipsHtml = sizeChips.length
@@ -3008,6 +3014,10 @@ app.get('/products/:slug', async (req: Request, res: Response) => {
       '<div style="display:flex;flex-direction:column;gap:10px">' +
       (image
         ? '<img src="' + escapeHtml(image) + '" alt="' + escapeHtml(name) +
+          (widthSibling(image, 640) !== image
+            ? '" srcset="' + escapeHtml(widthSibling(image, 640)) + ' 640w, ' + escapeHtml(image) + ' 1200w' +
+              '" sizes="(max-width:1023px) 100vw, 50vw'
+            : '') +
           '" loading="eager" fetchpriority="high" width="600" height="800" style="' +
           'width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:20px;' +
           'background:rgba(128,128,128,.08)">'
