@@ -53,6 +53,24 @@ const COLOR_SWATCH_GALLERIES = [
   'sweatshirt-round-print',
 ];
 
+// Short clips that play first in the gallery, one per product slug.
+// The still is painted first and the clip is only fetched once that still has
+// loaded, so a slow phone shows the photo instead of an empty black frame.
+const PRODUCT_VIDEOS: Record<string, string> = {
+  'tracksuit-box-fit-cotton': '/media/products/tracksuit-box-fit-540.mp4',
+};
+
+/** True on a connection where fetching a clip behind a photo would cost the visitor real money or seconds. */
+const isSlowConnection = (): boolean => {
+  if (typeof navigator === 'undefined') return false;
+  const connection = (navigator as Navigator & {
+    connection?: { saveData?: boolean; effectiveType?: string };
+  }).connection;
+  if (!connection) return false;
+  if (connection.saveData) return true;
+  return connection.effectiveType === 'slow-2g' || connection.effectiveType === '2g';
+};
+
 /**
  * Customer-facing copy only: drop any supplier line that sneaks into product
  * text, and never render a supplier URL as if it were a spec.
@@ -150,6 +168,12 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [customColorImage, setCustomColorImage] = useState<string | null>(null);
   const [selectedColor, setSelectedColor] = useState('');
+
+  // Gallery clip: the still shows first, then the clip fades in over it.
+  const [showVideo, setShowVideo] = useState(true);
+  const [stillLoaded, setStillLoaded] = useState(false);
+  const [videoPaused, setVideoPaused] = useState(false);
+  const galleryVideoRef = useRef<HTMLVideoElement | null>(null);
 
   // Tap to magnify, then drag to inspect. Kept local so the page needs no
   // library for it; without JS the gallery is still a plain image.
@@ -609,6 +633,14 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   const displayedImageUrl =
     customColorImage || currentGalleryImage.image_url;
 
+  // The clip is optional: no entry for this slug means the gallery is stills only.
+  const galleryVideoSrc = product ? PRODUCT_VIDEOS[product.slug] || null : null;
+  const galleryVideoPoster = images[0]?.image_url || displayedImageUrl;
+  const videoSlideActive = Boolean(galleryVideoSrc) && showVideo;
+  // Mount the <video> only after the still behind it has painted, and not at all
+  // on a metered or 2G connection: the photo alone is the whole gallery there.
+  const videoReady = videoSlideActive && stillLoaded && !isSlowConnection();
+
   const BUNDLE_CATEGORY_ID = '472b6e8e-6416-4ffd-828e-378fa8a5af4c';
   const isBundle = Boolean(product && product.category_id === BUNDLE_CATEGORY_ID);
 
@@ -696,6 +728,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   // Handle color selection: switch to color-specific image + clamp quantity
   const handleSelectColor = (col: string) => {
     setSelectedColor(col);
+    // A colour is always a still: picking one leaves the clip.
+    setShowVideo(false);
 
     // Switch to the photo that belongs to this colour. The gallery is
     // ordered one image per colour (colour order = order colours first
@@ -1116,6 +1150,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
             <img
               data-oz-product-main-image
               key={displayedImageUrl}
+              onLoad={() => setStillLoaded(true)}
               src={resolveImageUrl(displayedImageUrl)}
               srcSet={getResponsiveImageSrcSet(displayedImageUrl)}
               sizes="(max-width: 1023px) 100vw, 58vw"
@@ -1145,10 +1180,58 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               fetchPriority="high"
             />
 
+            {/* The clip sits over the still it was poster-framed from. It is
+                muted and inline so Android and iOS autoplay it; if autoplay is
+                refused the poster attribute shows the same photo underneath. */}
+            {videoReady && (
+              <video
+                ref={(node) => {
+                  galleryVideoRef.current = node;
+                  if (!node) return;
+                  // Autoplay can be refused without firing any event, so ask
+                  // once: a clip still paused after a moment gets its badge.
+                  window.setTimeout(() => {
+                    if (node.paused) setVideoPaused(true);
+                  }, 1200);
+                }}
+                className="absolute inset-0 w-full h-full object-cover"
+                src={galleryVideoSrc || undefined}
+                poster={resolveImageUrl(galleryVideoPoster)}
+                muted
+                loop
+                playsInline
+                autoPlay
+                preload="metadata"
+                disablePictureInPicture
+                controls={false}
+                aria-label={`${getLocalizedProductName(product, language)} — ${language === 'en' ? 'video' : 'فيديو'}`}
+                onPlaying={() => setVideoPaused(false)}
+                onPause={() => setVideoPaused(true)}
+                onCanPlay={(event) => setVideoPaused(event.currentTarget.paused)}
+                onClick={() => {
+                  const video = galleryVideoRef.current;
+                  if (!video) return;
+                  if (video.paused) void video.play().catch(() => setVideoPaused(true));
+                  else video.pause();
+                }}
+              />
+            )}
+
+            {/* Play badge: only while the clip is paused (autoplay refused, or tapped). */}
+            {videoReady && videoPaused && (
+              <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm">
+                  <svg viewBox="0 0 24 24" className="h-6 w-6 ms-0.5" fill="currentColor" aria-hidden="true">
+                    <path d="M8 5v14l11-7z" />
+                  </svg>
+                </span>
+              </span>
+            )}
+
             {/* One quiet hint, gone the moment it is used. */}
             <span
               className={`pointer-events-none absolute bottom-3 start-3 rounded-full bg-black/55 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-white/85 backdrop-blur-sm transition-opacity ${
-                zoom.on ? 'opacity-0' : 'opacity-100'
+                zoom.on || videoSlideActive ? 'opacity-0' : 'opacity-100'
               }`}
             >
               {t('product.tap_to_zoom', 'اضغط للتكبير')}
@@ -1158,8 +1241,42 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
           </div>
 
           {/* Thumbnails row */}
-          {images.length > 1 && (
+          {(images.length > 1 || galleryVideoSrc) && (
             <div className="flex gap-2.5 sm:gap-3 overflow-x-auto pb-2 scrollbar-none w-full max-w-full min-w-0">
+              {galleryVideoSrc && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowVideo(true);
+                    setZoom({ on: false, x: 50, y: 50 });
+                  }}
+                  aria-label={language === 'en' ? 'Play the video' : 'شغّل الفيديو'}
+                  className={`relative w-20 h-24 rounded-xl overflow-hidden border-2 transition-all shrink-0 cursor-pointer active:scale-95 motion-reduce:transition-none ${
+                    videoSlideActive
+                      ? isDark
+                        ? 'border-white ring-2 ring-white/30 opacity-100 scale-102'
+                        : 'border-black ring-2 ring-black/20 opacity-100 scale-102'
+                      : isDark
+                      ? 'border-neutral-800 opacity-60 hover:opacity-100'
+                      : 'border-neutral-300 opacity-60 hover:opacity-100'
+                  }`}
+                >
+                  <img
+                    src={resolveImageUrl(galleryVideoPoster).replace(/-1200\.webp/, '-640.webp')}
+                    alt={language === 'en' ? 'Video preview' : 'معاينة الفيديو'}
+                    loading="lazy"
+                    decoding="async"
+                    className="w-full h-full object-cover"
+                  />
+                  <span className="absolute inset-0 flex items-center justify-center bg-black/25">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-black">
+                      <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 ms-0.5" fill="currentColor" aria-hidden="true">
+                        <path d="M8 5v14l11-7z" />
+                      </svg>
+                    </span>
+                  </span>
+                </button>
+              )}
               {images.map((img, idx) => {
                 const isCurrent =
                   displayedImageUrl ===
@@ -1177,6 +1294,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                         idx
                       );
                       setCustomColorImage(null);
+                      setShowVideo(false);
                     }}
                     className={`relative w-20 h-24 rounded-xl overflow-hidden border-2 transition-all shrink-0 cursor-pointer active:scale-95 motion-reduce:transition-none ${
                       isCurrent
