@@ -887,3 +887,37 @@ size, chest width, length, and waist and hips where they apply, in cm. Target's 
 into it automatically; Vendoor's needs a person or a one-off pass per product, because the chart is
 either free text, an image in a Drive folder, or absent. Until that exists the panel keeps to the
 answers, the rule and the stock, and says so.
+
+
+## Handover — cart quoted by variant, December 2026
+
+**What it fixes.** The cart priced every line from its own saved copy of the product, while the order
+charged the variant. When a product is replaced or merged in the admin the variant keeps its id but the
+saved copy keeps pointing at the dead product, so a line could show one price and be charged another
+(seen on shoe-990363: 450 on the line, 430 charged). The same saved copy decided whether the line was
+still available, so those carts lost the line at checkout with "some products are no longer available".
+
+**How it works now.** `quote_guest_order(items, governorate)` in `supabase/migrations/019_quote_guest_order.sql`
+answers what the cart costs right now, keyed on variant id: it reads the variant, the product behind it and
+`effective_product_price`, and returns each line's price, stock, live product id, slug and image. `POST
+/api/cart/quote` serves it; the cart, the drawer, the cart page and checkout all read from it. On submit the
+order path re-quotes and refuses with 409 `OZ_TOTAL_CHANGED` when the total moved, and the checkout re-quotes
+and shows «الأسعار اتغيرت أثناء الطلب... لسه متسجلش أي طلب» without clearing the cart. The stock pre-check
+finds the variant by its own id and falls back to the quote line, so a line whose saved copy is stale is
+repriced rather than removed, and the order records the variant's own product id.
+
+**Verified** on a branch preview against the production database: a cart whose saved copy pointed at the
+dead product submitted at 430 with the right product recorded, and a mid-checkout price change produced the
+refusal with the cart intact and no order created. Test orders are deleted with their items, status history
+and customer row, and stock restored.
+
+**Deploy order.** Merge only after the December sale window has closed and the live site is back on shelf
+prices; the sale revert was verified first, then this branch was merged and checked on the live site with a
+real cart.
+
+**Separate job for later — migration history.** `supabase/migrations/` cannot rebuild a database from
+scratch: it holds two `001`s, two `002`s and two `007`s, no `017`, and `001_hardening.sql` expects tables
+that only exist in `supabase/schema.sql` (`public.admin_users`). A fresh clone therefore has no defined
+order to run. The fix is a baseline dump of the current schema as `000_baseline.sql` plus a manifest that
+names the order the remaining files were applied in, after which new migrations can be numbered normally.
+Do this on a quiet day, not during a sale, and check the result against production before relying on it.

@@ -13,7 +13,7 @@ interface CartDrawerProps {
 }
 
 export const CartDrawer: React.FC<CartDrawerProps> = ({ onNavigate }) => {
-  const { items, removeItem, updateQuantity, isCartOpen, setIsCartOpen, subtotal, itemCount, pairsOffer, itemDiscount } = useCart();
+  const { items, removeItem, updateQuantity, isCartOpen, setIsCartOpen, subtotal, itemCount, pairsOffer, itemDiscount, quotedLine } = useCart();
   const { settings } = useStore();
   const { t, language, isRtl } = useLanguage();
   const { isDark } = useTheme();
@@ -180,10 +180,22 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onNavigate }) => {
             </div>
           ) : (
             items.map((item) => {
-              const primaryImg = resolveImageUrl(
-                item.product?.images?.find((img) => img.is_primary)?.image_url ||
-                  item.product?.images?.[0]?.image_url
+              const quoted = quotedLine(item.variantId);
+              // Same rule as the cart page: show the product the quote says will
+              // ship, not the copy saved when the item was added.
+              const identityIsStale = Boolean(
+                quoted && String(quoted.product_id) !== String(item.productId)
               );
+              const primaryImg = resolveImageUrl(
+                identityIsStale && quoted?.image_url
+                  ? quoted.image_url
+                  : item.product?.images?.find((img) => img.is_primary)?.image_url ||
+                      item.product?.images?.[0]?.image_url
+              );
+              const displayName =
+                identityIsStale && quoted?.name
+                  ? quoted.name
+                  : getLocalizedProductName(item.product, language) || item.product?.name || '';
 
               return (
                 <div
@@ -197,7 +209,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onNavigate }) => {
                 >
                   <img
                     src={primaryImg}
-                    alt={getLocalizedProductName(item.product, language) || item.product?.name || ''}
+                    alt={displayName}
                     className={`w-16 h-20 object-cover rounded-[12px] shrink-0 ${
                       isDark ? 'bg-[#0d0d10]' : 'bg-[#dedcd7]'
                     }`}
@@ -208,7 +220,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onNavigate }) => {
                     <div>
                       <div className="flex items-start justify-between gap-2">
                         <h4 className="text-xs font-bold line-clamp-1">
-                          {getLocalizedProductName(item.product, language) || item.product?.name}
+                          {displayName}
                         </h4>
                         <button
                           type="button"

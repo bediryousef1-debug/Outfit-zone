@@ -435,6 +435,32 @@ async function fetchProductsByIds(ids: string[], options?: { fresh?: boolean }):
   return found;
 }
 
+export interface CartQuoteLine {
+  variant_id: string;
+  product_id: string;
+  name: string;
+  slug: string | null;
+  image_url: string | null;
+  size: string | null;
+  color: string | null;
+  quantity: number;
+  unit_price: number;
+  shelf_price: number;
+  line_total: number;
+  stock: number;
+  in_stock: boolean;
+  available: boolean;
+}
+
+export interface CartQuote {
+  ok: boolean;
+  errors?: string[];
+  lines: CartQuoteLine[];
+  subtotal: number;
+  shipping_fee: number | null;
+  total: number | null;
+}
+
 export interface SalePayload {
   active: boolean;
   sale: {
@@ -1438,13 +1464,41 @@ export const api = {
       !res.ok ||
       !data.success
     ) {
-      throw new Error(
+      const failure: any = new Error(
         data.error ||
           'تعذر إتمام الطلب، يرجى المحاولة مرة أخرى.'
       );
+      failure.code = data.error;
+      failure.status = res.status;
+      failure.quote = data.quote;
+      failure.actualSubtotal = data.actual_subtotal;
+      throw failure;
     }
 
     return data;
+  },
+
+  // 5b. Authoritative cart quote: what this cart costs right now, by variant id.
+  async getCartQuote(
+    items: Array<{ variant_id: string; quantity: number }>,
+    governorate?: string | null
+  ): Promise<CartQuote | null> {
+    if (!items.length) return null;
+    try {
+      const res = await fetch(`${API_BASE}/cart/quote`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items, governorate: governorate || undefined }),
+        cache: 'no-store',
+      });
+      if (!res.ok) throw new Error(`quote ${res.status}`);
+      const data = (await res.json()) as CartQuote;
+      if (!data || !Array.isArray(data.lines)) throw new Error('quote payload');
+      return data;
+    } catch (err) {
+      console.warn('Cart quote notice:', err);
+      return null;
+    }
   },
 
   // 6. Lookup Guest Order

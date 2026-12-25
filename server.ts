@@ -1329,6 +1329,58 @@ app.get(
   }
 );
 
+// 1a2. What a cart costs right now, priced by variant id.
+//
+// The cart used to price its lines from a copy of the product it saved when the
+// item was added. A product replaced or merged in the admin keeps the variant id
+// but changes the product behind it, so the cart could show one price while the
+// order was charged another. This answers with the price the order will charge.
+// Read-only: no writes, no stock movement.
+
+app.post(
+  '/api/cart/quote',
+  async (req: Request, res: Response) => {
+    if (!enforcePublicRateLimit(req, res, 'cart-quote', 120, 60 * 1000)) return;
+
+    const rawItems = Array.isArray(req.body?.items) ? req.body.items : [];
+    const items = rawItems
+      .map((item: any) => ({
+        variant_id: String(item?.variant_id || ''),
+        quantity: Math.max(0, Math.floor(Number(item?.quantity) || 0)),
+      }))
+      .filter((item: any) => item.variant_id && item.quantity > 0)
+      .slice(0, 50);
+
+    if (items.length === 0) {
+      return res.status(400).json({ ok: false, error: 'OZ_EMPTY_CART', lines: [], subtotal: 0 });
+    }
+
+    if (!supabaseClient) {
+      return res.status(503).json({ ok: false, error: 'OZ_QUOTE_UNAVAILABLE' });
+    }
+
+    const governorate = typeof req.body?.governorate === 'string' ? req.body.governorate : null;
+
+    try {
+      const { data, error } = await supabaseClient.rpc('quote_guest_order', {
+        p_items: items,
+        p_governorate: governorate,
+      });
+
+      if (error) {
+        console.error('[Quote] rpc failed:', error.message);
+        return res.status(503).json({ ok: false, error: 'OZ_QUOTE_UNAVAILABLE' });
+      }
+
+      res.set('Cache-Control', 'no-store');
+      return res.json(data);
+    } catch (err: any) {
+      console.error('[Quote] failed:', err?.message);
+      return res.status(503).json({ ok: false, error: 'OZ_QUOTE_UNAVAILABLE' });
+    }
+  }
+);
+
 // 1b. Shipping Rates per Governorate
 
 app.get(
@@ -4370,6 +4422,41 @@ app.post(
             );
           }
         }
+      }
+    }
+
+    // The cart prices itself from /api/cart/quote. If the price moved between
+    // that quote and this submit, refuse before anything is created, so the
+    // customer is shown the new price instead of being charged a different one.
+    const expectedSubtotal = Number(req.body?.expected_subtotal);
+
+    if (supabaseClient && Number.isFinite(expectedSubtotal) && expectedSubtotal >= 0) {
+      try {
+        const { data: quote, error: quoteError } = await supabaseClient.rpc('quote_guest_order', {
+          p_items: items.map((item: any) => ({
+            variant_id: item.variant_id,
+            quantity: item.quantity,
+          })),
+          p_governorate: customer.governorate,
+        });
+
+        if (!quoteError && quote && quote.subtotal !== null && quote.subtotal !== undefined) {
+          const quotedSubtotal = Number(quote.subtotal);
+
+          if (Number.isFinite(quotedSubtotal) && Math.abs(quotedSubtotal - expectedSubtotal) > 0.5) {
+            return res.status(409).json({
+              success: false,
+              error: 'OZ_TOTAL_CHANGED',
+              message: 'الأسعار اتغيرت أثناء الطلب. راجع السلة وحاول تاني.',
+              quote,
+              actual_subtotal: quotedSubtotal,
+            });
+          }
+        }
+      } catch (quoteError: any) {
+        // A failed check must not block a valid order; create_guest_order still
+        // charges the authoritative price either way.
+        console.warn('[Quote] order pre-check skipped:', quoteError?.message);
       }
     }
 
