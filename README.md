@@ -19,6 +19,58 @@ View your app in AI Studio: https://ai.studio/apps/e12086fe-488b-4f0c-87f5-d19d3
 3. Run the app:
    `npm run dev`
 
+## Handover — box-fit tracksuit: five colours, three sizes, the clip first in the gallery, December 2026
+
+**Why:** the supplier's post for the box-fit set sells five colourways and three sizes cut to weight
+ranges, and the owner filmed a short clip of it. The page carried one colour, one photo and the
+generic size list, so four of the five colourways could not be sold at all.
+
+### What changed in the code
+
+- `src/pages/ProductDetailPage.tsx`: a `PRODUCT_VIDEOS` map (slug → clip path). When a product has
+  an entry, the first still paints as usual and the `<video>` mounts only after that still fires
+  `load`, so a slow phone shows the photo and never a black box. It is muted, `playsInline`, loops,
+  has no controls, `preload="metadata"`, and the still doubles as its poster, so a refused autoplay
+  shows the photo plus a play badge. Tapping the clip pauses or resumes it; picking a colour or a
+  still thumbnail leaves the clip. On `saveData` or 2G the clip is never fetched. The clip's own
+  thumbnail is the first thumbnail in the row.
+- `server.ts` (the SEO shell painted before the app boots): its thumbnails now point at the 640px
+  sibling instead of the 1200px original and load lazily, and the hero image carries a 640/1200
+  `srcset`. Before this the shell pulled four 1200px originals into 72px boxes, about 520 KB.
+- `public/media/products/`: the clip (17 s, 540×960, H.264 main, CRF 35, no audio, faststart,
+  626 KB, cut from a 3.2 MB 720×1280 source) and four colour stills as 1200/640 WebP pairs (q75).
+
+### What changed in the data (no code)
+
+Five colours — كحلي، أخضر داكن، رمادي فاتح، أسود، بيج — each with its own photo recorded on
+`product_images.color`, so the colour buttons switch the picture. Variants are L, XL and XXL in every
+colour, at the 10-per-colour-size the catalogue already uses for dropship items; the old M/2XL/3XL
+rows are gone. Beige keeps the mirror-selfie photo it already had. Price stays 860 with 900 as the
+comparison.
+
+### Weight, cold, at 360 px
+
+| | Before | After |
+| --- | --- | --- |
+| Before the gallery clip starts | 437 KB | 761 KB |
+| Once the clip is playing | — | 1.39 MB |
+
+The extra weight before the clip is four more stills (one photo per colour); the clip itself is
+fetched only after the hero still has painted, and the thumbnails are lazy.
+
+### Not touched, on purpose
+
+Checkout, the order function, and the two-for-1680 price, which stays off the site and is handled on
+WhatsApp.
+
+### Verified on the live URL
+
+https://outfitzone-eg.vercel.app/products/tracksuit-box-fit-cotton — the clip autoplays muted and
+loops at 360 and at 1280; each of the five colour buttons switches to its own photo; L, XL and XXL
+all read as available in every colour. Not run on a real iPhone or in Safari: the clip is H.264
+main / yuv420p with faststart, which Safari plays, but that is format reasoning rather than a device
+test.
+
 ## Handover — the direction change was reverted in full, December 2026
 
 `877b35a` (and its follow-up) are reverted in one commit at the owner's request. The document
