@@ -34,6 +34,7 @@ export const SUPPLIER_COST_FLOOR: Record<string, number> = {
   'shoe-990399': 430,
   'shoe-990408': 630,
   'shoe-990410': 630,
+    'tracksuit-round-embroidered': 760,
   'shoe-990413': 480,
   'shoe-990414': 580,
   'shoe-990415': 630,
