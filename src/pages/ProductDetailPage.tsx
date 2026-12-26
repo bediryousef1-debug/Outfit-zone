@@ -58,6 +58,7 @@ const COLOR_SWATCH_GALLERIES = [
 // loaded, so a slow phone shows the photo instead of an empty black frame.
 const PRODUCT_VIDEOS: Record<string, string> = {
   'tracksuit-box-fit-cotton': '/media/products/tracksuit-box-fit-540.mp4',
+    'tracksuit-round-embroidered': '/media/products/tracksuit-round-embroidered-540.mp4',
 };
 
 /** True on a connection where fetching a clip behind a photo would cost the visitor real money or seconds. */
