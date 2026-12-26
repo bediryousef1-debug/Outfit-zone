@@ -86,6 +86,7 @@ export const SUPPLIER_COST_FLOOR: Record<string, number> = {
   'shoe-993859': 780,
   'shoe-993863': 630,
   'shoe-994019': 530,
+  'toggle-hoodie-set-black': 1200,
 };
 
 export function supplierCostFloor(slug?: string | null): number | null {
