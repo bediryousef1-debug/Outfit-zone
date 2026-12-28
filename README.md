@@ -921,3 +921,11 @@ that only exist in `supabase/schema.sql` (`public.admin_users`). A fresh clone t
 order to run. The fix is a baseline dump of the current schema as `000_baseline.sql` plus a manifest that
 names the order the remaining files were applied in, after which new migrations can be numbered normally.
 Do this on a quiet day, not during a sale, and check the result against production before relying on it.
+
+## Handover — variant-derived product claims, December 2026
+
+Colour and size lines in product descriptions are derived from the product's actual variants, not trusted from free-text copy. Colours are taken from distinct, named variant colours; stock lines include only sizes whose variant quantity is above zero. This avoids advertising a colour or size that the customer cannot select, which can create a mismatch at delivery and raise cash-on-delivery refusal or return risk. When a colour is unclear in the supplier data, do not infer it: three products still need the owner's decision on the supplier colour: `جاكت جوخ كباسين`, `سويتشيرت ميلتون شتوي`, and `بوكليت كاردونية`.
+
+The helpers live in `src/utils/productCopy.ts` (`getVariantColourLine`, `getVariantSizeLine`, and `stripVariantClaims`). `src/pages/ProductDetailPage.tsx` uses them to replace unsupported colour/size sentences with the variant-backed lines. `src/utils/constants.ts` supplies the existing localized colour names. When a claim is removed, the copy helper trims leftover edge punctuation and repeated spaces so a stray full stop does not appear before an English sentence in the RTL page layout.
+
+The earlier catalogue audit found 93 descriptions needing cleanup across 241 products, with none becoming empty. That count predates the English-label extension and is an audit result, not a final post-extension count. No catalogue values, prices, or admin behavior were changed in this code patch.
