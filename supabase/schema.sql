@@ -42,7 +42,17 @@ CREATE TABLE IF NOT EXISTS public.products (
   updated_at TIMESTAMPTZ DEFAULT timezone('utc'::text, now()) NOT NULL
 );
 
--- 4. product_images
+-- 4. product_supplier_details (admin-only; never part of the public catalogue)
+CREATE TABLE IF NOT EXISTS public.product_supplier_details (
+  product_id UUID PRIMARY KEY REFERENCES public.products(id) ON DELETE CASCADE,
+  supplier_price NUMERIC(10, 2) CHECK (supplier_price IS NULL OR supplier_price >= 0),
+  supplier_code TEXT,
+  supplier_reference TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
+);
+
+-- 5. product_images
 CREATE TABLE IF NOT EXISTS public.product_images (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   product_id UUID NOT NULL REFERENCES public.products(id) ON DELETE CASCADE,
@@ -613,6 +623,7 @@ GRANT EXECUTE ON FUNCTION public.admin_save_product(JSONB, JSONB, JSONB) TO auth
 ALTER TABLE public.admin_users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.categories ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.product_supplier_details ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.product_images ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.product_variants ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
@@ -680,6 +691,14 @@ CREATE POLICY "Admins can update products" ON public.products
 CREATE POLICY "Admins can delete products" ON public.products
   FOR DELETE TO authenticated
   USING (public.is_admin());
+
+-- 3a. Private supplier details: admins only.
+REVOKE ALL ON TABLE public.product_supplier_details FROM PUBLIC, anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.product_supplier_details TO authenticated, service_role;
+CREATE POLICY "Admins can manage product supplier details" ON public.product_supplier_details
+  FOR ALL TO authenticated
+  USING (public.is_admin())
+  WITH CHECK (public.is_admin());
 
 -- 4. product_images policies:
 CREATE POLICY "Public can view images for active products" ON public.product_images
