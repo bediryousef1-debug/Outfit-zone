@@ -55,22 +55,38 @@ const SIZE_CLAIM_RANGE = /(?:المقاسات|مقاسات|\bsizes?\b)\s+(?:من
 export function stripVariantClaims(text: string | null | undefined): string {
   const raw = String(text || '').trim();
   if (!raw) return '';
-  return raw
+
+  let removedClaim = false;
+  const cleaned = raw
     .split('\n')
     .map((line) =>
       line
         .split(/(?<=[.؟!])\s+/)
-        .filter(
-          (sentence) =>
-            !COLOUR_CLAIM.test(sentence) &&
-            !SIZE_CLAIM.test(sentence) &&
-            !SIZE_CLAIM_RANGE.test(sentence)
-        )
+        .filter((sentence) => {
+          const isClaim =
+            COLOUR_CLAIM.test(sentence) ||
+            SIZE_CLAIM.test(sentence) ||
+            SIZE_CLAIM_RANGE.test(sentence);
+          if (isClaim) removedClaim = true;
+          return !isClaim;
+        })
         .join(' ')
+        .replace(/[ \t]{2,}/g, ' ')
+        .replace(/[ \t]+([,.;:،؛!?؟])/g, '$1')
         .trim()
     )
     .filter(Boolean)
     .join('\n')
+    .trim();
+
+  if (!removedClaim) return cleaned;
+
+  // A removed final claim can leave boundary punctuation that the RTL page
+  // renders before the English sentence. Trim those edges and leftover spaces.
+  return cleaned
+    .replace(/^[\s.,;:،؛!?؟|–—·•-]+/, '')
+    .replace(/[\s.,;:،؛!?؟|–—·•-]+$/, '')
+    .replace(/[ \t]{2,}/g, ' ')
     .trim();
 }
 
