@@ -109,6 +109,14 @@ export interface Product {
   variants?: ProductVariant[];
 }
 
+/** Supplier metadata is private to the admin API, separate from public product rows. */
+export interface AdminSupplierDetails {
+  product_id: string;
+  supplier_price: number | null;
+  supplier_code: string | null;
+  supplier_reference: string | null;
+}
+
 export interface OrderItem {
   id: string;
   order_id: string;
