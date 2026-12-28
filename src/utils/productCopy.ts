@@ -1,4 +1,5 @@
-import type { Product } from '../types';
+import type { Product, ProductVariant } from '../types';
+import { getLocalizedColorName } from './constants';
 
 /**
  * The product copy in the active language.
@@ -37,4 +38,85 @@ export function getLocalizedFabricDetails(
   const stored = (product?.fabric_details_en || '').trim();
   if (stored && !looksLikeUrl(stored)) return stored;
   return arabic;
+}
+
+/**
+ * Colours and sizes are printed from the variants, never from the stored copy.
+ *
+ * The stored descriptions came from the supplier lists, so a page could promise
+ * "أسود وبرجندي" while only brown was ever imported. The page may understate
+ * what it sells, never overstate it: any sentence that states colours or sizes
+ * is dropped from the copy, and the real line is derived from the variants.
+ */
+const COLOUR_CLAIM = /(?:الألوان|اللون|ألوان|\bcolou?rs?\b)\s*[:：]/i;
+const SIZE_CLAIM = /(?:المقاسات|مقاسات|المقاس|\bsizes?\b)\s*[:：]/i;
+const SIZE_CLAIM_RANGE = /(?:المقاسات|مقاسات|\bsizes?\b)\s+(?:من|بتلبس|from|between)\b/i;
+
+export function stripVariantClaims(text: string | null | undefined): string {
+  const raw = String(text || '').trim();
+  if (!raw) return '';
+  return raw
+    .split('\n')
+    .map((line) =>
+      line
+        .split(/(?<=[.؟!])\s+/)
+        .filter(
+          (sentence) =>
+            !COLOUR_CLAIM.test(sentence) &&
+            !SIZE_CLAIM.test(sentence) &&
+            !SIZE_CLAIM_RANGE.test(sentence)
+        )
+        .join(' ')
+        .trim()
+    )
+    .filter(Boolean)
+    .join('\n')
+    .trim();
+}
+
+const SIZE_ORDER = ['XS', 'S', 'M', 'L', 'XL', '2XL', 'XXL', '3XL', 'XXXL', '4XL', '5XL', '6XL'];
+const NO_SIZE_VALUES = ['', '-', '—', 'بدون مقاس', 'بدون قياس', 'متوفر', 'مقاس واحد'];
+
+/** A colour we can honestly print. "متعدد الألوان" tells the buyer nothing, so it prints nothing. */
+const realColour = (value: string | null | undefined, lang: 'ar' | 'en'): string => {
+  const raw = String(value || '').trim();
+  if (!raw || /متعدد الألوان|multi/i.test(raw)) return '';
+  return getLocalizedColorName(raw, lang);
+};
+
+export function getVariantColourLine(
+  variants: ProductVariant[] | null | undefined,
+  lang: 'ar' | 'en'
+): string {
+  const colours = Array.from(
+    new Set((variants || []).map((variant) => realColour(variant.color, lang)).filter(Boolean))
+  );
+  if (colours.length === 0) return '';
+  if (colours.length === 1) return lang === 'en' ? `Colour: ${colours[0]}` : `اللون: ${colours[0]}`;
+  return lang === 'en' ? `Colours: ${colours.join(' / ')}` : `الألوان: ${colours.join('، ')}`;
+}
+
+export function getVariantSizeLine(
+  variants: ProductVariant[] | null | undefined,
+  lang: 'ar' | 'en'
+): string {
+  const rank = (size: string) => {
+    const index = SIZE_ORDER.indexOf(size.toUpperCase());
+    return index < 0 ? SIZE_ORDER.length : index;
+  };
+  const sizes = Array.from(
+    new Set(
+      (variants || [])
+        .filter((variant) => Number(variant.stock_quantity) > 0)
+        .map((variant) => String(variant.size || '').trim())
+        .filter((size) => !NO_SIZE_VALUES.includes(size))
+    )
+  ).sort((a, b) => rank(a) - rank(b));
+  if (sizes.length === 0) return '';
+  const first = sizes[0];
+  const last = sizes[sizes.length - 1];
+  if (sizes.length === 1) return lang === 'en' ? `Size in stock: ${first}` : `المقاس المتاح: ${first}`;
+  return lang === 'en'
+    ? `Sizes in stock: ${first} – ${last}`
+    : `المقاسات المتاحة: ${first} – ${last}`;
 }

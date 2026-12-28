@@ -34,7 +34,13 @@ import {
 import { VariantSelector } from '../components/product/VariantSelector';
 import { SizeCalculatorSheet } from '../components/product/SizeCalculatorSheet';
 import { SHOES_CATEGORY_ID } from '../utils/pairsOffer';
-import { getLocalizedFabricDetails, getLocalizedProductDescription } from '../utils/productCopy';
+import {
+  getLocalizedFabricDetails,
+  getLocalizedProductDescription,
+  getVariantColourLine,
+  getVariantSizeLine,
+  stripVariantClaims,
+} from '../utils/productCopy';
 import { resolveImageUrl, getResponsiveImageSrcSet } from '../utils/imageHelper';
 
 interface ProductDetailPageProps {
@@ -391,7 +397,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
     if (!product) return;
 
     const productName = getLocalizedProductName(product, language);
-    const descriptionText = String(product.description || '').replace(/\s+/g, ' ').trim();
+    const descriptionText = stripVariantClaims(product.description).replace(/\s+/g, ' ').trim();
     document.title = `${productName} | Outfit Zone`;
 
     let description = document.head.querySelector<HTMLMetaElement>('meta[name="description"]');
@@ -430,7 +436,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
         }
       })
       .filter((url): url is string => Boolean(url));
-    const productDescription = String(product.description || '').replace(/\s+/g, ' ').trim().slice(0, 5000);
+    const productDescription = stripVariantClaims(product.description).replace(/\s+/g, ' ').trim().slice(0, 5000);
     const hasStock = (product.variants || []).some((variant) => Number(variant.stock_quantity) > 0);
     const schema = {
       '@context': 'https://schema.org',
@@ -1770,7 +1776,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
         </div>
 
         <div className="mt-8 sm:mt-10 grid gap-8 sm:gap-10 lg:grid-cols-2 lg:gap-16">
-          {customerCopy(getLocalizedProductDescription(product, language)) && (
+          {customerCopy(stripVariantClaims(getLocalizedProductDescription(product, language))) && (
             <div data-reveal>
               <h3
                 className={`font-mono text-[11px] font-bold uppercase tracking-[0.18em] mb-3 ${
@@ -1784,8 +1790,23 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                   isDark ? 'text-neutral-300' : 'text-neutral-700'
                 }`}
               >
-                {customerCopy(getLocalizedProductDescription(product, language))}
+                {customerCopy(stripVariantClaims(getLocalizedProductDescription(product, language)))}
               </p>
+              {(() => {
+                const colourLine = getVariantColourLine(product.variants, language);
+                const sizeLine = getVariantSizeLine(product.variants, language);
+                const variantLine = [colourLine, sizeLine].filter(Boolean).join(' · ');
+                if (!variantLine) return null;
+                return (
+                  <p
+                    className={`mt-3 font-mono text-[11px] font-bold uppercase tracking-[0.14em] ${
+                      isDark ? 'text-neutral-400' : 'text-neutral-500'
+                    }`}
+                  >
+                    {variantLine}
+                  </p>
+                );
+              })()}
             </div>
           )}
 
