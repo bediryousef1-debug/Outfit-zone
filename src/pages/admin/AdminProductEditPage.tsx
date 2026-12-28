@@ -63,6 +63,9 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
   const [fabricDetails, setFabricDetails] = useState('');
   const [fabricDetailsEn, setFabricDetailsEn] = useState('');
   const [supplierUrl, setSupplierUrl] = useState('');
+  const [supplierPrice, setSupplierPrice] = useState('');
+  const [supplierCode, setSupplierCode] = useState('');
+  const [supplierReference, setSupplierReference] = useState('');
   // The supplier link has its own column now; it used to share fabric_details_en.
   const [categoryId, setCategoryId] = useState('');
   const [price, setPrice] = useState('450');
@@ -145,6 +148,11 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
             setFabricDetails(found.fabric_details || '');
             setFabricDetailsEn(found.fabric_details_en || '');
             setSupplierUrl((found as any).supplier_url || '');
+            const supplierDetails = await api.adminGetSupplierDetailsForProduct(productId);
+            const knownSupplierPrice = supplierDetails?.supplier_price ?? supplierCostFloor(found.slug);
+            setSupplierPrice(knownSupplierPrice === null ? '' : String(knownSupplierPrice));
+            setSupplierCode(supplierDetails?.supplier_code || '');
+            setSupplierReference(supplierDetails?.supplier_reference || '');
             setCategoryId(found.category_id || cats[0]?.id || '');
             setPrice(String(found.price));
             setCompareAtPrice(
@@ -672,6 +680,12 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
       return;
     }
 
+    const supplierPriceValue = supplierPrice.trim() === '' ? null : Number(supplierPrice);
+    if (supplierPriceValue !== null && (!Number.isFinite(supplierPriceValue) || supplierPriceValue < 0 || supplierPriceValue > 99999999.99)) {
+      setError('يرجى إدخال سعر مورد صحيح بالجنيه أو ترك الخانة فارغة.');
+      return;
+    }
+
     if (images.length === 0) {
       setError(
         'يرجى إضافة صورة واحدة على الأقل للموديل.'
@@ -797,13 +811,23 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
             : flattenedVariants,
       };
 
+      const supplierDetailsPayload = {
+        supplier_price: supplierPriceValue,
+        supplier_code: supplierCode.trim() || null,
+        supplier_reference: supplierReference.trim() || null,
+      };
+
       if (isEditing && productId) {
         await api.adminUpdateProduct(
           productId,
           payload
         );
+        await api.adminSaveSupplierDetails(productId, supplierDetailsPayload);
       } else {
-        await api.adminCreateProduct(payload);
+        const createdProduct = await api.adminCreateProduct(payload);
+        if (createdProduct?.id) {
+          await api.adminSaveSupplierDetails(createdProduct.id, supplierDetailsPayload);
+        }
       }
 
       // The save carried the typed colour, so the form now matches the record.
@@ -828,6 +852,11 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
       setIsSaving(false);
     }
   };
+
+  const displayedSupplierPriceValue = supplierPrice.trim() === '' ? supplierCostFloor(slug) : Number(supplierPrice);
+  const displayedSupplierPrice = displayedSupplierPriceValue !== null && Number.isFinite(displayedSupplierPriceValue)
+    ? displayedSupplierPriceValue
+    : null;
 
   if (isLoading) {
     return (
@@ -1111,37 +1140,63 @@ export const AdminProductEditPage: React.FC<AdminProductEditPageProps> = ({
               </div>
 
               <div className="sm:col-span-2 rounded-lg border border-neutral-800 bg-neutral-950/60 p-3">
-                {(() => {
-                  const floor = supplierCostFloor(slug);
-                  if (floor === null) {
-                    return (
-                      <p className="text-[11px] text-neutral-500">
-                        سعر المورد: غير مسجّل لهذا الموديل.
-                      </p>
-                    );
-                  }
-                  const atOrBelow = Number(price) <= floor;
-                  return (
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="text-[11px] text-neutral-400">
-                        الحد الأدنى لسعر المورد
-                      </span>
-                      <span className={`font-mono text-sm font-bold ${atOrBelow ? 'text-red-400' : 'text-neutral-200'}`}>
-                        {floor} ج.م
-                      </span>
-                    </div>
-                  );
-                })()}
-                {(() => {
-                  const floor = supplierCostFloor(slug);
-                  if (floor === null) return null;
-                  if (Number(price) > floor) return null;
-                  return (
-                    <p className="mt-2 text-[11px] font-semibold text-red-400">
-                      السعر الحالي عند الحد الأدنى أو أقل منه — لا تبيع تحت سعر المورد.
-                    </p>
-                  );
-                })()}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-300 mb-1.5">
+                      سعر المورد (ج.م)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      max="99999999.99"
+                      step="0.01"
+                      inputMode="decimal"
+                      placeholder="اختياري"
+                      value={supplierPrice}
+                      onChange={(e) => setSupplierPrice(e.target.value)}
+                      className="w-full bg-neutral-900 border border-neutral-800 rounded-lg py-2 px-3 text-xs text-white focus:outline-none focus:border-white font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-300 mb-1.5">
+                      كود المورد
+                    </label>
+                    <input
+                      type="text"
+                      dir="ltr"
+                      maxLength={120}
+                      placeholder="اختياري"
+                      value={supplierCode}
+                      onChange={(e) => setSupplierCode(e.target.value)}
+                      className="w-full bg-neutral-900 border border-neutral-800 rounded-lg py-2 px-3 text-xs text-white text-left focus:outline-none focus:border-neutral-700 font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-300 mb-1.5">
+                      مرجع المخزن
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={160}
+                      placeholder="اختياري"
+                      value={supplierReference}
+                      onChange={(e) => setSupplierReference(e.target.value)}
+                      className="w-full bg-neutral-900 border border-neutral-800 rounded-lg py-2 px-3 text-xs text-white focus:outline-none focus:border-neutral-700"
+                    />
+                  </div>
+                </div>
+                <p className="mt-2 text-[10px] text-neutral-500">بيانات داخلية للمخزن، لا تظهر للعملاء.</p>
+                <div className="mt-3 flex items-center justify-between gap-3 border-t border-neutral-800 pt-3">
+                  <span className="text-[11px] text-neutral-400">سعر المورد المسجّل</span>
+                  <span className={`font-mono text-sm font-bold ${displayedSupplierPrice !== null && Number(price) <= displayedSupplierPrice ? 'text-red-400' : 'text-neutral-200'}`}>
+                    {displayedSupplierPrice === null ? 'غير مسجّل' : `${displayedSupplierPrice} ج.م`}
+                  </span>
+                </div>
+                {displayedSupplierPrice !== null && Number(price) <= displayedSupplierPrice && (
+                  <p className="mt-2 text-[11px] font-semibold text-red-400">
+                    السعر الحالي عند سعر المورد أو أقل منه — لا تبيع تحته.
+                  </p>
+                )}
               </div>
 
               <div>

@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { Plus, Edit2, Archive, Trash2, Search, CheckCircle, XCircle, RefreshCw, AlertCircle, ExternalLink } from 'lucide-react';
-import { Product } from '../../types';
+import { AdminSupplierDetails, Product } from '../../types';
 import { api } from '../../services/api';
 import { formatPrice } from '../../utils/constants';
 import { resolveImageUrl } from '../../utils/imageHelper';
@@ -16,6 +16,7 @@ export const AdminProductsPage: React.FC<AdminProductsPageProps> = ({
   onEditProduct,
 }) => {
   const [products, setProducts] = useState<Product[]>([]);
+  const [supplierDetailsByProduct, setSupplierDetailsByProduct] = useState<Record<string, AdminSupplierDetails>>({});
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
@@ -34,6 +35,13 @@ export const AdminProductsPage: React.FC<AdminProductsPageProps> = ({
     try {
       const data = await api.getProducts({ admin: true });
       setProducts(data);
+      try {
+        const rows = await api.adminGetSupplierDetails();
+        setSupplierDetailsByProduct(Object.fromEntries(rows.map((row) => [row.product_id, row])));
+      } catch (detailsError: any) {
+        setSupplierDetailsByProduct({});
+        setActionError(detailsError?.message || 'تعذر تحميل بيانات المورد.');
+      }
     } catch (err: any) {
       console.error('Failed to load admin products:', err);
       setLoadError(err?.message || 'تعذر تحميل المنتجات. حاول تحديث القائمة.');
@@ -79,18 +87,21 @@ export const AdminProductsPage: React.FC<AdminProductsPageProps> = ({
       if (search) {
         const term = search.toLowerCase();
 
-        return (
+          const supplierDetails = supplierDetailsByProduct[p.id];
+          return (
           p.name.toLowerCase().includes(term) ||
           p.name_en?.toLowerCase().includes(term) ||
           p.slug.toLowerCase().includes(term) ||
           p.category?.name?.toLowerCase().includes(term) ||
-          p.category?.name_en?.toLowerCase().includes(term)
-        );
+          p.category?.name_en?.toLowerCase().includes(term) ||
+          supplierDetails?.supplier_code?.toLowerCase().includes(term) ||
+          supplierDetails?.supplier_reference?.toLowerCase().includes(term)
+          );
       }
 
       return true;
     });
-  }, [products, search, statusFilter]);
+  }, [products, supplierDetailsByProduct, search, statusFilter]);
 
   return (
     <div className="space-y-6">
@@ -284,6 +295,9 @@ export const AdminProductsPage: React.FC<AdminProductsPageProps> = ({
 
                   const rawImg = product.images?.[0]?.image_url;
                   const primaryImg = resolveImageUrl(rawImg);
+                  const supplierDetails = supplierDetailsByProduct[product.id];
+                  const supplierPrice = supplierDetails?.supplier_price ?? supplierCostFloor(product.slug);
+                  const priceAtOrBelowSupplier = supplierPrice !== null && Number(product.price) <= supplierPrice;
 
                   return (
                     <tr
@@ -333,40 +347,33 @@ export const AdminProductsPage: React.FC<AdminProductsPageProps> = ({
                       </td>
 
                       <td className="py-3 px-4 font-mono-numbers font-bold whitespace-nowrap">
-                        {(() => {
-                          const floor = supplierCostFloor(product.slug);
-                          const atOrBelow = floor !== null && Number(product.price) <= floor;
-                          return (
-                            <span
-                              className={atOrBelow ? 'text-red-400' : 'text-white'}
-                              title={atOrBelow ? 'السعر عند حد المورد أو أقل منه' : undefined}
-                            >
-                              {formatPrice(product.price)}
-                            </span>
-                          );
-                        })()}
+                        <span
+                          className={priceAtOrBelowSupplier ? 'text-red-400' : 'text-white'}
+                          title={priceAtOrBelowSupplier ? 'السعر عند سعر المورد أو أقل منه' : undefined}
+                        >
+                          {formatPrice(product.price)}
+                        </span>
                       </td>
 
                       <td className="py-3 px-4 font-mono-numbers whitespace-nowrap">
-                        {(() => {
-                          const floor = supplierCostFloor(product.slug);
-                          if (floor === null) {
-                            return (
-                              <span className="text-xs text-neutral-500" title="لا يوجد سعر مورد مسجّل لهذا الموديل">
-                                —
-                              </span>
-                            );
-                          }
-                          const atOrBelow = Number(product.price) <= floor;
-                          return (
-                            <span
-                              className={atOrBelow ? 'text-red-400 font-bold' : 'text-neutral-300'}
-                              title={atOrBelow ? 'السعر عند الحد الأدنى أو أقل — لا تبيع تحته' : 'الحد الأدنى لسعر المورد'}
-                            >
-                              {formatPrice(floor)}
-                            </span>
-                          );
-                        })()}
+                        {supplierPrice === null ? (
+                          <span className="text-xs text-neutral-500" title="لا يوجد سعر مورد مسجّل لهذا الموديل">
+                            —
+                          </span>
+                        ) : (
+                          <div className={priceAtOrBelowSupplier ? 'text-red-400 font-bold' : 'text-neutral-300'}>
+                            <div title={priceAtOrBelowSupplier ? 'السعر عند سعر المورد أو أقل — لا تبيع تحته' : 'سعر المورد'}>
+                              {formatPrice(supplierPrice)}
+                            </div>
+                            {priceAtOrBelowSupplier && <div className="text-[10px] text-red-400">لا تبيع تحته</div>}
+                          </div>
+                        )}
+                        {(supplierDetails?.supplier_code || supplierDetails?.supplier_reference) && (
+                          <div className="mt-1 text-[10px] leading-relaxed text-neutral-500">
+                            {supplierDetails.supplier_code && <div>كود: {supplierDetails.supplier_code}</div>}
+                            {supplierDetails.supplier_reference && <div>{supplierDetails.supplier_reference}</div>}
+                          </div>
+                        )}
                       </td>
 
                       <td className="py-3 px-4 whitespace-nowrap">

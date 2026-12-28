@@ -5296,6 +5296,98 @@ app.delete(
 // ADMIN: Product Management
 // ==============================================================================
 
+// Supplier cost and identifiers are kept in a private table and exposed only
+// through these authenticated admin endpoints. When the server has the anon
+// key, keep the caller's JWT on the database request so RLS also checks is_admin().
+function adminSupplierDetailsClient(req: Request) {
+  const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
+  if (supabaseUrl && supabaseAnonKey && token) {
+    return createClient(supabaseUrl, supabaseAnonKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: { headers: { Authorization: `Bearer ${token}` } },
+    });
+  }
+  return supabaseServiceKey ? supabaseClient : null;
+}
+
+app.get('/api/admin/products/supplier-details', requireAdmin, async (req: Request, res: Response) => {
+  const client = adminSupplierDetailsClient(req);
+  if (!client) return res.status(503).json({ error: 'خدمة بيانات المورد غير متاحة.' });
+  const { data, error } = await client
+    .from('product_supplier_details')
+    .select('product_id, supplier_price, supplier_code, supplier_reference');
+  if (error) {
+    console.error('[Admin supplier details] Read failed:', error);
+    return res.status(500).json({ error: 'تعذر تحميل بيانات المورد.' });
+  }
+  return res.json(data || []);
+});
+
+app.get('/api/admin/products/:id/supplier-details', requireAdmin, async (req: Request, res: Response) => {
+  const client = adminSupplierDetailsClient(req);
+  if (!client) return res.status(503).json({ error: 'خدمة بيانات المورد غير متاحة.' });
+  const { data, error } = await client
+    .from('product_supplier_details')
+    .select('product_id, supplier_price, supplier_code, supplier_reference')
+    .eq('product_id', req.params.id)
+    .maybeSingle();
+  if (error) {
+    console.error('[Admin supplier details] Read failed:', error);
+    return res.status(500).json({ error: 'تعذر تحميل بيانات المورد.' });
+  }
+  if (!data) return res.status(404).json({ error: 'لا توجد بيانات مورد مسجّلة لهذا الموديل.' });
+  return res.json(data);
+});
+
+app.put('/api/admin/products/:id/supplier-details', requireAdmin, async (req: Request, res: Response) => {
+  const client = adminSupplierDetailsClient(req);
+  if (!client) return res.status(503).json({ error: 'خدمة بيانات المورد غير متاحة.' });
+
+  const rawPrice = req.body?.supplier_price;
+  const supplierPrice = rawPrice === null || rawPrice === '' || rawPrice === undefined
+    ? null
+    : Number(rawPrice);
+  const supplierCode = typeof req.body?.supplier_code === 'string' ? req.body.supplier_code.trim() : '';
+  const supplierReference = typeof req.body?.supplier_reference === 'string' ? req.body.supplier_reference.trim() : '';
+
+  if (supplierPrice !== null && (!Number.isFinite(supplierPrice) || supplierPrice < 0 || supplierPrice > 99999999.99)) {
+    return res.status(400).json({ error: 'سعر المورد يجب أن يكون رقمًا صحيحًا بين 0 و99,999,999.99 جنيه.' });
+  }
+  if (supplierCode.length > 120 || supplierReference.length > 160) {
+    return res.status(400).json({ error: 'كود المورد أو مرجع المخزن أطول من الحد المسموح.' });
+  }
+
+  const productId = req.params.id;
+  if (supplierPrice === null && !supplierCode && !supplierReference) {
+    const { error } = await client
+      .from('product_supplier_details')
+      .delete()
+      .eq('product_id', productId);
+    if (error) {
+      console.error('[Admin supplier details] Delete failed:', error);
+      return res.status(500).json({ error: 'تعذر مسح بيانات المورد.' });
+    }
+    return res.json(null);
+  }
+
+  const { data, error } = await client
+    .from('product_supplier_details')
+    .upsert({
+      product_id: productId,
+      supplier_price: supplierPrice,
+      supplier_code: supplierCode || null,
+      supplier_reference: supplierReference || null,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: 'product_id' })
+    .select('product_id, supplier_price, supplier_code, supplier_reference')
+    .single();
+  if (error) {
+    console.error('[Admin supplier details] Save failed:', error);
+    return res.status(500).json({ error: 'تعذر حفظ بيانات المورد.' });
+  }
+  return res.json(data);
+});
+
 app.post(
   '/api/admin/products',
   requireAdmin,

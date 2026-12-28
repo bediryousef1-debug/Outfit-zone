@@ -19,6 +19,14 @@ View your app in AI Studio: https://ai.studio/apps/e12086fe-488b-4f0c-87f5-d19d3
 3. Run the app:
    `npm run dev`
 
+## Handover — private supplier metadata in the admin, December 2026
+
+The admin product form now stores the supplier price (EGP), supplier code, and warehouse/source reference separately from the public product catalogue. The data lives in `public.product_supplier_details`, not `public.products`; the customer-facing product API does not select it. Migration: `supabase/migrations/020_product_supplier_details.sql`.
+
+Row-level security is enabled. Anonymous access is revoked, authenticated access is limited by `public.is_admin()`, and the admin API checks the signed-in administrator before reading or writing this table. The product list shows the supplier price beside the selling price and includes the code/reference. The edit form lets the owner change all three values. Existing static cost floors remain a fallback for older products until they are saved in the admin form.
+
+The current Telegram-sourced trousers product is recorded through the admin form after deployment; no supplier details are customer-facing.
+
 ## Handover — box-fit tracksuit: five colours, three sizes, the clip first in the gallery, December 2026
 
 **Why:** the supplier's post for the box-fit set sells five colourways and three sizes cut to weight

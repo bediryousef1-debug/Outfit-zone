@@ -6,6 +6,7 @@ import {
   OrderCreateResponse,
   OrderReceipt,
   Product,
+  AdminSupplierDetails,
   ProductComment,
   ProductReview,
   ShippingRate,
@@ -2527,6 +2528,52 @@ export const api = {
     } catch {
       return null;
     }
+  },
+
+  async adminGetSupplierDetails(): Promise<AdminSupplierDetails[]> {
+    const authHeaders = await getAuthHeaders();
+    const res = await fetch(`${API_BASE}/admin/products/supplier-details`, {
+      headers: authHeaders,
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'تعذر تحميل بيانات المورد.');
+    }
+    return res.json();
+  },
+
+  async adminGetSupplierDetailsForProduct(productId: string): Promise<AdminSupplierDetails | null> {
+    const authHeaders = await getAuthHeaders();
+    const res = await fetch(
+      `${API_BASE}/admin/products/${encodeURIComponent(productId)}/supplier-details`,
+      { headers: authHeaders }
+    );
+    if (res.status === 404) return null;
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'تعذر تحميل بيانات المورد.');
+    }
+    return res.json();
+  },
+
+  async adminSaveSupplierDetails(
+    productId: string,
+    details: Omit<AdminSupplierDetails, 'product_id'>
+  ): Promise<AdminSupplierDetails | null> {
+    const authHeaders = await getAuthHeaders();
+    const res = await fetch(
+      `${API_BASE}/admin/products/${encodeURIComponent(productId)}/supplier-details`,
+      {
+        method: 'PUT',
+        headers: authHeaders,
+        body: JSON.stringify(details),
+      }
+    );
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'تعذر حفظ بيانات المورد.');
+    }
+    return res.json();
   },
 
   /**
