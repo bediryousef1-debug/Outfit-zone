@@ -20,6 +20,7 @@ import {
 } from './src/services/customerManagement.ts';
 import { SEO_CATEGORIES, getSeoCategory } from './src/data/seoCategories.ts';
 import { SEO_GUIDES, getSeoGuide, SIZE_CALCULATOR_COPY } from './src/data/seoGuides.ts';
+import { PAGE_DESCRIPTIONS_AR, POLICY_PAGES, POLICY_KEYS, policyPath } from './src/data/pageSeo.ts';
 
 dotenv.config();
 
@@ -1848,6 +1849,7 @@ app.get('/robots.txt', (_req: Request, res: Response) => {
   // Search and training crawlers are explicitly allowed on public content.
   const protectedPaths = [
     'Disallow: /admin',
+    'Disallow: /account',
     'Disallow: /cart',
     'Disallow: /checkout',
     'Disallow: /order-success/',
@@ -1886,19 +1888,19 @@ app.get(['/', '/products', '/about', '/contact'], async (req: Request, res: Resp
   const pages: Record<string, { title: string; description: string }> = {
     '/': {
       title: 'Outfit Zone | ملابس رجالي وستريت وير في مصر - Wear In The Zone',
-      description: 'Outfit Zone متجر ملابس رجالي وشبابي في مصر متخصص في ستايل الستريت وير. اكتشف تيشيرتات Box Fit وOversized والبولو والقمصان المتاحة، مع الدفع عند الاستلام.',
+      description: PAGE_DESCRIPTIONS_AR['/'],
     },
     '/products': {
       title: 'ملابس رجالي وستريت وير | تشكيلة Outfit Zone',
-      description: 'تصفح ملابس Outfit Zone الرجالي والشبابي في مصر، واكتشف موديلات التيشيرتات والبولو والقمصان المتاحة بتصميمات ستريت وير.'
+      description: PAGE_DESCRIPTIONS_AR['/products'],
     },
     '/about': {
       title: 'قصتنا وعن البراند | Outfit Zone',
-      description: 'تعرف على قصة Outfit Zone ورؤيتنا في تقديم ملابس ستريت وير رجالي بتصاميم عصرية.',
+      description: PAGE_DESCRIPTIONS_AR['/about'],
     },
     '/contact': {
       title: 'تواصل معنا | Outfit Zone',
-      description: 'تواصل مع Outfit Zone للاستفسار عن المنتجات والمقاسات والطلبات.',
+      description: PAGE_DESCRIPTIONS_AR['/contact'],
     },
   };
   const page = pages[routePath];
@@ -2084,6 +2086,9 @@ app.get(['/', '/products', '/about', '/contact'], async (req: Request, res: Resp
     setMeta('property', 'og:image', SITE_URL + '/og-image.png');
     setMeta('property', 'og:image:width', '1200');
     setMeta('property', 'og:image:height', '630');
+    setMeta('name', 'twitter:title', page.title);
+    setMeta('name', 'twitter:description', page.description);
+    setMeta('name', 'twitter:image', SITE_URL + '/og-image.png');
     html = html.replaceAll('https://outfitzone-eg.vercel.app', SITE_URL);
 
     const canonicalTag = '<link rel="canonical" href="' + escapeHtml(canonical) + '" />';
@@ -2131,6 +2136,89 @@ app.get(['/', '/products', '/about', '/contact'], async (req: Request, res: Resp
     return res.status(200).type('html').send(shell.replace('<div id="root"></div>', '<div id="root">' + fallback + '</div>'));
   }
 });
+
+// Policy pages are real, footer-linked content. Without this they fall through to
+// the SPA shell, which carries the home page's title and a canonical pointing at
+// the home page, so a crawler sees three copies of the home page instead of the
+// returns, shipping and size-exchange pages.
+app.get(['/policies/returns', '/policies/shipping', '/policies/exchange'], (req: Request, res: Response) => {
+  const routePath = req.path.length > 1 && req.path.endsWith('/')
+    ? req.path.slice(0, -1)
+    : req.path;
+  const key = routePath.split('/').pop() as (typeof POLICY_KEYS)[number];
+  const copy = POLICY_PAGES[key];
+  if (!copy) return sendNotFoundPage(res);
+
+  const canonicalPath = policyPath(key);
+  const body =
+    '<main class="oz-seo-page" dir="rtl" lang="ar">' +
+    seoBreadcrumb([{ name: 'الرئيسية', path: '/' }, { name: copy.title }]) +
+    '<h1>' + seoEscape(copy.title) + '</h1>' +
+    '<p>' + seoEscape(copy.intro) + '</p>' +
+    copy.sections
+      .map((section) =>
+        '<section><h2>' + seoEscape(section.heading) + '</h2><p>' + seoEscape(section.body) + '</p></section>'
+      )
+      .join('') +
+    '<p class="oz-seo-links">' +
+    POLICY_KEYS
+      .filter((policyKey) => policyKey !== key)
+      .map((policyKey) => '<a href="' + policyPath(policyKey) + '">' + seoEscape(POLICY_PAGES[policyKey].title) + '</a>')
+      .join('') +
+    '<a href="/contact">تواصل معنا</a>' +
+    '</p>' +
+    seoSiteNav() +
+    '</main>';
+
+  return renderSeoPage(res, {
+    title: copy.title + ' | Outfit Zone',
+    description: copy.description,
+    canonicalPath,
+    bodyHtml: body,
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'WebPage',
+          name: copy.title,
+          description: copy.description,
+          url: SITE_URL + canonicalPath,
+          inLanguage: 'ar',
+        },
+        {
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'الرئيسية', item: SITE_URL + '/' },
+            { '@type': 'ListItem', position: 2, name: copy.title, item: SITE_URL + canonicalPath },
+          ],
+        },
+      ],
+    },
+  });
+});
+
+// Customer account pages carry no content a search engine should index, and the
+// shell would otherwise serve them the home page's title with a self-canonical.
+app.get(
+  ['/account', '/account/login', '/account/register', '/account/forgot', '/account/reset'],
+  (_req: Request, res: Response) => {
+    let html: string;
+    try {
+      html = fs.readFileSync(path.join(__dirname, 'dist', 'index.html'), 'utf8');
+    } catch (error) {
+      html = buildSeoHtmlShell('حسابي | Outfit Zone', 'صفحة حسابك في Outfit Zone.', SITE_URL + '/account');
+    }
+
+    html = html.replaceAll('https://outfitzone-eg.vercel.app', SITE_URL);
+    html = html.replace(/<title>[\s\S]*?<\/title>/i, '<title>حسابي | Outfit Zone</title>');
+    html = html.replace(/<link\s+rel="canonical"[^>]*>/i, '');
+    html = html.replace('</head>', '    <meta name="robots" content="noindex, nofollow" />\n  </head>');
+
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    res.set('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=1800');
+    return res.status(200).type('html').send(html);
+  }
+);
 
 
 // ============================================================================
@@ -2508,6 +2596,7 @@ app.get('/guides/:slug', (req: Request, res: Response) => {
           '@type': 'Article',
           headline: guide.h1,
           description: guide.description,
+          image: SITE_URL + '/og-image.png',
           inLanguage: 'ar',
           datePublished: '2026-12-20',
           dateModified: '2026-12-20',
@@ -2650,6 +2739,7 @@ app.get('/sitemap.xml', async (_req: Request, res: Response) => {
     { loc: siteUrl + '/size-calculator' },
     ...Object.keys(SEO_CATEGORIES).map((slug) => ({ loc: siteUrl + '/category/' + slug })),
     ...Object.keys(SEO_GUIDES).map((slug) => ({ loc: siteUrl + '/guides/' + slug })),
+    ...POLICY_KEYS.map((key) => ({ loc: siteUrl + policyPath(key) })),
     ...productSlugs.map((product) => ({
       loc: siteUrl + '/products/' + encodeURIComponent(product.slug.trim()),
       lastmod: validDate(product.updated_at),
