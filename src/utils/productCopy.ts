@@ -140,7 +140,12 @@ export function getVariantSizeLine(
 ): string {
   const rank = (size: string) => {
     const index = SIZE_ORDER.indexOf(size.toUpperCase());
-    return index < 0 ? SIZE_ORDER.length : index;
+    if (index >= 0) return index;
+    // Numeric sizes (shoe sizes, waist sizes) sort by their number, after the
+    // letter sizes, so the printed range is the real first-to-last range.
+    const numeric = Number(size.trim());
+    if (size.trim() !== '' && Number.isFinite(numeric)) return 1000 + numeric;
+    return SIZE_ORDER.length;
   };
   const sizes = Array.from(
     new Set(
