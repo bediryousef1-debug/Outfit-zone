@@ -91,21 +91,43 @@ export function stripVariantClaims(text: string | null | undefined): string {
 }
 
 const SIZE_ORDER = ['XS', 'S', 'M', 'L', 'XL', '2XL', 'XXL', '3XL', 'XXXL', '4XL', '5XL', '6XL'];
-const NO_SIZE_VALUES = ['', '-', '—', 'بدون مقاس', 'بدون قياس', 'متوفر', 'مقاس واحد'];
+const NO_SIZE_VALUES = ['', '-', '—', 'بدون مقاس', 'بدون قياس', 'متوفر', 'مقاس واحد', 'ون سايز', 'فري سايز', 'one size', 'onesize', 'free size'];
 
-/** A colour we can honestly print. "متعدد الألوان" tells the buyer nothing, so it prints nothing. */
-const realColour = (value: string | null | undefined, lang: 'ar' | 'en'): string => {
+/** A size is a size token: S-XXXXL, 2XL-6XL or a numeric size. A fragrance name in the size column prints nothing. */
+const looksLikeSize = (size: string): boolean =>
+  /^x{0,4}[sml]$/i.test(size) || /^[2-6]xl$/i.test(size) || /^\d{2}$/.test(size);
+
+/**
+ * The variant colour column is not always a colour: the perfume rows carry the
+ * fragrance name there ("Sauvage by Dior") and a few rows say «بدون لون».
+ * Printing either as «اللون» would be a new wrong claim, so those print nothing.
+ */
+const NOT_A_COLOUR = /بدون لون|no colou?r/i;
+const IS_FRAGRANCE = /عطر|برفان|perfume|fragrance|كولونيا/i;
+
+const realColour = (
+  value: string | null | undefined,
+  lang: 'ar' | 'en',
+  productName?: string | null
+): string => {
   const raw = String(value || '').trim();
   if (!raw || /متعدد الألوان|multi/i.test(raw)) return '';
+  if (NOT_A_COLOUR.test(raw)) return '';
+  if (IS_FRAGRANCE.test(raw) || IS_FRAGRANCE.test(String(productName || ''))) return '';
   return getLocalizedColorName(raw, lang);
 };
 
 export function getVariantColourLine(
   variants: ProductVariant[] | null | undefined,
-  lang: 'ar' | 'en'
+  lang: 'ar' | 'en',
+  productName?: string | null
 ): string {
   const colours = Array.from(
-    new Set((variants || []).map((variant) => realColour(variant.color, lang)).filter(Boolean))
+    new Set(
+      (variants || [])
+        .map((variant) => realColour(variant.color, lang, productName))
+        .filter(Boolean)
+    )
   );
   if (colours.length === 0) return '';
   if (colours.length === 1) return lang === 'en' ? `Colour: ${colours[0]}` : `اللون: ${colours[0]}`;
@@ -125,7 +147,7 @@ export function getVariantSizeLine(
       (variants || [])
         .filter((variant) => Number(variant.stock_quantity) > 0)
         .map((variant) => String(variant.size || '').trim())
-        .filter((size) => !NO_SIZE_VALUES.includes(size))
+        .filter((size) => !NO_SIZE_VALUES.includes(size) && looksLikeSize(size))
     )
   ).sort((a, b) => rank(a) - rank(b));
   if (sizes.length === 0) return '';
