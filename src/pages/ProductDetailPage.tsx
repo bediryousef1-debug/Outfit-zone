@@ -1793,7 +1793,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 {customerCopy(stripVariantClaims(getLocalizedProductDescription(product, language)))}
               </p>
               {(() => {
-                const colourLine = getVariantColourLine(product.variants, language);
+                const colourLine = getVariantColourLine(product.variants, language, getLocalizedProductName(product, language));
                 const sizeLine = getVariantSizeLine(product.variants, language);
                 const variantLine = [colourLine, sizeLine].filter(Boolean).join(' · ');
                 if (!variantLine) return null;
