@@ -24,6 +24,7 @@ import {
   ProductComment,
 } from '../../types';
 import { EGYPTIAN_GOVERNORATES } from '../../utils/constants';
+import { AdminOrderNotificationsCard } from '../../components/admin/AdminOrderNotificationsCard';
 
 type ReviewStatus = 'pending' | 'approved' | 'hidden';
 
@@ -1432,6 +1433,11 @@ export const AdminSettingsPage: React.FC = () => {
           </div>
         )}
       </div>
+
+      {/* =========================================================================
+          SECTION 2b: NEW-ORDER DESKTOP NOTIFICATIONS
+          ========================================================================= */}
+      <AdminOrderNotificationsCard />
 
       {/* =========================================================================
           SECTION 3: GENERAL STORE POLICIES & CONTACT
