@@ -18,6 +18,7 @@ import {
   telegramSendMessage,
   deleteCustomerAuthoritative,
 } from './src/services/customerManagement.ts';
+import { registerPushRoutes, sendOrderPushNotification } from './src/services/pushNotifications.ts';
 import { SEO_CATEGORIES, getSeoCategory } from './src/data/seoCategories.ts';
 import { SEO_GUIDES, getSeoGuide, SIZE_CALCULATOR_COPY } from './src/data/seoGuides.ts';
 import { PAGE_DESCRIPTIONS_AR, POLICY_PAGES, POLICY_KEYS, policyPath } from './src/data/pageSeo.ts';
@@ -1182,6 +1183,11 @@ async function requireAdmin(
     });
   }
 }
+
+// ==============================================================================
+
+/* New-order desktop notifications (Web Push). */
+registerPushRoutes(app, requireAdmin, supabaseClient);
 
 // ==============================================================================
 
@@ -4693,11 +4699,12 @@ app.post(
             supabaseClient
           );
 
-          // IMPORTANT: Await Telegram so notifications complete before returning response
-          await sendTelegramOrderNotification(
-            {
-              order_number:
-                data.order_number,
+          // The same order details feed both alerts. Telegram is awaited so the
+          // message is out before the response returns; the browser push is
+          // awaited too, but it can never fail or delay the order itself.
+          const orderNotification = {
+            order_number:
+              data.order_number,
               customer_name:
                 customer.customer_name.trim(),
               phone:
@@ -4722,8 +4729,15 @@ app.post(
               total:
                 finalTotal,
               items: enrichedItems,
-            }
-          );
+          };
+
+          await sendTelegramOrderNotification(orderNotification);
+
+          try {
+            await sendOrderPushNotification(supabaseClient, orderNotification);
+          } catch (pushError: any) {
+            console.error('[Push] Order notification failed:', pushError?.message || pushError);
+          }
 
           return res.json({
             ...data,
