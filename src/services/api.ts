@@ -2,6 +2,7 @@ import {
   Category,
   ContactSocialSettings,
   Order,
+  OrderItem,
   OrderCreateRequest,
   OrderCreateResponse,
   OrderReceipt,
@@ -1773,6 +1774,31 @@ export const api = {
     throw new Error(
       'الطلب غير موجود'
     );
+  },
+
+  // 8.9 Admin: Update only an order item's size. RLS limits this to current variants.
+  async adminUpdateOrderItemSize(
+    orderId: string,
+    itemId: string,
+    size: string
+  ): Promise<Pick<OrderItem, 'id' | 'order_id' | 'size'>> {
+    if (!isSupabaseConfigured || !supabase) {
+      throw new Error('قاعدة البيانات غير متاحة لتحديث المقاس');
+    }
+
+    const { data, error } = await supabase
+      .from('order_items')
+      .update({ size })
+      .eq('id', itemId)
+      .eq('order_id', orderId)
+      .select('id, order_id, size')
+      .single();
+
+    if (error || !data) {
+      throw new Error(error?.message || 'فشل تحديث مقاس القطعة');
+    }
+
+    return data as Pick<OrderItem, 'id' | 'order_id' | 'size'>;
   },
 
   // 9. Admin: Update Order Status
