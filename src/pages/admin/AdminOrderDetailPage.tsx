@@ -19,6 +19,8 @@ export const AdminOrderDetailPage: React.FC<AdminOrderDetailPageProps> = ({ orde
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [vendorLinks, setVendorLinks] = useState<Record<string, string>>({});
+  const [sizeOptionsByItemId, setSizeOptionsByItemId] = useState<Record<string, string[]>>({});
+  const [updatingSizeItemId, setUpdatingSizeItemId] = useState<string | null>(null);
 
   // Deletion modal state
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -31,6 +33,7 @@ export const AdminOrderDetailPage: React.FC<AdminOrderDetailPageProps> = ({ orde
       const found = await api.adminGetOrderById(orderId);
       if (found) {
         setOrder(found);
+        setSizeOptionsByItemId({});
         const ids = Array.from(
           new Set((found.order_items || []).map((i) => i.product_id).filter(Boolean))
         ) as string[];
@@ -46,6 +49,28 @@ export const AdminOrderDetailPage: React.FC<AdminOrderDetailPageProps> = ({ orde
             }
           });
           setVendorLinks(map);
+
+          const { data: variants, error: variantsError } = await supabase
+            .from('product_variants')
+            .select('product_id, color, size')
+            .in('product_id', ids);
+          if (!variantsError) {
+            const options: Record<string, string[]> = {};
+            (found.order_items || []).forEach((item) => {
+              const itemColor = String(item.color || '').trim();
+              const sizes = (variants || [])
+                .filter((variant: any) =>
+                  variant.product_id === item.product_id &&
+                  String(variant.color || '').trim() === itemColor
+                )
+                .map((variant: any) => String(variant.size || '').trim())
+                .filter(Boolean);
+              options[item.id] = Array.from(new Set(sizes)).sort((a, b) =>
+                a.localeCompare(b, 'en', { numeric: true, sensitivity: 'base' })
+              );
+            });
+            setSizeOptionsByItemId(options);
+          }
         }
       } else {
         setError('الطلب غير موجود');
@@ -84,6 +109,29 @@ export const AdminOrderDetailPage: React.FC<AdminOrderDetailPageProps> = ({ orde
       setActionError(err?.message || 'فشل تحديث حالة الطلب');
     } finally {
       setIsUpdating(false);
+    }
+  };
+
+  const handleOrderItemSizeChange = async (itemId: string, newSize: string) => {
+    if (!order) return;
+    const item = order.order_items?.find((entry) => entry.id === itemId);
+    const availableSizes = sizeOptionsByItemId[itemId] || [];
+    if (!item || !availableSizes.includes(newSize) || item.size === newSize) return;
+
+    setUpdatingSizeItemId(itemId);
+    setActionError(null);
+    try {
+      const updated = await api.adminUpdateOrderItemSize(order.id, itemId, newSize);
+      setOrder((current) => current ? {
+        ...current,
+        order_items: (current.order_items || []).map((entry) =>
+          entry.id === itemId ? { ...entry, size: updated.size } : entry
+        ),
+      } : current);
+    } catch (err: any) {
+      setActionError(err?.message || 'فشل تحديث مقاس القطعة');
+    } finally {
+      setUpdatingSizeItemId(null);
     }
   };
 
@@ -335,14 +383,41 @@ export const AdminOrderDetailPage: React.FC<AdminOrderDetailPageProps> = ({ orde
             </h3>
 
             <div className="divide-y divide-neutral-900 text-xs">
-              {order.order_items?.map((item) => (
+              {order.order_items?.map((item) => {
+                const sizeOptions = sizeOptionsByItemId[item.id] || [];
+                return (
                 <div key={item.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div className="min-w-0">
                     <h4 className="font-bold text-white text-xs">{item.product_name_snapshot}</h4>
                     <div className="text-[11px] text-neutral-400 flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5">
                       <span>اللون: {item.color}</span>
                       <span>·</span>
-                      <span className="font-mono">المقاس: {item.size}</span>
+                      {sizeOptions.length > 0 ? (
+                        <label className="inline-flex items-center gap-1.5">
+                          <span>المقاس:</span>
+                          <select
+                            aria-label={`مقاس ${item.product_name_snapshot}`}
+                            value={item.size}
+                            disabled={updatingSizeItemId === item.id}
+                            onChange={(event) => handleOrderItemSizeChange(item.id, event.target.value)}
+                            className="rounded-md border border-neutral-700 bg-neutral-900 px-2 py-1 font-mono text-white outline-none focus:border-emerald-500 disabled:opacity-60"
+                          >
+                            {!sizeOptions.includes(item.size) && (
+                              <option value={item.size} disabled>
+                                {item.size} (غير متاح لدى المورد)
+                              </option>
+                            )}
+                            {sizeOptions.map((size) => (
+                              <option key={size} value={size}>{size}</option>
+                            ))}
+                          </select>
+                          {updatingSizeItemId === item.id && (
+                            <span className="text-[10px] text-neutral-500" aria-live="polite">جاري الحفظ...</span>
+                          )}
+                        </label>
+                      ) : (
+                        <span className="font-mono">المقاس: {item.size}</span>
+                      )}
                       <span>·</span>
                       <span>سعر القطعة: {formatPrice(item.unit_price)}</span>
                       <span>·</span>
@@ -368,7 +443,8 @@ export const AdminOrderDetailPage: React.FC<AdminOrderDetailPageProps> = ({ orde
                     {formatPrice(item.line_total)}
                   </span>
                 </div>
-              ))}
+                );
+              })}
             </div>
 
             {/* Calculations Breakdown */}
@@ -475,4 +551,3 @@ export const AdminOrderDetailPage: React.FC<AdminOrderDetailPageProps> = ({ orde
 };
 
 export default AdminOrderDetailPage;
-
